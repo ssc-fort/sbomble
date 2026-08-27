@@ -1,0 +1,921 @@
+<!doctype html>
+<!--
+  The sbomble client: a single page that renders the mermaid figure the server generates.
+
+  Copyright Jens Dietrich 2026.
+  @author jens dietrich
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sbomble</title>
+<style>
+  :root{
+    --bg:#ffffff; --fg:#1f2328; --muted:#59636e; --border:#d0d7de;
+    --chrome:#f6f8fa; --accent:#0969da; --code-bg:#f6f8fa; --drop:#ddf4ff;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d1117; --fg:#e6edf3; --muted:#9198a1; --border:#30363d;
+      --chrome:#161b22; --accent:#4493f8; --code-bg:#161b22; --drop:#132a3a;
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--fg);
+       font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;}
+  header{position:sticky;top:0;z-index:10;display:flex;gap:.6rem;align-items:center;
+    padding:.55rem .9rem;background:var(--chrome);border-bottom:1px solid var(--border);
+    flex-wrap:wrap;}
+  /* the toolbar sits at the left, next to the title: the figure starts there, and so does the eye */
+  header .title{font-weight:600;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis;max-width:min(30rem,35vw)}
+  header .fname{color:var(--muted);font-weight:400;font-size:.85rem}
+  /* what is selected is the one part of the header that changes length, so it comes last and takes the
+     space that is left -- the controls before it stay where they are */
+  header #scount{margin-left:.2rem;min-width:0;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis}
+  button,label.btn{font:inherit;font-size:.85rem;cursor:pointer;border:1px solid var(--border);
+    background:var(--bg);color:var(--fg);border-radius:6px;padding:.32rem .7rem;}
+  button:hover,label.btn:hover{border-color:var(--accent);color:var(--accent)}
+  label.btn.check{display:inline-flex;align-items:center;gap:.4rem}
+  label.btn.check input{margin:0;cursor:pointer;accent-color:var(--accent)}
+  label.btn[hidden]{display:none}
+  button[disabled]{opacity:.5;cursor:default}
+  button[disabled]:hover{border-color:var(--border);color:var(--fg)}
+  input[type=search]{font:inherit;font-size:.85rem;padding:.32rem .6rem;min-width:200px;
+    border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--fg)}
+  input[type=search]:focus{outline:none;border-color:var(--accent)}
+  #main{max-width:none;margin:0;padding:1.4rem 1.2rem 6rem}
+  #main>*{max-width:1000px;margin-left:0;margin-right:0}
+  #main>.diagram{max-width:none}
+  #main h1{font-size:1.8rem;border-bottom:1px solid var(--border);padding-bottom:.3em}
+  #main code{background:var(--code-bg);padding:.15em .35em;border-radius:5px;
+    font:0.86em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  /* mermaid diagram viewport */
+  .diagram{margin:1.2em 0;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--bg)}
+  .diagram .bar{display:flex;gap:.35rem;align-items:center;padding:.4rem .5rem;
+    background:var(--chrome);border-bottom:1px solid var(--border);font-size:.8rem;color:var(--muted)}
+  .diagram .bar .spacer{margin-left:auto}
+  .diagram .vp{overflow:auto;max-height:78vh;cursor:grab;background:
+    repeating-linear-gradient(45deg,transparent,transparent 11px,rgba(127,127,127,.04) 11px,rgba(127,127,127,.04) 12px)}
+  .diagram .vp.grabbing{cursor:grabbing}
+  .diagram .vp svg{display:block;max-width:none!important;height:auto}
+  .empty{color:var(--muted);text-align:center;margin:14vh auto;max-width:36rem}
+  .empty h2{border:0;color:var(--fg)}
+  .empty kbd{background:var(--chrome);border:1px solid var(--border);border-bottom-width:2px;
+    border-radius:5px;padding:.1em .45em;font-size:.85em}
+  #drop{position:fixed;inset:0;background:var(--drop);border:3px dashed var(--accent);
+    display:none;align-items:center;justify-content:center;font-size:1.4rem;color:var(--accent);
+    z-index:50;opacity:.96}
+  body.drag #drop{display:flex}
+  .err{color:#cf222e;background:#ffebe9;border:1px solid #ff818266;padding:.8em 1em;border-radius:8px;
+    font:0.9em ui-monospace,Menlo,monospace;white-space:pre-wrap}
+  @media (prefers-color-scheme: dark){.err{background:#3d1418;border-color:#f8514966}}
+  /* the summary of what the SBOM says about itself, with a [details] link into the popup */
+  #summary{padding:.5rem .9rem;border-bottom:1px solid var(--border);background:var(--bg);
+    color:var(--muted);font-size:.85rem;line-height:1.5}
+  #summary:empty{display:none}
+  #summary a{color:var(--accent)}
+  #summary a.details{white-space:nowrap;text-decoration:none;border-bottom:1px dotted var(--accent)}
+  #summary .hash{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.95em;
+    word-break:break-all}
+  /* nothing carries a tooltip any more, and the bubble mermaid keeps for one is in the way */
+  .mermaidTooltip{display:none !important}
+  /* the menu a right click on a node opens */
+  #menu{position:fixed;display:none;z-index:60;min-width:11rem;padding:.25rem;
+    background:var(--bg);border:1px solid var(--border);border-radius:8px;
+    box-shadow:0 6px 20px rgba(0,0,0,.18)}
+  #menu button{display:block;width:100%;text-align:left;border:0;border-radius:5px;
+    background:transparent;padding:.4rem .6rem;font:inherit;font-size:.85rem;color:var(--fg);cursor:pointer}
+  #menu button:hover{background:var(--chrome);color:var(--accent)}
+  /* the popup that shows a table of data fetched from an endpoint, see showDataDialog */
+  dialog#data{border:1px solid var(--border);border-radius:10px;padding:0;max-width:min(1000px,92vw);
+    width:min(1000px,92vw);max-height:82vh;background:var(--bg);color:var(--fg);overflow:hidden}
+  dialog#data::backdrop{background:rgba(0,0,0,.45)}
+  dialog#data .head{display:flex;align-items:center;gap:.6rem;padding:.6rem .9rem;
+    background:var(--chrome);border-bottom:1px solid var(--border);position:sticky;top:0}
+  dialog#data .head b{font-size:.95rem}
+  dialog#data .head .spacer{margin-left:auto}
+  dialog#data .body{overflow:auto;max-height:calc(82vh - 3rem);padding:0}
+  dialog#data table{border-collapse:collapse;width:100%;font-size:.85rem}
+  dialog#data th{position:sticky;top:0;background:var(--chrome);text-align:left;
+    border-bottom:1px solid var(--border);padding:.45em .9em}
+  dialog#data td{border-bottom:1px solid var(--border);padding:.4em .9em;vertical-align:top}
+  dialog#data td.k{font:0.86em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--muted);
+    white-space:nowrap}
+  dialog#data td.v{word-break:break-word;white-space:pre-wrap}
+  dialog#data td.v a{color:var(--accent)}
+  dialog#data tr:hover td{background:var(--code-bg)}
+  dialog#data .note{padding:1.2em .9em;color:var(--muted)}
+  .legend{margin:1.2em 0;font-size:.85rem;color:var(--muted)}
+  .legend table{border-collapse:collapse}
+  .legend td{border:1px solid var(--border);padding:.3em .7em}
+  .legend .swatch{display:inline-block;width:1.1em;height:1.1em;vertical-align:-.2em;
+    border:1px solid #000;margin-right:.4em}
+  .legend .icon{height:1.1em;vertical-align:-.2em;margin-right:.4em}
+  @media (prefers-color-scheme: dark){.legend .icon{filter:invert(1)}}
+</style>
+</head>
+<body>
+<header>
+  <span class="title">sbomble <span class="fname" id="fname"></span></span>
+  <input type="search" id="search" placeholder="Search node labels…" autocomplete="off" spellcheck="false" list="node-suggestions">
+  <datalist id="node-suggestions"></datalist>
+  <label class="btn" id="uploadBtn">Upload SBOM<input type="file" id="file" accept=".json,.xml,.cdx.json,.spdx.json,application/json,text/xml" hidden></label>
+  <button id="reloadBtn" title="Fetch the figure from the server again">Reload</button>
+  <label class="btn check" id="showTestsBox" hidden
+         title="Draw the components that are only used to build or test the program"><input
+         type="checkbox" id="showTests" checked>show test components</label>
+  <button id="fitBtn" title="Fit the diagram to the window width" disabled>Fit width</button>
+  <button id="resetBtn" title="Reset zoom to 100%" disabled>100%</button>
+  <span class="fname" id="scount"></span>
+</header>
+<div id="drop">Drop an SBOM to upload it</div>
+
+<dialog id="data">
+  <div class="head"><b id="dataTitle"></b>
+    <span class="spacer"></span>
+    <button id="dataNewTab" title="Show this table in a new tab">open in new tab</button>
+    <button id="dataClose">Close</button></div>
+  <div class="body" id="dataBody"></div>
+</dialog>
+<div id="menu" role="menu">
+  <button type="button" data-action="details" role="menuitem">show details</button>
+  <button type="button" data-action="firstcopy" role="menuitem"
+          title="Go to the copy of this component that is expanded, the one that shows its dependencies, licenses and vulnerabilities">go to first copy</button>
+  <button type="button" data-action="link" role="menuitem">open website</button>
+</div>
+<div id="summary"></div>
+<div id="main"></div>
+
+<script src="mermaid.min.js"></script>
+<script>
+// the bundled mermaid build publishes itself as an esbuild namespace
+if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
+  window.mermaid = window.__esbuild_esm_mermaid_nm.mermaid.default || window.__esbuild_esm_mermaid_nm.mermaid;
+}
+</script>
+<script>
+(function(){
+  "use strict";
+  var mermaidReady = (function(){
+    try{
+      mermaid.initialize({
+        startOnLoad:false,
+        maxEdges: 1000000,         // lift the 500-edge cap
+        maxTextSize: 100000000,    // lift the 50,000-char diagram-source cap
+        securityLevel:'loose',     // allow the html <br/> / entity labels and the click directives
+        theme:'default',
+        // wrappingWidth very large -> component names never wrap; boxes widen instead
+        flowchart:{ htmlLabels:true, useMaxWidth:false, wrappingWidth:100000 }
+      });
+      return true;
+    }catch(e){ console.error(e); return false; }
+  })();
+
+  var main = document.getElementById('main');
+  var summaryBar = document.getElementById('summary');
+  var fnameEl = document.getElementById('fname');
+  var fileInput = document.getElementById('file');
+  var reloadBtn = document.getElementById('reloadBtn');
+  var fitBtn = document.getElementById('fitBtn');
+  var showTests = document.getElementById('showTests');
+  var showTestsBox = document.getElementById('showTestsBox');
+  var resetBtn = document.getElementById('resetBtn');
+  var diagrams = [];
+  var mmCounter = 0;
+
+  // ---- talking to the server ---------------------------------------------
+  async function fetchSbom(){
+    var res = await fetch('sbom', {headers:{'Accept':'application/json'}});
+    if(res.status === 404){ return null; }
+    if(!res.ok){ throw new Error('GET /sbom failed with ' + res.status); }
+    return await res.json();
+  }
+  async function fetchMermaid(){
+    // the figure is built on the server, so leaving the test dependencies out is asked for there: the
+    // copy numbers, the edges and the size of the figure are those of what is actually drawn
+    var res = await fetch('mermaid' + (showTests.checked ? '' : '?tests=false'),
+                          {headers:{'Accept':'text/plain'}});
+    if(res.status === 404){ return null; }
+    if(!res.ok){ throw new Error('GET /mermaid failed with ' + res.status); }
+    return await res.text();
+  }
+  async function fetchSummary(){
+    // the locale of the reader, so that the creation time is written the way they are used to
+    var locale = (navigator.languages && navigator.languages[0]) || navigator.language || 'en-US';
+    var res = await fetch('metadatasummary?locale=' + encodeURIComponent(locale),
+                          {headers:{'Accept':'text/plain'}});
+    if(res.status === 404){ return null; }
+    if(!res.ok){ throw new Error('GET /metadatasummary failed with ' + res.status); }
+    return await res.text();
+  }
+  async function fetchHash(){
+    var res = await fetch('hash', {headers:{'Accept':'application/json'}});
+    if(res.status === 404){ return null; }
+    if(!res.ok){ throw new Error('GET /hash failed with ' + res.status); }
+    return await res.json();
+  }
+  async function uploadSbom(file){
+    var body = new FormData();
+    body.append('file', file, file.name);
+    var res = await fetch('sbom', {method:'POST', body:body});
+    if(!res.ok){
+      var message = 'upload failed with ' + res.status;
+      try{ var problem = await res.json(); if(problem && problem.error){ message = problem.error; } }catch(_){}
+      throw new Error(message);
+    }
+  }
+
+  // ---- loading and rendering ---------------------------------------------
+  async function load(){
+    try{
+      var sbom = await fetchSbom();
+      if(!sbom){ setName(''); showSummary(null); showTestsBox.hidden = true; showEmpty(); return; }
+      setName(sbom.source + ' · ' + sbom.componentCount + ' components');
+      // nothing to show or hide unless the SBOM has test dependencies, see /sbom
+      showTestsBox.hidden = !(sbom.testComponentCount > 0);
+      showSummary(await fetchSummary(), await fetchHash());
+      var source = await fetchMermaid();
+      if(source === null){ showEmpty(); return; }
+      await render(source);
+    }catch(e){
+      showError(e);
+    }
+  }
+
+  /**
+   * The one line summary of what the SBOM says about itself, followed by the checksums of the document
+   * itself and a [details] link that shows the metadata in a popup.
+   *
+   * The links the summary carries become real links: `[text](url)` -- how the tools are written -- shows
+   * `text` and links to the url, and a bare url -- how the specification of the format is written --
+   * links to itself. Only http(s) urls are turned into links, and the text of a link is always set as
+   * text, never as markup.
+   *
+   * @param text the summary from `/metadatasummary`
+   * @param hashes what `/hash` answered, algorithm to value, null or empty if there is none
+   */
+  function showSummary(text, hashes){
+    summaryBar.textContent = '';
+    if(!text){ return; }
+    var links = /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|https?:\/\/[^\s)]+/g;
+    var at = 0, match;
+    while((match = links.exec(text)) !== null){
+      summaryBar.appendChild(document.createTextNode(text.slice(at, match.index)));
+      var link = document.createElement('a');
+      // a [text](url) link shows its text, a bare url shows itself
+      link.href = (match[2] !== undefined) ? match[2] : match[0];
+      link.textContent = (match[1] !== undefined) ? match[1] : match[0];
+      link.target = '_blank';
+      link.rel = 'noopener';
+      summaryBar.appendChild(link);
+      at = match.index + match[0].length;
+    }
+    summaryBar.appendChild(document.createTextNode(text.slice(at)));
+    // the checksums of the file the summary is about, so that what was viewed can be quoted exactly
+    Object.keys(hashes || {}).forEach(function(algorithm){
+      var hash = document.createElement('span');
+      hash.className = 'hash';
+      hash.textContent = algorithm + ': ' + hashes[algorithm];
+      summaryBar.appendChild(document.createTextNode(', '));
+      summaryBar.appendChild(hash);
+    });
+    summaryBar.appendChild(document.createTextNode(' '));
+    var details = document.createElement('a');
+    details.className = 'details';
+    details.href = '#';
+    details.textContent = '[details]';
+    details.title = 'Show everything this SBOM says about itself';
+    details.addEventListener('click', function(e){
+      e.preventDefault();
+      showDataDialog('metadata', 'SBOM metadata');
+    });
+    summaryBar.appendChild(details);
+  }
+
+  async function render(source){
+    diagrams = []; clickStore = []; hlShapes = []; matchNodes = []; searchMode = 'search';
+    main.textContent = '';
+    if(!mermaidReady){ showError(new Error('mermaid could not be initialised')); return; }
+    var holder = document.createElement('div');
+    holder.className = 'mermaid';
+    holder.id = 'mmd-' + (mmCounter++);
+    holder.textContent = source;
+    main.appendChild(holder);
+    try{
+      await mermaid.run({ nodes:[holder] });
+      wrapDiagram(holder);
+    }catch(e){
+      var err = document.createElement('div');
+      err.className = 'err';
+      err.textContent = 'Mermaid error:\n' + (e && e.message ? e.message : String(e));
+      holder.replaceWith(err);
+    }
+    main.appendChild(legend());
+    var has = diagrams.length > 0;
+    fitBtn.disabled = resetBtn.disabled = !has;
+    fitAll();              // auto-fit the diagram to the viewport width on load
+    populateSuggestions(); // autocomplete list from this figure's nodes
+    applySearch();         // re-apply an active search to the freshly rendered diagram
+  }
+
+  function legend(){
+    var el = document.createElement('div');
+    el.className = 'legend';
+    el.innerHTML = '<table><tbody>'
+      + '<tr><td><img class="icon" src="icons/puzzle-icon.svg" alt="">component</td>'
+      + '<td><span class="swatch" style="background:#ADD8E6"></span>runtime / compile-time dependency</td>'
+      + '<td><span class="swatch" style="background:#D3D3D3"></span>test dependency</td></tr>'
+      + '<tr><td><img class="icon" src="icons/spark-icon.svg" alt="">vulnerability</td>'
+      + '<td><span class="swatch" style="background:#fff;border:3px solid #D00000"></span>active</td>'
+      + '<td><span class="swatch" style="background:#fff;border:3px solid #8000C0"></span>assessed as not affected (VEX)</td></tr>'
+      + '<tr><td><img class="icon" src="icons/scale-icon.svg" alt="">license</td>'
+      + '<td colspan="2"><span class="swatch" style="background:#FFE0B2;border:2px solid #00008B"></span>the licenses of a component</td></tr>'
+      + '<tr><td colspan="3">round node = vulnerability or license · click any node to select it, '
+      + 'right click it for its details and its website · '
+      + '<code>&lt;&lt;copy N/M&gt;&gt;</code> = one of M places this component is used, '
+      + 'only the first is expanded</td></tr>'
+      + '</tbody></table>';
+    return el;
+  }
+
+  // ---- autocomplete: component names + CVE/GHSA ids from the rendered nodes -
+  var datalist = document.getElementById('node-suggestions');
+  function populateSuggestions(){
+    var set = new Set();
+    document.querySelectorAll('#main .diagram svg g.node').forEach(function(g){
+      var t = (g.textContent || '').trim()
+        .replace(/^<<copy\s+\d+\/\d+>>/, '')     // drop copy marker
+        .replace(/dependencies omitted$/, '')    // drop omitted marker
+        .trim();
+      if(t) set.add(t);
+    });
+    var opts = Array.from(set).sort(function(a,b){
+      return a.toLowerCase() < b.toLowerCase() ? -1 : 1;
+    });
+    var frag = document.createDocumentFragment();
+    opts.forEach(function(v){ var o = document.createElement('option'); o.value = v; frag.appendChild(o); });
+    datalist.textContent = '';
+    datalist.appendChild(frag);
+  }
+
+  // ---- wrap the rendered diagram with a pan/zoom viewport ------------------
+  function wrapDiagram(holder){
+    var svg = holder.querySelector('svg');
+    if(!svg){ return; }
+    var wrap = document.createElement('div'); wrap.className='diagram';
+    var bar = document.createElement('div'); bar.className='bar';
+    var vp = document.createElement('div'); vp.className='vp';
+    // measure natural width from viewBox (useMaxWidth:false gives explicit size)
+    var vb = (svg.getAttribute('viewBox')||'').split(/\s+/).map(Number);
+    var baseW = vb.length===4 ? vb[2] : (svg.getBoundingClientRect().width||800);
+    var state = { scale:1, baseW:baseW, svg:svg };
+    function apply(){ svg.style.width = Math.max(50, state.baseW*state.scale)+'px'; svg.style.height='auto'; }
+    apply();
+    function mk(label,title,fn){ var b=document.createElement('button'); b.textContent=label; b.title=title; b.onclick=fn; return b; }
+    bar.appendChild(mk('−','Zoom out',function(){ state.scale=Math.max(.1,state.scale/1.25); apply(); }));
+    bar.appendChild(mk('+','Zoom in',function(){ state.scale=Math.min(8,state.scale*1.25); apply(); }));
+    bar.appendChild(mk('Fit','Fit to width',function(){ state.scale=(vp.clientWidth-24)/state.baseW; apply(); }));
+    bar.appendChild(mk('100%','Reset',function(){ state.scale=1; apply(); }));
+    var info=document.createElement('span'); info.className='spacer';
+    info.textContent = 'drag to pan · ⌘/Ctrl+scroll to zoom · click a node to select it';
+    bar.appendChild(info);
+    holder.replaceWith(wrap); wrap.appendChild(bar); wrap.appendChild(vp); vp.appendChild(svg);
+
+    // --- drag-to-pan with a click threshold: a genuine click still reaches the
+    //     node's link (CVE) or selection handler; only a real drag pans. ---
+    var down=null, dragging=false, didDrag=false;
+    vp.addEventListener('pointerdown',function(e){
+      if(e.button!==0) return;
+      down={x:e.clientX,y:e.clientY,l:vp.scrollLeft,t:vp.scrollTop,id:e.pointerId}; dragging=false;
+    });
+    vp.addEventListener('pointermove',function(e){
+      if(!down) return;
+      var dx=e.clientX-down.x, dy=e.clientY-down.y;
+      if(!dragging && (Math.abs(dx)>4 || Math.abs(dy)>4)){
+        dragging=true; vp.classList.add('grabbing'); try{ vp.setPointerCapture(down.id); }catch(_){}
+      }
+      if(dragging){ vp.scrollLeft=down.l-dx; vp.scrollTop=down.t-dy; }
+    });
+    function endPan(){ if(down && dragging){ try{ vp.releasePointerCapture(down.id); }catch(_){} didDrag=true; } down=null; dragging=false; vp.classList.remove('grabbing'); }
+    vp.addEventListener('pointerup',endPan);
+    vp.addEventListener('pointercancel',endPan);
+    // a click that immediately follows a pan must not open a link or select a node
+    vp.addEventListener('click',function(e){ if(didDrag){ e.preventDefault(); e.stopPropagation(); didDrag=false; } }, true);
+    // a click on empty canvas clears a selection and returns to search highlighting
+    vp.addEventListener('click',function(e){ if(!e.target.closest('g.node') && searchMode==='click'){ applySearch(); } });
+
+    buildDiagramModel(svg);
+    // ctrl/cmd + wheel to zoom around the cursor
+    vp.addEventListener('wheel',function(e){
+      if(!(e.ctrlKey||e.metaKey)) return;
+      e.preventDefault();
+      var rect=vp.getBoundingClientRect();
+      var cx=vp.scrollLeft+(e.clientX-rect.left), cy=vp.scrollTop+(e.clientY-rect.top);
+      var before=state.scale;
+      state.scale = Math.min(8,Math.max(.1, state.scale*(e.deltaY<0?1.12:0.89)));
+      apply();
+      var r=state.scale/before;
+      vp.scrollLeft = cx*r-(e.clientX-rect.left); vp.scrollTop = cy*r-(e.clientY-rect.top);
+    },{passive:false});
+    diagrams.push(state);
+  }
+
+  function fitAll(){ diagrams.forEach(function(d){ var vp=d.svg.closest('.vp'); if(!vp)return; d.scale=(vp.clientWidth-24)/d.baseW; d.svg.style.width=Math.max(50,d.baseW*d.scale)+'px'; }); }
+  fitBtn.onclick   = fitAll;
+  resetBtn.onclick = function(){ diagrams.forEach(function(d){ d.scale=1; d.svg.style.width=d.baseW+'px'; }); };
+
+  // ---- node-label search: highlight matches with an orange background -----
+  var searchInput = document.getElementById('search');
+  var scount = document.getElementById('scount');
+  var ORANGE = '#ffa500';          // search: background fill
+  var ORANGE_BORDER = '#ff8c00';   // click-selection: node/edge border
+  var hlShapes = [], matchNodes = [], jumpIdx = -1, searchT;
+  var searchMode = 'search';       // 'search' | 'click'
+  var clickStore = [];             // [{el,prop,v,p}] saved styles for click-selection
+
+  // Return the background shape element(s) of a node. Rectangles are a direct
+  // child <rect>; stadium vulnerability nodes wrap their shape in a <g class="label-container">
+  // holding one or more <path>s -- so we dig into that container too.
+  function nodeShapes(g){
+    var host = g.querySelector(':scope > .label-container, :scope > .basic');
+    var list = [];
+    if(host){
+      if(/^(rect|path|polygon|circle|ellipse)$/i.test(host.tagName)) list.push(host);
+      host.querySelectorAll('rect, path, polygon, circle, ellipse')
+          .forEach(function(s){ if(list.indexOf(s) < 0) list.push(s); });
+    } else {
+      g.querySelectorAll(':scope > rect, :scope > path, :scope > polygon, :scope > circle, :scope > ellipse')
+        .forEach(function(s){ list.push(s); });
+    }
+    // prefer shapes that actually carry a fill (skip stroke-only outlines)
+    var filled = list.filter(function(s){ var f = getComputedStyle(s).fill; return f && f !== 'none'; });
+    return filled.length ? filled : list;
+  }
+  function clearHighlights(){
+    hlShapes.forEach(function(el){
+      var s = el.__hl;
+      if(s){ if(s.v) el.style.setProperty('fill', s.v, s.p); else el.style.removeProperty('fill'); el.__hl = null; }
+    });
+    hlShapes = []; matchNodes = [];
+  }
+  // ---- click-to-select: orange border on a node's neighbourhood -----------
+  function hlSet(el, prop, val){
+    clickStore.push({ el:el, prop:prop, v:el.style.getPropertyValue(prop), p:el.style.getPropertyPriority(prop) });
+    el.style.setProperty(prop, val, 'important');
+  }
+  function clearClickHighlight(){
+    clickStore.forEach(function(s){
+      if(s.v) s.el.style.setProperty(s.prop, s.v, s.p); else s.el.style.removeProperty(s.prop);
+    });
+    clickStore = [];
+  }
+  function nodeAllShapes(g){   // every shape of a node (for a border, not just the fill)
+    var host = g.querySelector(':scope > .label-container, :scope > .basic'), list = [];
+    if(host){
+      if(/^(rect|path|polygon|circle|ellipse)$/i.test(host.tagName)) list.push(host);
+      host.querySelectorAll('rect, path, polygon, circle, ellipse').forEach(function(s){ if(list.indexOf(s)<0) list.push(s); });
+    } else {
+      g.querySelectorAll(':scope > rect, :scope > path, :scope > polygon, :scope > circle, :scope > ellipse').forEach(function(s){ list.push(s); });
+    }
+    return list;
+  }
+  function borderNode(g){ if(!g) return; nodeAllShapes(g).forEach(function(s){ hlSet(s,'stroke',ORANGE_BORDER); hlSet(s,'stroke-width','4px'); }); }
+  function borderEdge(p){ if(!p) return; hlSet(p,'stroke',ORANGE_BORDER); hlSet(p,'stroke-width','3px'); hlSet(p,'opacity','1'); }
+
+  function mmNodeId(el){ var m=/flowchart-(n\d+)-\d+$/.exec(el.id||''); return m ? m[1] : null; }
+  function mmEdgeIds(el){ var m=/L_(n\d+)_(n\d+)_\d+$/.exec(el.id||''); return m ? [m[1], m[2]] : null; }
+
+  function buildDiagramModel(svg){
+    var idToG={}, kind={}, base={}, copyN={}, component={}, firstCopy={}, outEdges={}, inEdge={};
+    svg.querySelectorAll('g.node').forEach(function(g){
+      var id = mmNodeId(g); if(!id) return;
+      idToG[id] = g;
+      var cls = g.getAttribute('class')||'';
+      // a vulnerability and a license are not components: they are selected like one, but they are never
+      // drawn twice, so they take no part in resolving a <<copy N/M>> to the copy that is expanded
+      var isCve = /\b(cve|license)/i.test(cls);
+      kind[id] = isCve ? 'cve' : 'node';
+      var t = (g.textContent||'').trim();
+      var cm = /^<<copy\s+(\d+)\/(\d+)>>/.exec(t);
+      copyN[id] = cm ? +cm[1] : 1;
+      base[id] = t.replace(/^<<copy\s+\d+\/\d+>>/,'').replace(/dependencies omitted$/,'').trim();
+      // the copies of a component are the nodes that carry its id -- the label is not enough, two
+      // components can be written the same way and still be different components
+      var carrier = g.querySelector('span[data-kind]');
+      component[id] = (carrier && carrier.getAttribute('data-kind') === 'component')
+                    ? carrier.getAttribute('data-id') : null;
+      if(component[id] && copyN[id]===1) firstCopy[component[id]] = id;   // the expanded/first copy
+    });
+    // a component without an explicit 1/M gets its first-seen node as reference
+    Object.keys(idToG).forEach(function(id){
+      if(component[id] && !(component[id] in firstCopy)) firstCopy[component[id]] = id;
+    });
+    svg.querySelectorAll('path.flowchart-link, g.edgePaths path').forEach(function(p){
+      var e = mmEdgeIds(p); if(!e) return;
+      (outEdges[e[0]] = outEdges[e[0]] || []).push({ to:e[1], el:p });
+      inEdge[e[1]] = { from:e[0], el:p };
+    });
+    var model = { idToG:idToG, kind:kind, base:base, copyN:copyN, component:component,
+                  firstCopy:firstCopy, outEdges:outEdges, inEdge:inEdge };
+    svg.__model = model;   // the menu resolves a copy to the node that is expanded through it
+    // every node is selected the same way: a vulnerability or a license selects itself and the component
+    // it hangs off, which is the one thing there is to say about it in the figure
+    Object.keys(idToG).forEach(function(id){
+      var g = idToG[id]; g.style.cursor='pointer';
+      g.addEventListener('click', function(){ selectNode(model, id); });
+    });
+  }
+
+  function selectNode(model, id){
+    searchMode = 'click';
+    clearHighlights();          // drop any search fill
+    clearClickHighlight();      // drop a previous selection
+    // if a copy was clicked, take the neighbourhood of its FIRST copy
+    var ref = (model.copyN[id] > 1) ? (model.firstCopy[model.component[id]] || id) : id;
+    var nodes = {}; nodes[id] = 1; nodes[ref] = 1;
+    var pin = model.inEdge[ref];                 // parent (context) of the reference
+    if(pin) nodes[pin.from] = 1;
+    (model.outEdges[ref] || []).forEach(function(o){ nodes[o.to] = 1; });   // direct deps + vulnerabilities
+    Object.keys(nodes).forEach(function(nid){ borderNode(model.idToG[nid]); });
+    if(pin) borderEdge(pin.el);
+    (model.outEdges[ref] || []).forEach(function(o){ borderEdge(o.el); });
+    scount.textContent = 'selected: ' + (model.base[ref] || '') + ' — Enter for search';
+  }
+
+  function applySearch(){
+    searchMode = 'search';
+    clearClickHighlight();      // leaving click-selection mode
+    clearHighlights();
+    var q = (searchInput.value || '').trim().toLowerCase();
+    if(!q){ scount.textContent = ''; return; }
+    document.querySelectorAll('#main .diagram svg g.node').forEach(function(g){
+      if((g.textContent || '').toLowerCase().indexOf(q) === -1) return;
+      nodeShapes(g).forEach(function(sh){
+        sh.__hl = { v: sh.style.getPropertyValue('fill'), p: sh.style.getPropertyPriority('fill') };
+        sh.style.setProperty('fill', ORANGE, 'important');
+        hlShapes.push(sh);
+      });
+      matchNodes.push(g);
+    });
+    jumpIdx = -1;
+    scount.textContent = matchNodes.length
+      ? matchNodes.length + ' match' + (matchNodes.length > 1 ? 'es' : '') + ' — Enter to step'
+      : 'no matches';
+  }
+  function jumpNext(){
+    if(!matchNodes.length) return;
+    jumpIdx = (jumpIdx + 1) % matchNodes.length;
+    matchNodes[jumpIdx].scrollIntoView({ block:'center', inline:'center', behavior:'smooth' });
+    scount.textContent = (jumpIdx + 1) + '/' + matchNodes.length + ' match' + (matchNodes.length > 1 ? 'es' : '');
+  }
+  searchInput.addEventListener('input', function(){ clearTimeout(searchT); searchT = setTimeout(applySearch, 120); });
+  searchInput.addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){
+      e.preventDefault();
+      if(searchMode === 'click'){ applySearch(); }        // switch back to search highlighting
+      else if(matchNodes.length){ jumpNext(); }
+      else { applySearch(); }
+    } else if(e.key === 'Escape'){ searchInput.value = ''; applySearch(); }
+  });
+
+  // ---- uploading ----------------------------------------------------------
+  function setName(n){ fnameEl.textContent = n ? '— ' + n : ''; }
+
+  async function upload(file){
+    main.textContent = '';
+    var busy = document.createElement('p'); busy.className = 'fname';
+    busy.textContent = 'importing ' + file.name + ' …';
+    main.appendChild(busy);
+    try{
+      await uploadSbom(file);
+      await load();
+    }catch(e){
+      setName('');
+      showError(e);
+    }
+  }
+
+  fileInput.addEventListener('change', function(){
+    if(fileInput.files[0]){ upload(fileInput.files[0]); fileInput.value = ''; }
+  });
+  reloadBtn.addEventListener('click', function(){ load(); });
+  showTests.addEventListener('change', function(){ load(); });
+
+  // ---- the menu a right click on a node opens -----------------------------
+  var menu = document.getElementById('menu');
+  var menuNode = null;   // what the menu was opened on: {kind, id, name, link, firstCopy}
+  var menuLink = menu.querySelector('button[data-action="link"]');
+  var menuFirstCopy = menu.querySelector('button[data-action="firstcopy"]');
+
+  /** The text of a node, without the copy annotation and the omitted marker. */
+  function nodeName(g){
+    return (g.textContent || '').trim()
+      .replace(/^<<copy\s+\d+\/\d+>>/, '')
+      .replace(/dependencies omitted$/, '')
+      .trim();
+  }
+
+  /**
+   * The endpoint that has the details of a node. The id is sent as the API expects it -- the slashes and
+   * the qualifiers of a purl are part of it -- so only what would otherwise change the meaning of the
+   * url is escaped.
+   */
+  function detailsUrl(kind, id){
+    var path = kind === 'vulnerability' ? 'vulnerabilities/'
+             : (kind === 'license' ? 'licenses/' : 'components/');
+    return path + encodeURI(id);
+  }
+
+  function showMenu(x, y, node){
+    menuNode = node;
+    // the website of a node is only offered if the server found one for it, see the *link endpoints --
+    // the figure carries what they return, so the menu does not have to ask for it again
+    menuLink.style.display = node.link ? 'block' : 'none';
+    // and the way to the first copy only on a node that is a further copy of a component
+    menuFirstCopy.style.display = node.firstCopy ? 'block' : 'none';
+    menu.style.display = 'block';
+    // keep the menu inside the window
+    menu.style.left = Math.max(2, Math.min(x, window.innerWidth - menu.offsetWidth - 4)) + 'px';
+    menu.style.top = Math.max(2, Math.min(y, window.innerHeight - menu.offsetHeight - 4)) + 'px';
+  }
+  function hideMenu(){ menu.style.display = 'none'; menuNode = null; }
+
+  // a right click on a node opens the menu, a right click anywhere else does what it always does
+  main.addEventListener('contextmenu', function(e){
+    var g = e.target.closest ? e.target.closest('g.node') : null;
+    var carrier = g ? g.querySelector('span[data-kind]') : null;
+    if(!carrier){ hideMenu(); return; }
+    e.preventDefault();
+    showMenu(e.clientX, e.clientY,
+             { kind: carrier.getAttribute('data-kind'), id: carrier.getAttribute('data-id'),
+               link: carrier.getAttribute('data-link'), name: nodeName(g), firstCopy: firstCopyOf(g) });
+  });
+
+  /**
+   * The node that is the expanded copy of the component a node is a copy of, null if this node is not a
+   * further copy -- if it is the expanded copy itself, or is drawn only once.
+   *
+   * A further copy is drawn as a leaf and says `dependencies omitted`: the dependencies, the licenses and
+   * the vulnerabilities of the component hang off the first copy, and the figure does not repeat them.
+   * This is how the menu offers the way there.
+   */
+  function firstCopyOf(g){
+    var svg = g.closest('svg');
+    var model = svg ? svg.__model : null;
+    var id = mmNodeId(g);
+    if(!model || !id || !(model.copyN[id] > 1)){ return null; }
+    var first = model.firstCopy[model.component[id]];
+    return (first && first !== id) ? { model: model, id: first } : null;
+  }
+
+  /** Brings a node into the middle of the viewport and selects it, so what hangs off it is outlined. */
+  function goToNode(model, id){
+    var g = model.idToG[id];
+    if(!g){ return; }
+    var vp = g.closest('.vp');
+    if(vp){
+      var node = g.getBoundingClientRect(), view = vp.getBoundingClientRect();
+      var left = vp.scrollLeft + (node.left + node.width / 2) - (view.left + view.width / 2);
+      var top  = vp.scrollTop  + (node.top  + node.height / 2) - (view.top  + view.height / 2);
+      if(vp.scrollTo){ vp.scrollTo({ left: left, top: top, behavior: 'smooth' }); }
+      else { vp.scrollLeft = left; vp.scrollTop = top; }
+    }
+    selectNode(model, id);
+  }
+
+  menu.addEventListener('click', function(e){
+    var item = e.target.closest('button[data-action]');
+    if(!item || !menuNode){ return; }
+    var node = menuNode;
+    var action = item.getAttribute('data-action');
+    hideMenu();
+    if(action === 'details'){
+      var kind = node.kind.charAt(0).toUpperCase() + node.kind.slice(1);
+      showDataDialog(detailsUrl(node.kind, node.id), kind + ': ' + (node.name || node.id));
+    } else if(action === 'link' && node.link){
+      window.open(node.link, '_blank', 'noopener');
+    } else if(action === 'firstcopy' && node.firstCopy){
+      goToNode(node.firstCopy.model, node.firstCopy.id);
+    }
+  });
+
+  document.addEventListener('click', function(e){ if(!menu.contains(e.target)){ hideMenu(); } }, true);
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ hideMenu(); } });
+  window.addEventListener('resize', hideMenu);
+  window.addEventListener('scroll', hideMenu, true);
+
+  // ---- a popup that shows data from an endpoint as a table ----------------
+  var dataDialog = document.getElementById('data');
+  var dataBody = document.getElementById('dataBody');
+  var dataTitle = document.getElementById('dataTitle');
+  // what the popup is showing, so that "open in new tab" can move it to a tab of its own
+  var onShow = { url:null, title:'', content:null };
+
+  /**
+   * Shows the data an endpoint returns in a popup, as a two column table.
+   *
+   * The endpoint is expected to return a JSON object -- a map of keys to values, such as the flat table
+   * `/metadata` returns. Keys are shown in the order the endpoint sent them, and a value that is not a
+   * plain value is shown as the JSON it is. A value that a key ending in `url` promises to be a url is
+   * shown as a link that opens in a new tab. A 404 means there is nothing to show, which is not an error.
+   *
+   * @param url the endpoint the data is fetched from, e.g. 'metadata'
+   * @param title the title shown above the table, e.g. 'SBOM metadata'
+   */
+  async function showDataDialog(url, title){
+    dataTitle.textContent = title || '';
+    onShow = { url:url, title:title || '', content:null };
+    dataBody.textContent = '';
+    dataBody.appendChild(note('loading…'));
+    if(typeof dataDialog.showModal === 'function'){ dataDialog.showModal(); }
+    else { dataDialog.setAttribute('open',''); }
+    try{
+      var data = await fetchData(url);
+      dataBody.textContent = '';
+      var table = data === null ? null : dataTable(data);
+      onShow.content = table === null ? note('There is nothing to show.') : table;
+      dataBody.appendChild(onShow.content);
+    }catch(e){
+      dataBody.textContent = '';
+      var err = document.createElement('div');
+      err.className = 'err';
+      err.textContent = (e && e.message) ? e.message : String(e);
+      onShow.content = err;
+      dataBody.appendChild(err);
+    }
+  }
+
+  /** The data an endpoint returns, null if it has nothing to show. */
+  async function fetchData(url){
+    var res = await fetch(url, {headers:{'Accept':'application/json'}});
+    if(res.status === 404){ return null; }
+    if(!res.ok){ throw new Error('GET /' + url + ' failed with ' + res.status); }
+    return await res.json();
+  }
+
+  /**
+   * A two column table of the data an endpoint returned, null if there is nothing in it.
+   *
+   * Values that are objects or arrays are flattened into dotted keys, with the elements of an array
+   * numbered from 1 -- the same shape the metadata API already returns, so a nested answer such as the
+   * details of a component reads as a table rather than as a blob of JSON.
+   */
+  function dataTable(data){
+    var flat = flatten(data, '', {});
+    var keys = Object.keys(flat);
+    if(!keys.length){ return null; }
+    data = flat;
+    var table = document.createElement('table');
+    var head = document.createElement('thead');
+    head.innerHTML = '<tr><th>key</th><th>value</th></tr>';
+    table.appendChild(head);
+    var body = document.createElement('tbody');
+    keys.forEach(function(key){
+      var tr = document.createElement('tr');
+      var k = document.createElement('td'); k.className = 'k'; k.textContent = key;
+      var v = document.createElement('td'); v.className = 'v';
+      v.appendChild(cell(key, value(data[key])));
+      tr.appendChild(k); tr.appendChild(v); body.appendChild(tr);
+    });
+    table.appendChild(body);
+    return table;
+  }
+
+  /** Flattens nested values into dotted keys, the elements of an array numbered from 1. */
+  function flatten(value, prefix, into){
+    if(value === null || value === undefined){ return into; }
+    if(Array.isArray(value)){
+      value.forEach(function(element, i){ flatten(element, prefix + '.' + (i + 1), into); });
+      return into;
+    }
+    if(typeof value === 'object'){
+      Object.keys(value).forEach(function(key){
+        flatten(value[key], prefix ? prefix + '.' + key : key, into);
+      });
+      return into;
+    }
+    into[prefix || 'value'] = value;
+    return into;
+  }
+
+  function value(v){
+    if(v === null || v === undefined){ return ''; }
+    return String(v);
+  }
+
+  /**
+   * The content of a value cell: a link if the value is the url the key says it is, text otherwise.
+   *
+   * A key whose last segment is `url` -- `url`, `metadata.tools.components.1.externalReferences.1.url`
+   * -- is a url by the schema of the document, so a value that is one is made a link that opens in a new
+   * tab. Both conditions are needed: a value is only linked where the document promised a url, and a key
+   * that promises one can still carry NOASSERTION or a mailto:, which is shown as the text it is.
+   */
+  function cell(key, text){
+    if(/(^|\.)url$/.test(key) && /^https?:/.test(text)){
+      var link = document.createElement('a');
+      link.href = text;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = text;
+      return link;
+    }
+    return document.createTextNode(text);
+  }
+
+  function note(text){
+    var el = document.createElement('div');
+    el.className = 'note';
+    el.textContent = text;
+    return el;
+  }
+
+  /** The stylesheet of the page a table is shown on when it is opened in a tab of its own. */
+  var TAB_STYLE = 'html,body{margin:0}'
+    + 'body{background:#fff;color:#1f2328;padding:1.2rem 1.4rem;'
+    + 'font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}'
+    + 'h1{font-size:1.15rem;margin:0 0 .9rem}'
+    + 'table{border-collapse:collapse;width:100%;font-size:.85rem}'
+    + 'th{position:sticky;top:0;background:#f6f8fa;text-align:left;border-bottom:1px solid #d0d7de;'
+    + 'padding:.45em .9em}'
+    + 'td{border-bottom:1px solid #d0d7de;padding:.4em .9em;vertical-align:top}'
+    + 'td.k{font:0.86em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#59636e;'
+    + 'white-space:nowrap}'
+    + 'td.v{word-break:break-word;white-space:pre-wrap}'
+    + 'td.v a{color:#0969da}'
+    + '.note,.err{color:#59636e}'
+    + '@media (prefers-color-scheme:dark){body{background:#0d1117;color:#e6edf3}'
+    + 'th{background:#161b22;border-color:#30363d}td{border-color:#30363d}'
+    + 'td.v a{color:#4493f8}'
+    + 'td.k,.note,.err{color:#9198a1}}';
+
+  /**
+   * Moves what the popup is showing into a tab of its own: the popup closes, and the same title and
+   * table are shown as a page. The tab is opened first, while the click is still being handled, so that
+   * the browser does not take it for an unsolicited popup.
+   */
+  function openInNewTab(){
+    var tab = window.open('', '_blank');
+    if(!tab){
+      // the browser blocked the tab: say so and leave the popup open
+      dataBody.appendChild(note('The browser blocked the new tab.'));
+      return;
+    }
+    tab.document.write('<!doctype html><html><head><meta charset="utf-8">'
+        + '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        + '<title></title><style>' + TAB_STYLE + '</style></head><body></body></html>');
+    tab.document.close();
+    tab.document.title = onShow.title || 'sbomble';
+    var heading = tab.document.createElement('h1');
+    heading.textContent = onShow.title || '';
+    tab.document.body.appendChild(heading);
+    if(onShow.content){
+      // the table is copied into the other document: its cells hold text and links that were built as
+      // elements, never as markup, so nothing of the document is interpreted there either
+      tab.document.body.appendChild(tab.document.importNode(onShow.content, true));
+    }
+    dataDialog.close();
+  }
+
+  document.getElementById('dataNewTab').addEventListener('click', openInNewTab);
+  document.getElementById('dataClose').addEventListener('click', function(){ dataDialog.close(); });
+  // a click on the backdrop closes the popup
+  dataDialog.addEventListener('click', function(e){ if(e.target === dataDialog){ dataDialog.close(); } });
+
+  // ---- drag & drop --------------------------------------------------------
+  var dc=0;
+  window.addEventListener('dragenter',function(e){ e.preventDefault(); dc++; document.body.classList.add('drag'); });
+  window.addEventListener('dragover',function(e){ e.preventDefault(); });
+  window.addEventListener('dragleave',function(e){ e.preventDefault(); if(--dc<=0) document.body.classList.remove('drag'); });
+  window.addEventListener('drop',function(e){
+    e.preventDefault(); dc=0; document.body.classList.remove('drag');
+    var f=e.dataTransfer.files[0]; if(f){ upload(f); }
+  });
+
+  function showError(e){
+    var err = document.createElement('div');
+    err.className = 'err';
+    err.textContent = (e && e.message) ? e.message : String(e);
+    main.textContent = '';
+    main.appendChild(err);
+  }
+
+  function showEmpty(){
+    main.innerHTML = '<div class="empty"><h2>No SBOM loaded</h2>'
+      + '<p>Drop an SBOM anywhere on this page, or use <b>Upload SBOM</b>.</p>'
+      + '<p style="font-size:.9em">CycloneDX (JSON, XML) and SPDX (JSON) are supported. '
+      + 'The server views one SBOM at a time &mdash; uploading replaces the one that is loaded.</p>'
+      + '<p style="font-size:.85em;opacity:.8">An SBOM can also be given to the server on the command line: '
+      + '<code>java -jar sbomble.jar my-sbom.json</code></p>'
+      + '</div>';
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>

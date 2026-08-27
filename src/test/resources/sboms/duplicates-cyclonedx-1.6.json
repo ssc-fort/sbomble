@@ -1,0 +1,63 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:3e671687-395b-41f5-a30f-a58921a69b79",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-01-15T09:00:00Z",
+    "component": {
+      "bom-ref": "root",
+      "type": "application",
+      "group": "io.github.jensdietrich",
+      "name": "duplicates-demo",
+      "version": "1.0.0",
+      "purl": "pkg:maven/io.github.jensdietrich/duplicates-demo@1.0.0",
+      "licenses": [{"license": {"id": "Apache-2.0"}}]
+    }
+  },
+  "components": [
+    {
+      "bom-ref": "lib-a",
+      "type": "library",
+      "group": "org.apache.commons",
+      "name": "commons-lang3",
+      "version": "3.12.0",
+      "purl": "pkg:maven/org.apache.commons/commons-lang3@3.12.0",
+      "hashes": [{"alg": "SHA-1", "content": "c6842c86792ff03b9f1d1fe2aab8dc23aa6c6f0e"}],
+      "licenses": [{"license": {"id": "Apache-2.0"}}]
+    },
+    {
+      "bom-ref": "middleware",
+      "type": "library",
+      "group": "io.github.jensdietrich",
+      "name": "middleware",
+      "version": "2.1.0",
+      "purl": "pkg:maven/io.github.jensdietrich/middleware@2.1.0",
+      "licenses": [{"license": {"id": "MIT"}}]
+    },
+    {
+      "bom-ref": "lib-a-again",
+      "type": "library",
+      "group": "org.apache.commons",
+      "name": "commons-lang3",
+      "version": "3.12.0",
+      "purl": "pkg:maven/org.apache.commons/commons-lang3@3.12.0",
+      "description": "a second entry for a component that is already part of this SBOM",
+      "licenses": [{"license": {"id": "Apache-2.0"}}]
+    },
+    {
+      "bom-ref": "no-identifier",
+      "type": "library",
+      "name": "legacy-utils",
+      "version": "0.9",
+      "licenses": [{"expression": "MIT OR Apache-2.0"}]
+    }
+  ],
+  "dependencies": [
+    {"ref": "root", "dependsOn": ["lib-a", "middleware", "no-identifier"]},
+    {"ref": "middleware", "dependsOn": ["lib-a-again"]},
+    {"ref": "lib-a", "dependsOn": []},
+    {"ref": "lib-a-again", "dependsOn": []},
+    {"ref": "no-identifier", "dependsOn": []}
+  ]
+}

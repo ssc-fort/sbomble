@@ -1,0 +1,66 @@
+/*
+ * Copyright Jens Dietrich 2026.
+ */
+package io.sbomble;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * The configuration of the server, see src/main/resources/application.properties.
+ *
+ * @author jens dietrich
+ */
+@Component
+@ConfigurationProperties(prefix = "sbomble")
+public class SbombleProperties {
+
+    /** The SBOM loaded when the server starts. */
+    private String sbom;
+
+    /** The maximum number of nodes of a dependency tree returned by the tree API. */
+    private int treeMaxNodes = 200000;
+
+    /** The maximum number of entries returned by the listing APIs. */
+    private int listMaxSize = 1000;
+
+    /** The origins a browser based client may be served from, "*" allows any origin. */
+    private List<String> corsAllowedOrigins = new ArrayList<>(Collections.singletonList("*"));
+
+    public String getSbom() {
+        return sbom;
+    }
+
+    public void setSbom(String sbom) {
+        this.sbom = sbom;
+    }
+
+    public int getTreeMaxNodes() {
+        return treeMaxNodes;
+    }
+
+    public void setTreeMaxNodes(int treeMaxNodes) {
+        this.treeMaxNodes = treeMaxNodes;
+    }
+
+    public int getListMaxSize() {
+        return listMaxSize;
+    }
+
+    public void setListMaxSize(int listMaxSize) {
+        this.listMaxSize = listMaxSize;
+    }
+
+    public List<String> getCorsAllowedOrigins() {
+        return corsAllowedOrigins;
+    }
+
+    public void setCorsAllowedOrigins(List<String> corsAllowedOrigins) {
+        this.corsAllowedOrigins = corsAllowedOrigins == null
+                ? new ArrayList<String>() : corsAllowedOrigins;
+    }
+}

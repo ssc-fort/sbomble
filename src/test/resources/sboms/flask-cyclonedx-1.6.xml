@@ -1,0 +1,527 @@
+<?xml version="1.0" ?>
+<bom xmlns="http://cyclonedx.org/schema/bom/1.6" serialNumber="urn:uuid:7bf140df-fb4b-448d-800e-25675b42858e" version="1">
+  <metadata>
+    <timestamp>2026-08-26T04:20:38.045212+00:00</timestamp>
+    <tools>
+      <components>
+        <component type="application">
+          <group>CycloneDX</group>
+          <name>cyclonedx-py</name>
+          <version>7.3.1</version>
+          <description>CycloneDX Software Bill of Materials (SBOM) generator for Python projects and environments</description>
+          <licenses>
+            <license acknowledgement="declared">
+              <id>Apache-2.0</id>
+            </license>
+          </licenses>
+          <externalReferences>
+            <reference type="build-system">
+              <url>https://github.com/CycloneDX/cyclonedx-python/actions</url>
+            </reference>
+            <reference type="distribution">
+              <url>https://pypi.org/project/cyclonedx-bom/</url>
+            </reference>
+            <reference type="documentation">
+              <url>https://cyclonedx-bom-tool.readthedocs.io/</url>
+            </reference>
+            <reference type="issue-tracker">
+              <url>https://github.com/CycloneDX/cyclonedx-python/issues</url>
+            </reference>
+            <reference type="license">
+              <url>https://github.com/CycloneDX/cyclonedx-python/blob/main/LICENSE</url>
+            </reference>
+            <reference type="release-notes">
+              <url>https://github.com/CycloneDX/cyclonedx-python/blob/main/CHANGELOG.md</url>
+            </reference>
+            <reference type="vcs">
+              <url>https://github.com/CycloneDX/cyclonedx-python/</url>
+            </reference>
+            <reference type="website">
+              <url>https://github.com/CycloneDX/cyclonedx-python/#readme</url>
+            </reference>
+          </externalReferences>
+        </component>
+        <component type="library">
+          <group>CycloneDX</group>
+          <name>cyclonedx-python-lib</name>
+          <version>11.12.0</version>
+          <description>Python library for CycloneDX</description>
+          <licenses>
+            <license acknowledgement="declared">
+              <id>Apache-2.0</id>
+            </license>
+          </licenses>
+          <externalReferences>
+            <reference type="build-system">
+              <url>https://github.com/CycloneDX/cyclonedx-python-lib/actions</url>
+            </reference>
+            <reference type="distribution">
+              <url>https://pypi.org/project/cyclonedx-python-lib/</url>
+            </reference>
+            <reference type="documentation">
+              <url>https://cyclonedx-python-library.readthedocs.io/</url>
+            </reference>
+            <reference type="issue-tracker">
+              <url>https://github.com/CycloneDX/cyclonedx-python-lib/issues</url>
+            </reference>
+            <reference type="license">
+              <url>https://github.com/CycloneDX/cyclonedx-python-lib/blob/main/LICENSE</url>
+            </reference>
+            <reference type="release-notes">
+              <url>https://github.com/CycloneDX/cyclonedx-python-lib/blob/main/CHANGELOG.md</url>
+            </reference>
+            <reference type="vcs">
+              <url>https://github.com/CycloneDX/cyclonedx-python-lib</url>
+            </reference>
+            <reference type="website">
+              <url>https://github.com/CycloneDX/cyclonedx-python-lib/#readme</url>
+            </reference>
+          </externalReferences>
+        </component>
+      </components>
+    </tools>
+  </metadata>
+  <components>
+    <component type="library" bom-ref="Flask==2.3.3">
+      <name>Flask</name>
+      <version>2.3.3</version>
+      <description>A simple framework for building complex web applications.</description>
+      <licenses>
+        <license acknowledgement="declared">
+          <name>License :: OSI Approved :: BSD License</name>
+        </license>
+      </licenses>
+      <purl>pkg:pypi/flask@2.3.3</purl>
+      <externalReferences>
+        <reference type="chat">
+          <url>https://discord.gg/pallets</url>
+          <comment>from packaging metadata Project-URL: Chat</comment>
+        </reference>
+        <reference type="documentation">
+          <url>https://flask.palletsprojects.com/</url>
+          <comment>from packaging metadata Project-URL: Documentation</comment>
+        </reference>
+        <reference type="issue-tracker">
+          <url>https://github.com/pallets/flask/issues/</url>
+          <comment>from packaging metadata Project-URL: Issue Tracker</comment>
+        </reference>
+        <reference type="other">
+          <url>https://github.com/pallets/flask/</url>
+          <comment>from packaging metadata Project-URL: Source Code</comment>
+        </reference>
+        <reference type="other">
+          <url>https://palletsprojects.com/donate</url>
+          <comment>from packaging metadata Project-URL: Donate</comment>
+        </reference>
+        <reference type="release-notes">
+          <url>https://flask.palletsprojects.com/changes/</url>
+          <comment>from packaging metadata Project-URL: Changes</comment>
+        </reference>
+      </externalReferences>
+    </component>
+    <component type="library" bom-ref="Jinja2==3.1.6">
+      <name>Jinja2</name>
+      <version>3.1.6</version>
+      <description>A very fast and expressive template engine.</description>
+      <licenses>
+        <license acknowledgement="declared">
+          <name>License :: OSI Approved :: BSD License</name>
+        </license>
+      </licenses>
+      <purl>pkg:pypi/jinja2@3.1.6</purl>
+      <externalReferences>
+        <reference type="chat">
+          <url>https://discord.gg/pallets</url>
+          <comment>from packaging metadata Project-URL: Chat</comment>
+        </reference>
+        <reference type="documentation">
+          <url>https://jinja.palletsprojects.com/</url>
+          <comment>from packaging metadata Project-URL: Documentation</comment>
+        </reference>
+        <reference type="other">
+          <url>https://github.com/pallets/jinja/</url>
+          <comment>from packaging metadata Project-URL: Source</comment>
+        </reference>
+        <reference type="other">
+          <url>https://palletsprojects.com/donate</url>
+          <comment>from packaging metadata Project-URL: Donate</comment>
+        </reference>
+        <reference type="release-notes">
+          <url>https://jinja.palletsprojects.com/changes/</url>
+          <comment>from packaging metadata Project-URL: Changes</comment>
+        </reference>
+      </externalReferences>
+    </component>
+    <component type="library" bom-ref="MarkupSafe==3.0.3">
+      <name>MarkupSafe</name>
+      <version>3.0.3</version>
+      <description>Safely add untrusted strings to HTML/XML markup.</description>
+      <licenses>
+        <license acknowledgement="declared">
+          <id>BSD-3-Clause</id>
+        </license>
+      </licenses>
+      <purl>pkg:pypi/markupsafe@3.0.3</purl>
+      <externalReferences>
+        <reference type="chat">
+          <url>https://discord.gg/pallets</url>
+          <comment>from packaging metadata Project-URL: Chat</comment>
+        </reference>
+        <reference type="documentation">
+          <url>https://markupsafe.palletsprojects.com/</url>
+          <comment>from packaging metadata Project-URL: Documentation</comment>
+        </reference>
+        <reference type="other">
+          <url>https://github.com/pallets/markupsafe/</url>
+          <comment>from packaging metadata Project-URL: Source</comment>
+        </reference>
+        <reference type="other">
+          <url>https://palletsprojects.com/donate</url>
+          <comment>from packaging metadata Project-URL: Donate</comment>
+        </reference>
+        <reference type="release-notes">
+          <url>https://markupsafe.palletsprojects.com/page/changes/</url>
+          <comment>from packaging metadata Project-URL: Changes</comment>
+        </reference>
+      </externalReferences>
+    </component>
+    <component type="library" bom-ref="Werkzeug==3.1.8">
+      <name>Werkzeug</name>
+      <version>3.1.8</version>
+      <description>The comprehensive WSGI web application library.</description>
+      <licenses>
+        <license acknowledgement="declared">
+          <id>BSD-3-Clause</id>
+        </license>
+      </licenses>
+      <purl>pkg:pypi/werkzeug@3.1.8</purl>
+      <externalReferences>
+        <reference type="chat">
+          <url>https://discord.gg/pallets</url>
+          <comment>from packaging metadata Project-URL: Chat</comment>
+        </reference>
+        <reference type="documentation">
+          <url>https://werkzeug.palletsprojects.com/</url>
+          <comment>from packaging metadata Project-URL: Documentation</comment>
+        </reference>
+        <reference type="other">
+          <url>https://github.com/pallets/werkzeug/</url>
+          <comment>from packaging metadata Project-URL: Source</comment>
+        </reference>
+        <reference type="other">
+          <url>https://palletsprojects.com/donate</url>
+          <comment>from packaging metadata Project-URL: Donate</comment>
+        </reference>
+        <reference type="release-notes">
+          <url>https://werkzeug.palletsprojects.com/page/changes/</url>
+          <comment>from packaging metadata Project-URL: Changes</comment>
+        </reference>
+      </externalReferences>
+    </component>
+    <component type="library" bom-ref="blinker==1.9.0">
+      <name>blinker</name>
+      <version>1.9.0</version>
+      <description>Fast, simple object-to-object and broadcast signaling</description>
+      <licenses>
+        <license acknowledgement="declared">
+          <id>MIT</id>
+        </license>
+      </licenses>
+      <purl>pkg:pypi/blinker@1.9.0</purl>
+      <externalReferences>
+        <reference type="chat">
+          <url>https://discord.gg/pallets</url>
+          <comment>from packaging metadata Project-URL: Chat</comment>
+        </reference>
+        <reference type="documentation">
+          <url>https://blinker.readthedocs.io</url>
+          <comment>from packaging metadata Project-URL: Documentation</comment>
+        </reference>
+        <reference type="other">
+          <url>https://github.com/pallets-eco/blinker/</url>
+          <comment>from packaging metadata Project-URL: Source</comment>
+        </reference>
+      </externalReferences>
+    </component>
+    <component type="library" bom-ref="certifi==2026.7.22">
+      <name>certifi</name>
+      <version>2026.7.22</version>
+      <description>Python package for providing Mozilla's CA Bundle.</description>
+      <licenses>
+        <license acknowledgement="declared">
+          <id>MPL-2.0</id>
+        </license>
+        <license acknowledgement="declared">
+          <name>License :: OSI Approved :: Mozilla Public License 2.0 (MPL 2.0)</name>
+        </license>
+      </licenses>
+      <purl>pkg:pypi/certifi@2026.7.22</purl>
+      <externalReferences>
+        <reference type="other">
+          <url>https://github.com/certifi/python-certifi</url>
+          <comment>from packaging metadata Project-URL: Source</comment>
+        </reference>
+        <reference type="website">
+          <url>https://github.com/certifi/python-certifi</url>
+          <comment>from packaging metadata: Home-page</comment>
+        </reference>
+      </externalReferences>
+    </component>
+    <component type="library" bom-ref="charset-normalizer==3.5.1">
+      <name>charset-normalizer</name>
+      <version>3.5.1</version>
+      <description>The Real First Universal Charset Detector. Open, modern and actively maintained alternative to Chardet.</description>
+      <licenses>
+        <license acknowledgement="declared">
+          <id>MIT</id>
+        </license>
+      </licenses>
+      <purl>pkg:pypi/charset-normalizer@3.5.1</purl>
+      <externalReferences>
+        <reference type="documentation">
+          <url>https://charset-normalizer.readthedocs.io/</url>
+          <comment>from packaging metadata Project-URL: Documentation</comment>
+        </reference>
+        <reference type="issue-tracker">
+          <url>https://github.com/jawah/charset_normalizer/issues</url>
+          <comment>from packaging metadata Project-URL: Issue tracker</comment>
+        </reference>
+        <reference type="other">
+          <url>https://github.com/jawah/charset_normalizer</url>
+          <comment>from packaging metadata Project-URL: Code</comment>
+        </reference>
+        <reference type="release-notes">
+          <url>https://github.com/jawah/charset_normalizer/blob/master/CHANGELOG.md</url>
+          <comment>from packaging metadata Project-URL: Changelog</comment>
+        </reference>
+      </externalReferences>
+    </component>
+    <component type="library" bom-ref="click==8.4.2">
+      <name>click</name>
+      <version>8.4.2</version>
+      <description>Composable command line interface toolkit</description>
+      <licenses>
+        <license acknowledgement="declared">
+          <id>BSD-3-Clause</id>
+        </license>
+      </licenses>
+      <purl>pkg:pypi/click@8.4.2</purl>
+      <externalReferences>
+        <reference type="chat">
+          <url>https://discord.gg/pallets</url>
+          <comment>from packaging metadata Project-URL: Chat</comment>
+        </reference>
+        <reference type="documentation">
+          <url>https://click.palletsprojects.com/</url>
+          <comment>from packaging metadata Project-URL: Documentation</comment>
+        </reference>
+        <reference type="other">
+          <url>https://github.com/pallets/click/</url>
+          <comment>from packaging metadata Project-URL: Source</comment>
+        </reference>
+        <reference type="other">
+          <url>https://palletsprojects.com/donate</url>
+          <comment>from packaging metadata Project-URL: Donate</comment>
+        </reference>
+        <reference type="release-notes">
+          <url>https://click.palletsprojects.com/page/changes/</url>
+          <comment>from packaging metadata Project-URL: Changes</comment>
+        </reference>
+      </externalReferences>
+    </component>
+    <component type="library" bom-ref="idna==3.19">
+      <name>idna</name>
+      <version>3.19</version>
+      <description>Internationalized Domain Names in Applications (IDNA)</description>
+      <licenses>
+        <license acknowledgement="declared">
+          <id>BSD-3-Clause</id>
+        </license>
+      </licenses>
+      <purl>pkg:pypi/idna@3.19</purl>
+      <externalReferences>
+        <reference type="issue-tracker">
+          <url>https://github.com/kjd/idna/issues</url>
+          <comment>from packaging metadata Project-URL: Issue tracker</comment>
+        </reference>
+        <reference type="other">
+          <url>https://github.com/kjd/idna</url>
+          <comment>from packaging metadata Project-URL: Source</comment>
+        </reference>
+        <reference type="release-notes">
+          <url>https://github.com/kjd/idna/blob/master/HISTORY.md</url>
+          <comment>from packaging metadata Project-URL: Changelog</comment>
+        </reference>
+      </externalReferences>
+    </component>
+    <component type="library" bom-ref="itsdangerous==2.2.0">
+      <name>itsdangerous</name>
+      <version>2.2.0</version>
+      <description>Safely pass data to untrusted environments and back.</description>
+      <licenses>
+        <license acknowledgement="declared">
+          <name>License :: OSI Approved :: BSD License</name>
+        </license>
+      </licenses>
+      <purl>pkg:pypi/itsdangerous@2.2.0</purl>
+      <externalReferences>
+        <reference type="chat">
+          <url>https://discord.gg/pallets</url>
+          <comment>from packaging metadata Project-URL: Chat</comment>
+        </reference>
+        <reference type="documentation">
+          <url>https://itsdangerous.palletsprojects.com/</url>
+          <comment>from packaging metadata Project-URL: Documentation</comment>
+        </reference>
+        <reference type="other">
+          <url>https://github.com/pallets/itsdangerous/</url>
+          <comment>from packaging metadata Project-URL: Source</comment>
+        </reference>
+        <reference type="other">
+          <url>https://palletsprojects.com/donate</url>
+          <comment>from packaging metadata Project-URL: Donate</comment>
+        </reference>
+        <reference type="release-notes">
+          <url>https://itsdangerous.palletsprojects.com/changes/</url>
+          <comment>from packaging metadata Project-URL: Changes</comment>
+        </reference>
+      </externalReferences>
+    </component>
+    <component type="library" bom-ref="pip==24.0">
+      <name>pip</name>
+      <version>24.0</version>
+      <description>The PyPA recommended tool for installing Python packages.</description>
+      <licenses>
+        <license acknowledgement="declared">
+          <id>MIT</id>
+        </license>
+      </licenses>
+      <purl>pkg:pypi/pip@24.0</purl>
+      <externalReferences>
+        <reference type="documentation">
+          <url>https://pip.pypa.io</url>
+          <comment>from packaging metadata Project-URL: Documentation</comment>
+        </reference>
+        <reference type="other">
+          <url>https://github.com/pypa/pip</url>
+          <comment>from packaging metadata Project-URL: Source</comment>
+        </reference>
+        <reference type="release-notes">
+          <url>https://pip.pypa.io/en/stable/news/</url>
+          <comment>from packaging metadata Project-URL: Changelog</comment>
+        </reference>
+        <reference type="website">
+          <url>https://pip.pypa.io/</url>
+          <comment>from packaging metadata Project-URL: Homepage</comment>
+        </reference>
+      </externalReferences>
+    </component>
+    <component type="library" bom-ref="requests==2.31.0">
+      <name>requests</name>
+      <version>2.31.0</version>
+      <description>Python HTTP for Humans.</description>
+      <licenses>
+        <license acknowledgement="declared">
+          <name>License :: OSI Approved :: Apache Software License</name>
+        </license>
+      </licenses>
+      <purl>pkg:pypi/requests@2.31.0</purl>
+      <externalReferences>
+        <reference type="documentation">
+          <url>https://requests.readthedocs.io</url>
+          <comment>from packaging metadata Project-URL: Documentation</comment>
+        </reference>
+        <reference type="other">
+          <url>https://github.com/psf/requests</url>
+          <comment>from packaging metadata Project-URL: Source</comment>
+        </reference>
+        <reference type="website">
+          <url>https://requests.readthedocs.io</url>
+          <comment>from packaging metadata: Home-page</comment>
+        </reference>
+      </externalReferences>
+    </component>
+    <component type="library" bom-ref="setuptools==79.0.1">
+      <name>setuptools</name>
+      <version>79.0.1</version>
+      <description>Easily download, build, install, upgrade, and uninstall Python packages</description>
+      <purl>pkg:pypi/setuptools@79.0.1</purl>
+      <externalReferences>
+        <reference type="documentation">
+          <url>https://setuptools.pypa.io/</url>
+          <comment>from packaging metadata Project-URL: Documentation</comment>
+        </reference>
+        <reference type="other">
+          <url>https://github.com/pypa/setuptools</url>
+          <comment>from packaging metadata Project-URL: Source</comment>
+        </reference>
+        <reference type="release-notes">
+          <url>https://setuptools.pypa.io/en/stable/history.html</url>
+          <comment>from packaging metadata Project-URL: Changelog</comment>
+        </reference>
+      </externalReferences>
+    </component>
+    <component type="library" bom-ref="urllib3==2.7.0">
+      <name>urllib3</name>
+      <version>2.7.0</version>
+      <description>HTTP library with thread-safe connection pooling, file post, and more.</description>
+      <licenses>
+        <license acknowledgement="declared">
+          <id>MIT</id>
+        </license>
+      </licenses>
+      <purl>pkg:pypi/urllib3@2.7.0</purl>
+      <externalReferences>
+        <reference type="documentation">
+          <url>https://urllib3.readthedocs.io</url>
+          <comment>from packaging metadata Project-URL: Documentation</comment>
+        </reference>
+        <reference type="issue-tracker">
+          <url>https://github.com/urllib3/urllib3/issues</url>
+          <comment>from packaging metadata Project-URL: Issue tracker</comment>
+        </reference>
+        <reference type="other">
+          <url>https://github.com/urllib3/urllib3</url>
+          <comment>from packaging metadata Project-URL: Code</comment>
+        </reference>
+        <reference type="release-notes">
+          <url>https://github.com/urllib3/urllib3/blob/main/CHANGES.rst</url>
+          <comment>from packaging metadata Project-URL: Changelog</comment>
+        </reference>
+      </externalReferences>
+    </component>
+  </components>
+  <dependencies>
+    <dependency ref="Flask==2.3.3">
+      <dependency ref="Jinja2==3.1.6"/>
+      <dependency ref="Werkzeug==3.1.8"/>
+      <dependency ref="blinker==1.9.0"/>
+      <dependency ref="click==8.4.2"/>
+      <dependency ref="itsdangerous==2.2.0"/>
+    </dependency>
+    <dependency ref="Jinja2==3.1.6">
+      <dependency ref="MarkupSafe==3.0.3"/>
+    </dependency>
+    <dependency ref="MarkupSafe==3.0.3"/>
+    <dependency ref="Werkzeug==3.1.8">
+      <dependency ref="MarkupSafe==3.0.3"/>
+    </dependency>
+    <dependency ref="blinker==1.9.0"/>
+    <dependency ref="certifi==2026.7.22"/>
+    <dependency ref="charset-normalizer==3.5.1"/>
+    <dependency ref="click==8.4.2"/>
+    <dependency ref="idna==3.19"/>
+    <dependency ref="itsdangerous==2.2.0"/>
+    <dependency ref="pip==24.0"/>
+    <dependency ref="requests==2.31.0">
+      <dependency ref="certifi==2026.7.22"/>
+      <dependency ref="charset-normalizer==3.5.1"/>
+      <dependency ref="idna==3.19"/>
+      <dependency ref="urllib3==2.7.0"/>
+    </dependency>
+    <dependency ref="setuptools==79.0.1">
+      <dependency ref="pip==24.0"/>
+    </dependency>
+    <dependency ref="urllib3==2.7.0"/>
+  </dependencies>
+</bom>

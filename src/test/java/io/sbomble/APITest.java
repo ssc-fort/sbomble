@@ -1,0 +1,647 @@
+/*
+ * Copyright Jens Dietrich 2026.
+ */
+package io.sbomble;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Tests for the REST API. The server views one SBOM at a time, the tests that need a different document
+ * import it, which replaces the one loaded in {@link #loadSbom()}.
+ *
+ * @author jens dietrich
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+public class APITest {
+
+    private static final String DEMO = "pkg:maven/io.github.jensdietrich/duplicates-demo@1.0.0";
+    private static final String COMMONS_LANG3 = "pkg:maven/org.apache.commons/commons-lang3@3.12.0";
+    private static final String LOG4J = "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1";
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private SbomService service;
+
+    @BeforeEach
+    public void loadSbom() throws Exception {
+        service.clear();
+        service.load(TestResources.load(TestResources.DUPLICATES_CYCLONEDX_JSON),
+                TestResources.DUPLICATES_CYCLONEDX_JSON);
+    }
+
+    private void loadVulnerabilities() throws Exception {
+        service.load(TestResources.load(TestResources.VULNERABILITIES_CYCLONEDX_JSON),
+                TestResources.VULNERABILITIES_CYCLONEDX_JSON);
+    }
+
+    // ---------------------------------------------------------------- tree
+
+    @Test
+    public void testTree() throws Exception {
+        mockMvc.perform(get("/tree"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.id").value(DEMO))
+               .andExpect(jsonPath("$.type").value("component"))
+               .andExpect(jsonPath("$.name").value("duplicates-demo"))
+               .andExpect(jsonPath("$.sbom.format").value("CycloneDX"))
+               .andExpect(jsonPath("$.sbom.specVersion").value("1.6"))
+               .andExpect(jsonPath("$.dependencies").isArray())
+               .andExpect(jsonPath("$.dependencies.length()").value(3));
+    }
+
+    /** The duplicate occurs in the tree where the SBOM placed it, and reports its duplicate number. */
+    @Test
+    public void testTreeContainsDuplicatedComponent() throws Exception {
+        mockMvc.perform(get("/tree"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.dependencies[1].dependencies[0].type").value("duplicated-component"))
+               .andExpect(jsonPath("$.dependencies[1].dependencies[0].duplicateNumber").value(1))
+               .andExpect(jsonPath("$.dependencies[1].dependencies[0].duplicateCount").value(2));
+    }
+
+    @Test
+    public void testTreeWithProperties() throws Exception {
+        mockMvc.perform(get("/tree").param("properties", "true"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.properties.purl").value(DEMO));
+    }
+
+    @Test
+    public void testTreeInTheEmptyStateIsNotFound() throws Exception {
+        service.clear();
+        mockMvc.perform(get("/tree"))
+               .andExpect(status().isNotFound())
+               .andExpect(jsonPath("$.status").value(404))
+               .andExpect(jsonPath("$.state").value("empty"));
+    }
+
+    // ---------------------------------------------------------------- mermaid
+
+    @Test
+    public void testMermaid() throws Exception {
+        MvcResult result = mockMvc.perform(get("/mermaid"))
+                                  .andExpect(status().isOk())
+                                  .andReturn();
+        String mermaid = result.getResponse().getContentAsString();
+        assertTrue(mermaid.startsWith("%%{init: {\"flowchart\":"), mermaid);
+        assertTrue(mermaid.contains("flowchart LR"), mermaid);
+        assertTrue(mermaid.contains("duplicates-demo@1.0.0"), mermaid);
+        assertTrue(mermaid.contains("&lt;&lt;copy 2/2&gt;&gt;"), mermaid);
+    }
+
+    /** The error of a text/plain endpoint is still the JSON body every other endpoint uses. */
+    /** The figure can be asked for without the test dependencies, which is what the client offers. */
+    @Test
+    public void testMermaidWithoutTheTestDependencies() throws Exception {
+        service.load(TestResources.load(TestResources.DALEQ_CYCLONEDX_JSON),
+                TestResources.DALEQ_CYCLONEDX_JSON);
+        MvcResult with = mockMvc.perform(get("/mermaid")).andExpect(status().isOk()).andReturn();
+        MvcResult without = mockMvc.perform(get("/mermaid").param("tests", "false"))
+                                   .andExpect(status().isOk())
+                                   .andReturn();
+        String drawn = with.getResponse().getContentAsString();
+        String shipped = without.getResponse().getContentAsString();
+        assertTrue(drawn.contains("junit"), drawn);
+        assertTrue(!shipped.contains("junit"), shipped);
+        // and asking for them explicitly is the default
+        MvcResult explicit = mockMvc.perform(get("/mermaid").param("tests", "true"))
+                                    .andExpect(status().isOk())
+                                    .andReturn();
+        assertEquals(drawn, explicit.getResponse().getContentAsString());
+    }
+
+    /** The client needs to know whether there is anything to leave out before it offers to. */
+    @Test
+    public void testSbomReportsHowManyComponentsAreTestDependencies() throws Exception {
+        mockMvc.perform(get("/sbom"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.testComponentCount").value(0));
+        service.load(TestResources.load(TestResources.DALEQ_CYCLONEDX_JSON),
+                TestResources.DALEQ_CYCLONEDX_JSON);
+        mockMvc.perform(get("/sbom"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.testComponentCount").value(8));
+    }
+
+    @Test
+    public void testMermaidInTheEmptyStateIsNotFound() throws Exception {
+        service.clear();
+        mockMvc.perform(get("/mermaid"))
+               .andExpect(status().isNotFound())
+               .andExpect(jsonPath("$.state").value("empty"));
+    }
+
+    // ---------------------------------------------------------------- metadata
+
+    @Test
+    public void testMetadata() throws Exception {
+        mockMvc.perform(get("/metadata"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.format").value("CycloneDX"))
+               .andExpect(jsonPath("$.formatVersion").value("1.6"))
+               .andExpect(jsonPath("$.serialNumber").value("urn:uuid:3e671687-395b-41f5-a30f-a58921a69b79"))
+               .andExpect(jsonPath("$['metadata.timestamp']").value("2026-01-15T09:00:00Z"));
+    }
+
+    @Test
+    public void testMetadataOfAnEnrichedSbom() throws Exception {
+        service.load(TestResources.load(TestResources.DALEQ_CYCLONEDX_JSON),
+                TestResources.DALEQ_CYCLONEDX_JSON);
+        mockMvc.perform(get("/metadata"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$['metadata.tools.components.1.name']").value("cdxgen"))
+               .andExpect(jsonPath("$['metadata.tools.components.2.name']").value("grype"));
+    }
+
+    @Test
+    public void testMetadataOfAnSpdxDocument() throws Exception {
+        service.load(TestResources.load(TestResources.FLASK_SPDX_JSON), TestResources.FLASK_SPDX_JSON);
+        mockMvc.perform(get("/metadata"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.format").value("SPDX"))
+               .andExpect(jsonPath("$.formatVersion").value("SPDX-2.3"))
+               .andExpect(jsonPath("$['creationInfo.creators.1']").value("Tool: sbom4python-0.12.6"));
+    }
+
+    @Test
+    public void testMetadataSummary() throws Exception {
+        MvcResult result = mockMvc.perform(get("/metadatasummary"))
+                                  .andExpect(status().isOk())
+                                  .andReturn();
+        String summary = result.getResponse().getContentAsString();
+        assertTrue(summary.startsWith("[CycloneDX 1.6](https://cyclonedx.org/docs/1.6/json/)"), summary);
+        assertTrue(summary.contains("9:00:00"), summary);
+        assertTrue(summary.endsWith("UTC, tools: none recorded"), summary);
+        // no locale was given, so the summary is the one written for en-US
+        MvcResult us = mockMvc.perform(get("/metadatasummary").param("locale", "en-US"))
+                              .andExpect(status().isOk())
+                              .andReturn();
+        assertEquals(us.getResponse().getContentAsString(), summary);
+    }
+
+    /** The client passes its own locale, so the reader sees the time written the way they expect. */
+    @Test
+    public void testMetadataSummaryInTheLocaleOfTheClient() throws Exception {
+        MvcResult result = mockMvc.perform(get("/metadatasummary").param("locale", "de-DE"))
+                                  .andExpect(status().isOk())
+                                  .andReturn();
+        assertEquals("[CycloneDX 1.6](https://cyclonedx.org/docs/1.6/json/), "
+                + "created 15.01.2026, 09:00:00 UTC, tools: none recorded",
+                result.getResponse().getContentAsString());
+    }
+
+    @Test
+    public void testMetadataSummaryWithAnUnusableLocale() throws Exception {
+        MvcResult result = mockMvc.perform(get("/metadatasummary").param("locale", "Middle/Earth"))
+                                  .andExpect(status().isOk())
+                                  .andReturn();
+        MvcResult us = mockMvc.perform(get("/metadatasummary").param("locale", "en-US"))
+                              .andExpect(status().isOk())
+                              .andReturn();
+        // an unusable locale is not an error, the summary falls back to en-US
+        assertEquals(us.getResponse().getContentAsString(), result.getResponse().getContentAsString());
+    }
+
+    /** The document the client is most likely to load: three tools and a link to the specification. */
+    @Test
+    public void testMetadataSummaryNamesTheToolsAndTheSpecification() throws Exception {
+        service.load(TestResources.load(TestResources.DALEQ_CYCLONEDX_JSON),
+                TestResources.DALEQ_CYCLONEDX_JSON);
+        MvcResult result = mockMvc.perform(get("/metadatasummary").param("locale", "de-DE"))
+                                  .andExpect(status().isOk())
+                                  .andReturn();
+        assertEquals("[CycloneDX 1.6](https://cyclonedx.org/docs/1.6/json/), "
+                + "created 24.08.2026, 20:27:58 UTC, "
+                + "tools: [cdxgen 12.8.4](https://github.com/CycloneDX/cdxgen), "
+                + "[grype 0.109.0](https://github.com/anchore/grype), "
+                + "[parlay](https://github.com/snyk/parlay)",
+                result.getResponse().getContentAsString());
+    }
+
+    @Test
+    public void testMetadataSummaryOfAnSpdxDocument() throws Exception {
+        service.load(TestResources.load(TestResources.DUPLICATES_SPDX_JSON),
+                TestResources.DUPLICATES_SPDX_JSON);
+        MvcResult result = mockMvc.perform(get("/metadatasummary").param("locale", "de-DE"))
+                                  .andExpect(status().isOk())
+                                  .andReturn();
+        assertEquals("[SPDX 2.3](https://spdx.github.io/spdx-spec/v2.3/), "
+                + "created 15.01.2026, 09:00:00 UTC, tools: sbomble-testdata 1.0",
+                result.getResponse().getContentAsString());
+    }
+
+    @Test
+    public void testMetadataSummaryInTheEmptyStateIsNotFound() throws Exception {
+        service.clear();
+        mockMvc.perform(get("/metadatasummary"))
+               .andExpect(status().isNotFound())
+               .andExpect(jsonPath("$.state").value("empty"));
+    }
+
+    @Test
+    public void testMetadataInTheEmptyStateIsNotFound() throws Exception {
+        service.clear();
+        mockMvc.perform(get("/metadata"))
+               .andExpect(status().isNotFound())
+               .andExpect(jsonPath("$.state").value("empty"));
+    }
+
+    // ---------------------------------------------------------------- the checksum of the document
+
+    /** The hash API answers with the checksums of the document, as algorithm to value. */
+    @Test
+    public void testHash() throws Exception {
+        mockMvc.perform(get("/hash"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.sha256")
+                       .value(sha256(TestResources.load(TestResources.DUPLICATES_CYCLONEDX_JSON))));
+    }
+
+    /** It is the checksum of the document that is loaded, so it follows the document. */
+    @Test
+    public void testHashFollowsTheDocumentThatIsLoaded() throws Exception {
+        MvcResult before = mockMvc.perform(get("/hash")).andExpect(status().isOk()).andReturn();
+        loadVulnerabilities();
+        MvcResult after = mockMvc.perform(get("/hash"))
+                                 .andExpect(status().isOk())
+                                 .andExpect(jsonPath("$.sha256").value(
+                                         sha256(TestResources.load(
+                                                 TestResources.VULNERABILITIES_CYCLONEDX_JSON))))
+                                 .andReturn();
+        assertTrue(!before.getResponse().getContentAsString()
+                          .equals(after.getResponse().getContentAsString()),
+                "the checksum did not change with the document");
+    }
+
+    /** An uploaded document is hashed as it arrives, so the upload can be quoted exactly. */
+    @Test
+    public void testHashOfAnUploadedDocument() throws Exception {
+        byte[] content = TestResources.load(TestResources.FLASK_SPDX_JSON);
+        mockMvc.perform(multipart("/sbom").file(new MockMultipartFile("file", "flask.spdx.json",
+                        MediaType.APPLICATION_JSON_VALUE, content)))
+               .andExpect(status().isCreated());
+        mockMvc.perform(get("/hash"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.sha256").value(sha256(content)));
+    }
+
+    @Test
+    public void testHashInTheEmptyStateIsNotFound() throws Exception {
+        service.clear();
+        mockMvc.perform(get("/hash"))
+               .andExpect(status().isNotFound())
+               .andExpect(jsonPath("$.state").value("empty"));
+    }
+
+    /** The checksum expected for a document, computed independently of the server. */
+    private String sha256(byte[] content) throws Exception {
+        byte[] digest = java.security.MessageDigest.getInstance("SHA-256").digest(content);
+        StringBuilder hex = new StringBuilder();
+        for (byte b : digest) {
+            hex.append(String.format("%02x", Integer.valueOf(b & 0xFF)));
+        }
+        return hex.toString();
+    }
+
+    // ---------------------------------------------------------------- components
+
+    @Test
+    public void testComponentDetails() throws Exception {
+        mockMvc.perform(get("/components/{id}", COMMONS_LANG3))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.id").value(COMMONS_LANG3))
+               .andExpect(jsonPath("$.name").value("commons-lang3"))
+               .andExpect(jsonPath("$.version").value("3.12.0"))
+               .andExpect(jsonPath("$.duplicateCount").value(2))
+               .andExpect(jsonPath("$.duplicates.length()").value(1))
+               .andExpect(jsonPath("$.duplicates[0].duplicateNumber").value(1))
+               .andExpect(jsonPath("$.licenses[0].id").value("Apache-2.0"))
+               .andExpect(jsonPath("$.properties['bom-ref']").value("lib-a"));
+    }
+
+    @Test
+    public void testComponentDependents() throws Exception {
+        mockMvc.perform(get("/components/{id}", COMMONS_LANG3))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.dependents").isArray())
+               .andExpect(jsonPath("$.dependents.length()").value(2));
+    }
+
+    @Test
+    public void testComponentWithAPseudoId() throws Exception {
+        mockMvc.perform(get("/components/{id}", "pseudoid:component:legacy-utils@0.9"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.name").value("legacy-utils"))
+               .andExpect(jsonPath("$.pseudoId").value(true))
+               .andExpect(jsonPath("$.dependents[0]").value(DEMO));
+    }
+
+    @Test
+    public void testUnknownComponentIsNotFound() throws Exception {
+        mockMvc.perform(get("/components/{id}", "pkg:maven/org.does.not/exist@1.0"))
+               .andExpect(status().isNotFound())
+               .andExpect(jsonPath("$.status").value(404))
+               .andExpect(jsonPath("$.kind").value("component"));
+    }
+
+    @Test
+    public void testListComponents() throws Exception {
+        mockMvc.perform(get("/components"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.total").value(4))
+               .andExpect(jsonPath("$.components").isArray());
+    }
+
+    @Test
+    public void testListComponentsWithQuery() throws Exception {
+        mockMvc.perform(get("/components").param("q", "commons-lang3"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.total").value(1))
+               .andExpect(jsonPath("$.components[0].id").value(COMMONS_LANG3));
+    }
+
+    // ---------------------------------------------------------------- vulnerabilities
+
+    @Test
+    public void testVulnerabilityDetails() throws Exception {
+        loadVulnerabilities();
+        mockMvc.perform(get("/vulnerabilities/{id}", "CVE-2021-44228"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.id").value("CVE-2021-44228"))
+               .andExpect(jsonPath("$.type").value("vulnerability"))
+               .andExpect(jsonPath("$.affectedComponents[0].id").value(LOG4J))
+               .andExpect(jsonPath("$.properties.ratings[0].severity").value("critical"));
+    }
+
+    @Test
+    public void testUnknownVulnerabilityIsNotFound() throws Exception {
+        mockMvc.perform(get("/vulnerabilities/{id}", "CVE-1999-0001"))
+               .andExpect(status().isNotFound())
+               .andExpect(jsonPath("$.kind").value("vulnerability"));
+    }
+
+    @Test
+    public void testListVulnerabilities() throws Exception {
+        loadVulnerabilities();
+        mockMvc.perform(get("/vulnerabilities"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.total").value(2));
+    }
+
+    // ---------------------------------------------------------------- licenses
+
+    @Test
+    public void testLicenseDetails() throws Exception {
+        mockMvc.perform(get("/licenses/{id}", "Apache-2.0"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.id").value("Apache-2.0"))
+               .andExpect(jsonPath("$.type").value("license"))
+               .andExpect(jsonPath("$.components").isArray());
+    }
+
+    @Test
+    public void testUnknownLicenseIsNotFound() throws Exception {
+        mockMvc.perform(get("/licenses/{id}", "No-Such-License-1.0"))
+               .andExpect(status().isNotFound())
+               .andExpect(jsonPath("$.kind").value("license"));
+    }
+
+    @Test
+    public void testListLicenses() throws Exception {
+        mockMvc.perform(get("/licenses"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.total").value(2));
+    }
+
+    // ---------------------------------------------------------------- links
+
+    @Test
+    public void testComponentLink() throws Exception {
+        MvcResult result = mockMvc.perform(get("/componentlink/{id}", COMMONS_LANG3))
+                                  .andExpect(status().isOk())
+                                  .andReturn();
+        assertEquals("https://central.sonatype.com/artifact/org.apache.commons/commons-lang3/3.12.0",
+                result.getResponse().getContentAsString());
+    }
+
+    @Test
+    public void testComponentLinkOfAPackageOfAnotherRepository() throws Exception {
+        loadVulnerabilities();
+        MvcResult result = mockMvc.perform(get("/componentlink/{id}", "pkg:npm/lodash@4.17.15"))
+                                  .andExpect(status().isOk())
+                                  .andReturn();
+        assertEquals("https://www.npmjs.com/package/lodash/v/4.17.15",
+                result.getResponse().getContentAsString());
+    }
+
+    /** A component sbomble cannot address has no link, which is not an error of the request. */
+    @Test
+    public void testComponentWithoutALinkIsNotFound() throws Exception {
+        mockMvc.perform(get("/componentlink/{id}", "pkg:golang/github.com/gorilla/mux@1.8.0"))
+               .andExpect(status().isNotFound())
+               .andExpect(jsonPath("$.kind").value("component link"));
+        mockMvc.perform(get("/componentlink/{id}", "pseudoid:component:legacy-utils@0.9"))
+               .andExpect(status().isNotFound());
+    }
+
+    @Test
+    public void testVulnerabilityLink() throws Exception {
+        loadVulnerabilities();
+        MvcResult result = mockMvc.perform(get("/vulnerabilitylink/{id}", "CVE-2021-44228"))
+                                  .andExpect(status().isOk())
+                                  .andReturn();
+        assertEquals("https://nvd.nist.gov/vuln/detail/CVE-2021-44228",
+                result.getResponse().getContentAsString());
+        MvcResult advisory = mockMvc.perform(get("/vulnerabilitylink/{id}", "GHSA-p6mc-m468-83gg"))
+                                    .andExpect(status().isOk())
+                                    .andReturn();
+        assertEquals("https://github.com/advisories/GHSA-p6mc-m468-83gg",
+                advisory.getResponse().getContentAsString());
+    }
+
+    @Test
+    public void testVulnerabilityWithoutALinkIsNotFound() throws Exception {
+        mockMvc.perform(get("/vulnerabilitylink/{id}", "PYSEC-2021-137"))
+               .andExpect(status().isNotFound())
+               .andExpect(jsonPath("$.kind").value("vulnerability link"));
+    }
+
+    @Test
+    public void testLicenseLink() throws Exception {
+        MvcResult result = mockMvc.perform(get("/licenselink/{id}", "Apache-2.0"))
+                                  .andExpect(status().isOk())
+                                  .andReturn();
+        assertEquals("https://www.apache.org/licenses/LICENSE-2.0",
+                result.getResponse().getContentAsString());
+    }
+
+    @Test
+    public void testUnknownLicenseHasNoLink() throws Exception {
+        mockMvc.perform(get("/licenselink/{id}", "Weird-Corp-1.0"))
+               .andExpect(status().isNotFound())
+               .andExpect(jsonPath("$.kind").value("license link"));
+    }
+
+    /**
+     * The link endpoints answer from the id alone, so they work while the server holds no SBOM -- unlike
+     * every other endpoint that addresses a node.
+     */
+    @Test
+    public void testLinksAreAnsweredInTheEmptyState() throws Exception {
+        service.clear();
+        MvcResult license = mockMvc.perform(get("/licenselink/{id}", "MIT"))
+                                   .andExpect(status().isOk())
+                                   .andReturn();
+        assertEquals("https://opensource.org/license/mit", license.getResponse().getContentAsString());
+        MvcResult component = mockMvc.perform(get("/componentlink/{id}", "pkg:pypi/flask@2.3.3"))
+                                     .andExpect(status().isOk())
+                                     .andReturn();
+        assertEquals("https://pypi.org/project/flask/2.3.3/",
+                component.getResponse().getContentAsString());
+        MvcResult vulnerability = mockMvc.perform(get("/vulnerabilitylink/{id}", "CVE-2021-44228"))
+                                         .andExpect(status().isOk())
+                                         .andReturn();
+        assertEquals("https://nvd.nist.gov/vuln/detail/CVE-2021-44228",
+                vulnerability.getResponse().getContentAsString());
+    }
+
+    // ---------------------------------------------------------------- the SBOM
+
+    @Test
+    public void testSbomMetadata() throws Exception {
+        mockMvc.perform(get("/sbom"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.id").value("urn:uuid:3e671687-395b-41f5-a30f-a58921a69b79"))
+               .andExpect(jsonPath("$.format").value("CycloneDX"))
+               .andExpect(jsonPath("$.root.id").value(DEMO));
+    }
+
+    @Test
+    public void testSbomMetadataInTheEmptyStateIsNotFound() throws Exception {
+        service.clear();
+        mockMvc.perform(get("/sbom"))
+               .andExpect(status().isNotFound())
+               .andExpect(jsonPath("$.state").value("empty"));
+    }
+
+    /**
+     * In the empty state every endpoint is well defined: those that need an SBOM answer 404 with
+     * "state": "empty", the listings answer 200 with nothing in them.
+     */
+    @Test
+    public void testTheEmptyState() throws Exception {
+        service.clear();
+        mockMvc.perform(get("/components/{id}", COMMONS_LANG3))
+               .andExpect(status().isNotFound())
+               .andExpect(jsonPath("$.kind").value("component"));
+        mockMvc.perform(get("/components"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.total").value(0))
+               .andExpect(jsonPath("$.components.length()").value(0));
+        mockMvc.perform(get("/vulnerabilities"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.total").value(0));
+        mockMvc.perform(get("/licenses"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.total").value(0));
+        // deleting in the empty state is not an error, the server stays empty
+        mockMvc.perform(delete("/sbom")).andExpect(status().isNoContent());
+        mockMvc.perform(get("/sbom")).andExpect(status().isNotFound());
+    }
+
+    /** From the empty state, importing a document moves the server to the loaded state. */
+    @Test
+    public void testImportFromTheEmptyState() throws Exception {
+        service.clear();
+        MockMultipartFile file = new MockMultipartFile("file", TestResources.FLASK_SPDX_JSON,
+                MediaType.APPLICATION_JSON_VALUE, TestResources.load(TestResources.FLASK_SPDX_JSON));
+        mockMvc.perform(multipart("/sbom").file(file))
+               .andExpect(status().isCreated())
+               .andExpect(jsonPath("$.imported.format").value("SPDX"));
+        mockMvc.perform(get("/sbom")).andExpect(status().isOk());
+        mockMvc.perform(get("/tree"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.id").value("pkg:pypi/flask@2.3.3"));
+    }
+
+    /** An import that fails in the empty state leaves the server empty. */
+    @Test
+    public void testFailedImportInTheEmptyState() throws Exception {
+        service.clear();
+        MockMultipartFile file = new MockMultipartFile("file", "invalid.json",
+                MediaType.APPLICATION_JSON_VALUE, "this is not an SBOM".getBytes("UTF-8"));
+        mockMvc.perform(multipart("/sbom").file(file)).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/sbom"))
+               .andExpect(status().isNotFound())
+               .andExpect(jsonPath("$.state").value("empty"));
+    }
+
+    /** Importing an SBOM replaces the one that was loaded before. */
+    @Test
+    public void testImportReplacesTheLoadedSbom() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("file", TestResources.FLASK_SPDX_JSON,
+                MediaType.APPLICATION_JSON_VALUE, TestResources.load(TestResources.FLASK_SPDX_JSON));
+        mockMvc.perform(multipart("/sbom").file(file))
+               .andExpect(status().isCreated())
+               .andExpect(jsonPath("$.imported.format").value("SPDX"))
+               .andExpect(jsonPath("$.imported.componentCount").value(7));
+        mockMvc.perform(get("/components/{id}", "pkg:pypi/flask@2.3.3"))
+               .andExpect(status().isOk());
+        // the components of the document that was loaded before are gone
+        mockMvc.perform(get("/components/{id}", COMMONS_LANG3))
+               .andExpect(status().isNotFound());
+    }
+
+    @Test
+    public void testImportOfSeveralDocumentsFails() throws Exception {
+        MockMultipartFile first = new MockMultipartFile("file", TestResources.FLASK_SPDX_JSON,
+                MediaType.APPLICATION_JSON_VALUE, TestResources.load(TestResources.FLASK_SPDX_JSON));
+        MockMultipartFile second = new MockMultipartFile("file", TestResources.FLASK_CYCLONEDX_JSON,
+                MediaType.APPLICATION_JSON_VALUE, TestResources.load(TestResources.FLASK_CYCLONEDX_JSON));
+        mockMvc.perform(multipart("/sbom").file(first).file(second))
+               .andExpect(status().isBadRequest())
+               .andExpect(jsonPath("$.status").value(400));
+        // the SBOM that was loaded before is untouched
+        mockMvc.perform(get("/components/{id}", COMMONS_LANG3)).andExpect(status().isOk());
+    }
+
+    @Test
+    public void testImportOfAnInvalidSbomFails() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("file", "invalid.json",
+                MediaType.APPLICATION_JSON_VALUE, "this is not an SBOM".getBytes("UTF-8"));
+        mockMvc.perform(multipart("/sbom").file(file))
+               .andExpect(status().isBadRequest())
+               .andExpect(jsonPath("$.status").value(400));
+        // a document that cannot be parsed does not replace the SBOM that is loaded
+        mockMvc.perform(get("/components/{id}", COMMONS_LANG3)).andExpect(status().isOk());
+    }
+
+    @Test
+    public void testDeleteSbom() throws Exception {
+        mockMvc.perform(delete("/sbom")).andExpect(status().isNoContent());
+        mockMvc.perform(get("/sbom")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/tree")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/components"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.total").value(0));
+    }
+}

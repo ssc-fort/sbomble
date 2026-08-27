@@ -1,0 +1,204 @@
+{
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "spdxVersion": "SPDX-2.3",
+  "creationInfo": {
+    "comment": "SBOM Type: Build - This document has been automatically generated.",
+    "creators": [
+      "Tool: sbom4python-0.12.6"
+    ],
+    "created": "2026-08-26T04:21:19Z",
+    "licenseListVersion": "3.28"
+  },
+  "name": "Python-flask",
+  "dataLicense": "CC0-1.0",
+  "documentNamespace": "http://spdx.org/spdxdocs/Python-flask-7b2a6413-c0f7-4c89-a124-b335760c3d8e",
+  "packages": [
+    {
+      "SPDXID": "SPDXRef-1-flask",
+      "name": "flask",
+      "versionInfo": "2.3.3",
+      "primaryPackagePurpose": "APPLICATION",
+      "supplier": "NOASSERTION",
+      "downloadLocation": "https://pypi.org/project/flask/2.3.3/#files",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "summary": "A simple framework for building complex web applications.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/flask@2.3.3"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-2-blinker",
+      "name": "blinker",
+      "versionInfo": "1.9.0",
+      "primaryPackagePurpose": "LIBRARY",
+      "supplier": "Person: Jason Kirtland",
+      "downloadLocation": "https://pypi.org/project/blinker/1.9.0/#files",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "summary": "Fast, simple object-to-object and broadcast signaling",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/blinker@1.9.0"
+        },
+        {
+          "referenceCategory": "SECURITY",
+          "referenceType": "cpe23Type",
+          "referenceLocator": "cpe:2.3:a:jason_kirtland:blinker:1.9.0:*:*:*:*:*:*:*"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-3-click",
+      "name": "click",
+      "versionInfo": "8.4.2",
+      "primaryPackagePurpose": "LIBRARY",
+      "supplier": "NOASSERTION",
+      "downloadLocation": "https://pypi.org/project/click/8.4.2/#files",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "summary": "Composable command line interface toolkit",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/click@8.4.2"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-4-itsdangerous",
+      "name": "itsdangerous",
+      "versionInfo": "2.2.0",
+      "primaryPackagePurpose": "LIBRARY",
+      "supplier": "NOASSERTION",
+      "downloadLocation": "https://pypi.org/project/itsdangerous/2.2.0/#files",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "summary": "Safely pass data to untrusted environments and back.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/itsdangerous@2.2.0"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-5-jinja2",
+      "name": "jinja2",
+      "versionInfo": "3.1.6",
+      "primaryPackagePurpose": "LIBRARY",
+      "supplier": "NOASSERTION",
+      "downloadLocation": "https://pypi.org/project/jinja2/3.1.6/#files",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "summary": "A very fast and expressive template engine.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/jinja2@3.1.6"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-6-markupsafe",
+      "name": "markupsafe",
+      "versionInfo": "3.0.3",
+      "primaryPackagePurpose": "LIBRARY",
+      "supplier": "NOASSERTION",
+      "downloadLocation": "https://pypi.org/project/markupsafe/3.0.3/#files",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "summary": "Safely add untrusted strings to HTML/XML markup.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/markupsafe@3.0.3"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-7-werkzeug",
+      "name": "werkzeug",
+      "versionInfo": "3.1.8",
+      "primaryPackagePurpose": "LIBRARY",
+      "supplier": "NOASSERTION",
+      "downloadLocation": "https://pypi.org/project/werkzeug/3.1.8/#files",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "summary": "The comprehensive WSGI web application library.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/werkzeug@3.1.8"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relatedSpdxElement": "SPDXRef-1-flask",
+      "relationshipType": "DESCRIBES"
+    },
+    {
+      "spdxElementId": "SPDXRef-1-flask",
+      "relatedSpdxElement": "SPDXRef-2-blinker",
+      "relationshipType": "DEPENDS_ON"
+    },
+    {
+      "spdxElementId": "SPDXRef-1-flask",
+      "relatedSpdxElement": "SPDXRef-3-click",
+      "relationshipType": "DEPENDS_ON"
+    },
+    {
+      "spdxElementId": "SPDXRef-1-flask",
+      "relatedSpdxElement": "SPDXRef-4-itsdangerous",
+      "relationshipType": "DEPENDS_ON"
+    },
+    {
+      "spdxElementId": "SPDXRef-1-flask",
+      "relatedSpdxElement": "SPDXRef-5-jinja2",
+      "relationshipType": "DEPENDS_ON"
+    },
+    {
+      "spdxElementId": "SPDXRef-5-jinja2",
+      "relatedSpdxElement": "SPDXRef-6-markupsafe",
+      "relationshipType": "DEPENDS_ON"
+    },
+    {
+      "spdxElementId": "SPDXRef-1-flask",
+      "relatedSpdxElement": "SPDXRef-7-werkzeug",
+      "relationshipType": "DEPENDS_ON"
+    },
+    {
+      "spdxElementId": "SPDXRef-7-werkzeug",
+      "relatedSpdxElement": "SPDXRef-6-markupsafe",
+      "relationshipType": "DEPENDS_ON"
+    }
+  ]
+}

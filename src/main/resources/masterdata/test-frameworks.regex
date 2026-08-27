@@ -1,0 +1,108 @@
+# Test frameworks and test tooling, as regular expressions over the id of a component -- its purl, or its
+# CPE where that is how a document identifies it. A component whose id matches one of these is a test
+# dependency (rule 2 of io.sbomble.model.Scopes), and so is everything that can only be reached through
+# it (rule 3).
+#
+# Matching is case insensitive, and a pattern may match anywhere in the id, so "^" pins it to the start.
+# Lines that are empty or start with "#" are ignored, and a line that is not a valid regular expression is
+# reported at error level and skipped -- the rest of the file is still used.
+#
+# This is a lookup list, not a heuristic: every entry names something that exists to write or to run
+# tests. Libraries that a test framework merely pulls in (opentest4j, apiguardian, byte-buddy, objenesis)
+# are deliberately NOT listed -- rule 3 reaches them when nothing outside the tests uses them, and leaves
+# them alone when something does.
+
+# ---------------------------------------------------------------- Java, maven
+
+# JUnit 3 and 4
+^pkg:maven/junit/junit@
+# JUnit 5: the Jupiter API and engines, the platform they run on, the vintage engine for JUnit 4 tests
+^pkg:maven/org\.junit
+# TestNG
+^pkg:maven/org\.testng/
+# Mockito, and the mocking libraries that came before it
+^pkg:maven/org\.mockito/
+^pkg:maven/org\.easymock/
+^pkg:maven/org\.jmock/
+^pkg:maven/org\.powermock/
+# matcher and assertion libraries used to write assertions in tests
+^pkg:maven/org\.hamcrest/
+^pkg:maven/org\.assertj/
+^pkg:maven/com\.google\.truth/
+^pkg:maven/org\.xmlunit/
+^pkg:maven/org\.skyscreamer/jsonassert@
+# waiting for something to happen in a test
+^pkg:maven/org\.awaitility/
+# behaviour driven testing
+^pkg:maven/io\.cucumber/
+# driving a browser or an HTTP endpoint from a test
+^pkg:maven/org\.seleniumhq\.selenium/
+^pkg:maven/io\.rest-assured/
+^pkg:maven/com\.github\.tomakehurst/wiremock
+^pkg:maven/org\.wiremock/
+# containers started for a test
+^pkg:maven/org\.testcontainers/
+# the test support of the Spring framework
+^pkg:maven/org\.springframework/spring-test@
+^pkg:maven/org\.springframework\.boot/spring-boot-.*test
+# code coverage, which only runs while the tests run
+^pkg:maven/org\.jacoco/
+
+# ---------------------------------------------------------------- JavaScript, npm
+# a scoped package is written "%40scope/name" in a purl, and sometimes "@scope/name"
+
+# Jest, and the types that go with it
+^pkg:npm/jest(-[a-z0-9-]+)?@
+^pkg:npm/(%40|@)jest/
+# the other runners
+^pkg:npm/mocha@
+^pkg:npm/jasmine(-core)?@
+^pkg:npm/karma(-[a-z0-9-]+)?@
+^pkg:npm/vitest@
+^pkg:npm/ava@
+^pkg:npm/tape@
+^pkg:npm/qunit@
+# assertions, spies and HTTP tests
+^pkg:npm/chai@
+^pkg:npm/sinon(-chai)?@
+^pkg:npm/supertest@
+# testing a user interface
+^pkg:npm/(%40|@)testing-library/
+^pkg:npm/enzyme(-[a-z0-9-]+)?@
+^pkg:npm/cypress@
+^pkg:npm/(%40|@)playwright/test@
+# type declarations for the frameworks above, which are only needed to compile the tests
+^pkg:npm/(%40|@)types/(jest|mocha|chai|jasmine|sinon|supertest)@
+# code coverage
+^pkg:npm/nyc@
+
+# ---------------------------------------------------------------- Python, pypi
+
+# pytest and its plugins
+^pkg:pypi/pytest(-[a-z0-9-]+)?@
+# the runners that came before it
+^pkg:pypi/nose2?@
+^pkg:pypi/unittest2@
+^pkg:pypi/tox@
+# mocking, fixtures and property based testing
+^pkg:pypi/mock@
+^pkg:pypi/hypothesis@
+^pkg:pypi/factory-boy@
+^pkg:pypi/freezegun@
+^pkg:pypi/responses@
+^pkg:pypi/testfixtures@
+# code coverage
+^pkg:pypi/coverage@
+
+# ---------------------------------------------------------------- Go
+
+# testify, the assertion library nearly every Go test uses
+^pkg:golang/github\.com/stretchr/testify
+
+# ---------------------------------------------------------------- CPEs
+# a CPE names a vendor and a product, cpe:2.3:a:<vendor>:<product>:<version>:...
+
+# the frameworks above, where a document identifies them by CPE rather than by purl
+^cpe:[^:]*:[^:]*:a?:?[^:]*:?(junit|testng|mockito|hamcrest|assertj|selenium|cucumber|pytest|jest|mocha|jasmine|cypress|testify):
+:(junit|testng|mockito|pytest|testify):
+

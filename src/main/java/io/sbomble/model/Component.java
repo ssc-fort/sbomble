@@ -1,0 +1,146 @@
+/*
+ * Copyright Jens Dietrich 2026.
+ */
+package io.sbomble.model;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * A component of an SBOM. The root of an SBOM (the program the SBOM is for) is a component as well.
+ *
+ * <p>The id of a component is its purl where available, otherwise its CPE, otherwise a generated id.</p>
+ *
+ * @author jens dietrich
+ */
+public class Component extends Node {
+
+    /** Property key used for the name of a component. */
+    public static final String NAME = "name";
+    /** Property key used for the version of a component. */
+    public static final String VERSION = "version";
+
+    /** direct dependencies only */
+    private final List<Component> dependencies = new ArrayList<>();
+    private final Set<Vulnerability> vulnerabilities = new LinkedHashSet<>();
+    private final Set<License> licenses = new LinkedHashSet<>();
+    private final List<DuplicatedComponent> duplicates = new ArrayList<>();
+    private boolean placeholder = false;
+    private boolean test = false;
+
+    public Component(String id) {
+        super(id);
+    }
+
+    public String getName() {
+        return getStringProperty(NAME);
+    }
+
+    public String getVersion() {
+        return getStringProperty(VERSION);
+    }
+
+    /**
+     * Whether this component is only used to build or to test the program, and is not part of what is
+     * shipped. False unless something says otherwise, see {@link Scopes} for the rules that set it: what
+     * the document records, a lookup list of test frameworks, and what can only be reached through those.
+     */
+    public boolean isTest() {
+        return test;
+    }
+
+    public void setTest(boolean test) {
+        this.test = test;
+    }
+
+    /** The direct dependencies of this component. */
+    public List<Component> getDependencies() {
+        return Collections.unmodifiableList(dependencies);
+    }
+
+    /**
+     * The vulnerabilities affecting this component. Always empty for a {@link DuplicatedComponent}:
+     * vulnerabilities are only ever attached to components.
+     */
+    public Set<Vulnerability> getVulnerabilities() {
+        return Collections.unmodifiableSet(vulnerabilities);
+    }
+
+    public Set<License> getLicenses() {
+        return Collections.unmodifiableSet(licenses);
+    }
+
+    /**
+     * Adds a direct dependency. Self references and dependencies that have already been recorded are
+     * ignored, so that the relationship stays a set of direct dependencies.
+     */
+    public void addDependency(Component dependency) {
+        if (dependency == null || dependency == this) {
+            return;
+        }
+        for (Component existing : dependencies) {
+            if (existing == dependency) {
+                return;
+            }
+        }
+        dependencies.add(dependency);
+    }
+
+    public void addVulnerability(Vulnerability vulnerability) {
+        if (vulnerability == null) {
+            return;
+        }
+        vulnerabilities.add(vulnerability);
+        vulnerability.addAffectedComponent(this);
+    }
+
+    public void addLicense(License license) {
+        if (license == null) {
+            return;
+        }
+        licenses.add(license);
+        license.addComponent(this);
+    }
+
+    /** The duplicates of this component, i.e. further occurrences of components with the same id. */
+    public List<DuplicatedComponent> getDuplicates() {
+        return Collections.unmodifiableList(duplicates);
+    }
+
+    final void registerDuplicate(DuplicatedComponent duplicate) {
+        duplicates.add(duplicate);
+    }
+
+    /**
+     * The number of occurrences of components with this id, i.e. this component plus its duplicates.
+     * Always greater than the duplicate number of any of its duplicates.
+     */
+    public int getDuplicateCount() {
+        return duplicates.size() + 1;
+    }
+
+    public boolean isDuplicate() {
+        return false;
+    }
+
+    /**
+     * True if this component was created to resolve a reference (such as a dependency relationship) to an
+     * id that was not declared as a component in any SBOM imported so far. Placeholders are filled in --
+     * and not duplicated -- when a component with this id is imported later.
+     */
+    public boolean isPlaceholder() {
+        return placeholder;
+    }
+
+    public void setPlaceholder(boolean placeholder) {
+        this.placeholder = placeholder;
+    }
+
+    /** The component that represents this id in the index -- for a duplicate this is the original. */
+    public Component getCanonicalComponent() {
+        return this;
+    }
+}

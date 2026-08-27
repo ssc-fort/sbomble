@@ -1,0 +1,4082 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:ad17cedd-2c4d-4260-a71c-e19360162d2e",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-08-24T20:27:58Z",
+    "lifecycles": [
+      {
+        "phase": "build"
+      }
+    ],
+    "tools": {
+      "components": [
+        {
+          "bom-ref": "pkg:npm/@cyclonedx/cdxgen@12.8.4",
+          "type": "application",
+          "authors": [
+            {
+              "name": "OWASP Foundation"
+            }
+          ],
+          "publisher": "OWASP Foundation",
+          "group": "@cyclonedx",
+          "name": "cdxgen",
+          "version": "12.8.4",
+          "purl": "pkg:npm/%40cyclonedx/cdxgen@12.8.4"
+        },
+        {
+          "type": "application",
+          "author": "anchore",
+          "name": "grype",
+          "version": "0.109.0"
+        },
+        {
+          "type": "application",
+          "author": "snyk-labs",
+          "name": "parlay",
+          "version": "unknown"
+        }
+      ]
+    },
+    "authors": [
+      {
+        "name": "OWASP Foundation"
+      }
+    ],
+    "component": {
+      "bom-ref": "pkg:maven/io.github.bineq/daleq@1.5.0?type=jar",
+      "type": "application",
+      "group": "io.github.bineq",
+      "name": "daleq",
+      "version": "1.5.0",
+      "purl": "pkg:maven/io.github.bineq/daleq@1.5.0?type=jar",
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "/Users/jens/Development/binaryeq/daleq/pom.xml"
+        }
+      ]
+    },
+    "properties": [
+      {
+        "name": "cdx:bom:componentTypes",
+        "value": "maven"
+      },
+      {
+        "name": "cdx:bom:componentNamespaces",
+        "value": "com.github.javaparser\\ncom.google.code.gson\\ncom.google.errorprone\\ncom.google.guava\\ncom.google.j2objc\\ncom.ibm.icu\\ncommons-cli\\ncommons-logging\\nio.github.java-diff-utils\\nnet.lingala.zip4j\\norg.abego.treelayout\\norg.antlr\\norg.apache.commons\\norg.apiguardian\\norg.jsoup\\norg.jspecify\\norg.junit.jupiter\\norg.junit.platform\\norg.opentest4j\\norg.ow2.asm\\norg.slf4j\\norg.springframework"
+      },
+      {
+        "name": "cdx:bom:componentSrcFiles",
+        "value": "pom.xml"
+      }
+    ]
+  },
+  "components": [
+    {
+      "bom-ref": "pkg:maven/com.google.code.gson/gson@2.13.2?type=jar",
+      "type": "library",
+      "supplier": {
+        "name": "Google",
+        "url": [
+          "https://opensource.google/"
+        ]
+      },
+      "author": "Google",
+      "group": "com.google.code.gson",
+      "name": "gson",
+      "version": "2.13.2",
+      "description": "Gson JSON library",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "a2c47e14ce5e956105458fe455f5d542"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "48b8230771e573b54ce6e867a9001e75977fe78e"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "dd0ce1b55a3ed2080cb70f9c655850cda86c206862310009dcb5e5c95265a5e0"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "8974a052656d2e5ec968b6bac2edf51413ffc62040fdc65f14f00597e738ab544d22487f8579ba90618b5a7f94ef33773510fac67b408fee6ed274b38f3d9947"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(Apache-2.0)"
+        }
+      ],
+      "purl": "pkg:maven/com.google.code.gson/gson@2.13.2?type=jar",
+      "externalReferences": [
+        {
+          "url": "https://github.com/google/gson",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/com.google.code.gson/gson/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://github.com/google/gson",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/com.google.code.gson/gson/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "cdx:license:category",
+          "value": "Permissive"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2008-08-10T14:29:31Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2026-04-23T19:01:47Z"
+        },
+        {
+          "name": "ecosystems:owner_location",
+          "value": "United States of America"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/com.google.errorprone/error_prone_annotations@2.41.0?type=jar",
+      "type": "library",
+      "supplier": {
+        "name": "Google",
+        "url": [
+          "https://opensource.google/"
+        ]
+      },
+      "author": "Google",
+      "group": "com.google.errorprone",
+      "name": "error_prone_annotations",
+      "version": "2.41.0",
+      "description": "Error Prone is a static analysis tool for Java that catches common programming mistakes at compile-time.",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "75e3b25da8b8a2136463c4674f5e49bf"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "4381275efdef6ddfae38f002c31e84cd001c97f0"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "a56e782b5b50811ac204073a355a21d915a2107fce13ec711331ad036f660fcc"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "e2eb4bf9f36f95a4d4c5ea344db5cd90a456e63bef8e52932b8f6f4ecfdd59cb2f6c2ce9e67b0070c82177e42885688b95afef591b16001f789b378f18afdf30"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(Apache 2.0)"
+        }
+      ],
+      "purl": "pkg:maven/com.google.errorprone/error_prone_annotations@2.41.0?type=jar",
+      "externalReferences": [
+        {
+          "url": "https://errorprone.info",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/com.google.errorprone/error_prone_annotations/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://github.com/google/error-prone",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/com.google.errorprone/error_prone_annotations/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "cdx:license:category",
+          "value": "Permissive"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2015-01-28T22:43:58Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2026-06-10T10:34:28Z"
+        },
+        {
+          "name": "ecosystems:owner_location",
+          "value": "United States of America"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "java"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "static-analysis"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/commons-cli/commons-cli@1.11.0?type=jar",
+      "type": "library",
+      "group": "commons-cli",
+      "name": "commons-cli",
+      "version": "1.11.0",
+      "description": "Apache Commons CLI provides a simple API for presenting, processing, and validating a Command Line Interface.",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "e689f5e4947368dd0233fc28f613f561"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "a461452d3e31bebf2706323f8738ec44b19c96e1"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "8f7f8605d68e15bf32db61ec94eac6fdafc51b1bdbe1e0e0802b57d23f387792"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "79bad27f1ae2affde9a303850b23ea76278437cf13b309addaf06d77d1f9fc1866d1e5f94f90ff82c82ed096dcb65ca187268d95e1695893b3802366fa2c987b"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(Apache-2.0)"
+        }
+      ],
+      "purl": "pkg:maven/commons-cli/commons-cli@1.11.0?type=jar",
+      "externalReferences": [
+        {
+          "url": "https://gitbox.apache.org/repos/asf?p=commons-cli.git",
+          "type": "vcs"
+        },
+        {
+          "url": "https://commons.apache.org/proper/commons-cli/",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/commons-cli/commons-cli/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://gitbox.apache.org/repos/asf?p=commons-cli.git",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/commons-cli/commons-cli/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "cdx:license:category",
+          "value": "Permissive"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2005-11-08T22:11:52Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2025-11-08T22:40:25Z"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/com.google.guava/guava@33.5.0-jre?type=jar",
+      "type": "library",
+      "supplier": {
+        "name": "Google",
+        "url": [
+          "https://opensource.google/"
+        ]
+      },
+      "author": "Google",
+      "group": "com.google.guava",
+      "name": "guava",
+      "version": "33.5.0-jre",
+      "description": "Guava is a suite of core and expanded libraries that include utility classes, Google's collections, I/O classes, and much more.",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "d9fbf39a41a5bab891348f07668e18c5"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "8699de25f2f979108d6c1b804a7ba38cda1116bc"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "1e301f0c52ac248b0b14fdc3d12283c77252d4d6f48521d572e7d8c4c2cc4ac7"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "994a4dbcbd8e528ad3b4a7acf49b631a40dcebb03d9a8f5e1d3b74351f805f77774e9a19f7233e42036cb415b7838710f207ac1e18335e4a219b7f99ea22a44f"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(Apache-2.0)"
+        }
+      ],
+      "purl": "pkg:maven/com.google.guava/guava@33.5.0-jre?type=jar",
+      "externalReferences": [
+        {
+          "url": "https://github.com/google/guava",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/com.google.guava/guava/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://github.com/google/guava",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/com.google.guava/guava/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2010-04-26T13:06:11Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2014-02-03T22:45:28Z"
+        },
+        {
+          "name": "ecosystems:owner_location",
+          "value": "United States of America"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "guava"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "java"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/com.google.guava/failureaccess@1.0.3?type=jar",
+      "type": "library",
+      "supplier": {
+        "name": "Google",
+        "url": [
+          "https://opensource.google/"
+        ]
+      },
+      "author": "Google",
+      "group": "com.google.guava",
+      "name": "failureaccess",
+      "version": "1.0.3",
+      "description": "Contains com.google.common.util.concurrent.internal.InternalFutureFailureAccess and InternalFutures. Most users will never need to use this artifact. Its classes are conceptually a part of Guava, but they're in this separate artifact so that Android libraries can use them without pulling in all of Guava (just as they can use ListenableFuture by depending on the listenablefuture artifact).",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "29a782e90f6b37218b18bb880d2a8f4a"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "aeaffd00d57023a2c947393ed251f0354f0985fc"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "cbfc3906b19b8f55dd7cfd6dfe0aa4532e834250d7f080bd8d211a3e246b59cb"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "72be228e7805da5623e42bf024ded7d9147023c66b22f4dbd04ac6898201af46ee82e1f92ea51eb0595f1b49151c4b8ecb862653d4906c17609c42544ee97abf"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(Apache-2.0)"
+        }
+      ],
+      "purl": "pkg:maven/com.google.guava/failureaccess@1.0.3?type=jar",
+      "externalReferences": [
+        {
+          "url": "https://github.com/google/guava",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/com.google.guava/failureaccess/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://github.com/google/guava",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/com.google.guava/failureaccess/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2018-09-11T19:39:59Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2025-03-19T16:15:50Z"
+        },
+        {
+          "name": "ecosystems:owner_location",
+          "value": "United States of America"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "guava"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "java"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/com.google.guava/listenablefuture@9999.0-empty-to-avoid-conflict-with-guava?type=jar",
+      "type": "library",
+      "supplier": {
+        "name": "Google",
+        "url": [
+          "https://opensource.google/"
+        ]
+      },
+      "author": "Google",
+      "group": "com.google.guava",
+      "name": "listenablefuture",
+      "version": "9999.0-empty-to-avoid-conflict-with-guava",
+      "description": "An empty artifact that Guava depends on to signal that it is providing ListenableFuture -- but is also available in a second \"version\" that contains com.google.common.util.concurrent.ListenableFuture class, without any other Guava classes. The idea is: - If users want only ListenableFuture, they depend on listenablefuture-1.0. - If users want all of Guava, they depend on guava, which, as of Guava 27.0, depends on listenablefuture-9999.0-empty-to-avoid-conflict-with-guava. The 9999.0-... version number is enough for some build systems (notably, Gradle) to select that empty artifact over the \"real\" listenablefuture-1.0 -- avoiding a conflict with the copy of ListenableFuture in guava itself. If users are using an older version of Guava or a build system other than Gradle, they may see class conflicts. If so, they can solve them by manually excluding the listenablefuture artifact or manually forcing their build systems to use 9999.0-....",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "d094c22570d65e132c19cea5d352e381"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "b421526c5f297295adef1c886e5246c39d4ac629"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "b372a037d4230aa57fbeffdef30fd6123f9c0c2db85d0aced00c91b974f33f99"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "c5987a979174cbacae2e78b319f080420cc71bcdbcf7893745731eeb93c23ed13bff8d4599441f373f3a246023d33df03e882de3015ee932a74a774afdd0782f"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(--- []\n)"
+        }
+      ],
+      "purl": "pkg:maven/com.google.guava/listenablefuture@9999.0-empty-to-avoid-conflict-with-guava?type=jar",
+      "externalReferences": [
+        {
+          "url": "https://github.com/google/guava",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/com.google.guava/listenablefuture/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://github.com/google/guava",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/com.google.guava/listenablefuture/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2018-09-11T19:40:24Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2018-09-11T19:40:43Z"
+        },
+        {
+          "name": "ecosystems:owner_location",
+          "value": "United States of America"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "guava"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "java"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/org.jspecify/jspecify@1.0.0?type=jar",
+      "type": "library",
+      "supplier": {
+        "name": "jspecify"
+      },
+      "author": "jspecify",
+      "group": "org.jspecify",
+      "name": "jspecify",
+      "version": "1.0.0",
+      "description": "An artifact of well-named and well-specified annotations to power static analysis checks",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "9133aba420d0ca3b001dbb6ae9992cf6"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "7425a601c1c7ec76645a78d22b8c6a627edee507"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "1fad6e6be7557781e4d33729d49ae1cdc8fdda6fe477bb0cc68ce351eafdfbab"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "efded31ef5b342f09422935076e599789076431e93a746685c0607e7de5592719ba6aacde0be670b3f064d1e85630d58d5bce6b34aed2a288fdb34f745efb7bc"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(The Apache License OR  Version 2.0)"
+        }
+      ],
+      "purl": "pkg:maven/org.jspecify/jspecify@1.0.0?type=jar",
+      "externalReferences": [
+        {
+          "url": "https://github.com/jspecify/jspecify/",
+          "type": "vcs"
+        },
+        {
+          "url": "https://jspecify.dev/",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/org.jspecify/jspecify/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://github.com/jspecify/jspecify",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/org.jspecify/jspecify/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "cdx:license:category",
+          "value": "Permissive"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2021-07-21T18:13:18Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2026-07-30T00:26:23Z"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "android"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "annotations"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "bugfinding"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "java"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "jvm-languages"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "kotlin"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "null"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "nullability-analysis"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "standard-library"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "static-analysis"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/com.google.j2objc/j2objc-annotations@3.1?type=jar",
+      "type": "library",
+      "supplier": {
+        "name": "Google",
+        "url": [
+          "https://opensource.google/"
+        ]
+      },
+      "author": "Google",
+      "group": "com.google.j2objc",
+      "name": "j2objc-annotations",
+      "version": "3.1",
+      "description": "A set of annotations that provide additional information to the J2ObjC translator to modify the result of translation.",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "abe8bd3abff622b9a8b15c3a737aa741"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "a892ca9507839bbdb900d64310ac98256cab992f"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "84d3a150518485f8140ea99b8a985656749629f6433c92b80c75b36aba3b099b"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "34ee5aad57b0b507e89c897306f73043f80fa0eb02b453e54d9052feb0808a0d2ed835d888946211921d2bf733780b19ff636479ce19b9f48814ba6008733ce1"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(Apache License OR  Version 2.0)"
+        }
+      ],
+      "purl": "pkg:maven/com.google.j2objc/j2objc-annotations@3.1?type=jar",
+      "externalReferences": [
+        {
+          "url": "http://github.com/google/j2objc",
+          "type": "vcs"
+        },
+        {
+          "url": "https://github.com/google/j2objc/",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/com.google.j2objc/j2objc-annotations/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://github.com/google/j2objc",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/com.google.j2objc/j2objc-annotations/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "cdx:license:category",
+          "value": "Permissive"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2015-06-17T20:29:30Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2024-03-09T17:12:57Z"
+        },
+        {
+          "name": "ecosystems:owner_location",
+          "value": "United States of America"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/org.slf4j/slf4j-api@2.0.17?type=jar",
+      "type": "framework",
+      "supplier": {
+        "name": "QOS.CH (Switzerland)",
+        "url": [
+          "http://www.qos.ch"
+        ]
+      },
+      "author": "QOS.CH (Switzerland)",
+      "group": "org.slf4j",
+      "name": "slf4j-api",
+      "version": "2.0.17",
+      "description": "The slf4j API",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "b6480d114a23683498ac3f746f959d2f"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "d9e58ac9c7779ba3bf8142aff6c830617a7fe60f"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "7b751d952061954d5abfed7181c1f645d336091b679891591d63329c622eb832"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "9a3e79db6666a6096a3021bb2e1d918f30f589d8de51d6b600f8ebd92515a510ae2d8f87919cc2dfa8365d64f10194cac8dfa0fb950160eef0e9da06f6caaeb9"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(MIT)"
+        }
+      ],
+      "purl": "pkg:maven/org.slf4j/slf4j-api@2.0.17?type=jar",
+      "externalReferences": [
+        {
+          "url": "http://www.slf4j.org",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/org.slf4j/slf4j-api/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://github.com/qos-ch/slf4j",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/org.slf4j/slf4j-api/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2006-11-09T20:49:35Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2026-05-12T18:34:08Z"
+        },
+        {
+          "name": "ecosystems:owner_location",
+          "value": "Switzerland"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/org.slf4j/slf4j-simple@2.0.17?type=jar",
+      "type": "framework",
+      "supplier": {
+        "name": "QOS.CH (Switzerland)",
+        "url": [
+          "http://www.qos.ch"
+        ]
+      },
+      "author": "QOS.CH (Switzerland)",
+      "group": "org.slf4j",
+      "name": "slf4j-simple",
+      "version": "2.0.17",
+      "description": "SLF4J Simple Provider",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "47a7060262b6800b3e0e41db00909b81"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "9872a3fd794ffe7b18d17747926a64d61526ca96"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "ddfea59ac074c6d3e24ac2c38622d2d963895e17f70b38ed4bdae4d780be6964"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "99d594ec1d3ca7c909166de22e09b857358f1e8aeec2338d615d0d25b8116d51fe510554ce3be204e90fce392ecb9080afbc0b1f1a3ddcd186c3ab160abe47f0"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(MIT)"
+        }
+      ],
+      "purl": "pkg:maven/org.slf4j/slf4j-simple@2.0.17?type=jar",
+      "externalReferences": [
+        {
+          "url": "http://www.slf4j.org",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/org.slf4j/slf4j-simple/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://github.com/qos-ch/slf4j",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/org.slf4j/slf4j-simple/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2005-11-08T22:27:38Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2026-05-12T18:34:08Z"
+        },
+        {
+          "name": "ecosystems:owner_location",
+          "value": "Switzerland"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/org.ow2.asm/asm-tree@9.9.1?type=jar",
+      "type": "framework",
+      "publisher": "OW2",
+      "group": "org.ow2.asm",
+      "name": "asm-tree",
+      "version": "9.9.1",
+      "description": "Tree API of ASM, a very small and fast Java bytecode manipulation framework",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "7eb17cd0d09b03fbe473e51edfc6e4d2"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "b6b1b3366296163b4b1f540731aad0a2baa484d8"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "0f3555096b720b820bbacab0b515589bee0200bee099bda14c561738ae837ba1"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "17346f9d37dc90956c451b841ac052aa9217a19b5fdd7744a497a35addfcdff8a5e7c42dcb192910685ec6161e7b29e6867b5f84764ee3850502ac48ba392009"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(BSD-3-Clause)"
+        }
+      ],
+      "purl": "pkg:maven/org.ow2.asm/asm-tree@9.9.1?type=jar",
+      "externalReferences": [
+        {
+          "url": "https://gitlab.ow2.org/asm/asm/",
+          "type": "vcs"
+        },
+        {
+          "url": "http://asm.ow2.io/",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/org.ow2.asm/asm-tree/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://gitlab.ow2.org/asm/asm/",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/org.ow2.asm/asm-tree/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "cdx:license:category",
+          "value": "Permissive"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2011-12-06T19:23:01Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2026-05-23T13:17:33Z"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/org.ow2.asm/asm@9.9.1?type=jar",
+      "type": "framework",
+      "supplier": {
+        "name": "asm"
+      },
+      "author": "asm",
+      "publisher": "OW2",
+      "group": "org.ow2.asm",
+      "name": "asm",
+      "version": "9.9.1",
+      "description": "ASM, a very small and fast Java bytecode manipulation framework",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "1888ad1f49038441bb2d12aa6dffe396"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "2ceea6ab43bcae1979b2a6d85fc0ca429877e5ab"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "6f3828a215c920059a5efa2fb55c233d6c54ec5cadca99ce1b1bdd10077c7ddd"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "bb43eaca8777c7b2b4bce9fc19f9be5742a736a23415e271643c3e14d3d82f565f6de0e29ebac570ce66b3921ece1ebd4de06abeb633ae28c17891de56973807"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(BSD-3-Clause)"
+        }
+      ],
+      "purl": "pkg:maven/org.ow2.asm/asm@9.9.1?type=jar",
+      "externalReferences": [
+        {
+          "url": "https://gitlab.ow2.org/asm/asm/",
+          "type": "vcs"
+        },
+        {
+          "url": "http://asm.ow2.io/",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/org.ow2.asm/asm/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://gitlab.ow2.org/asm/asm/",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/org.ow2.asm/asm/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "cdx:license:category",
+          "value": "Permissive"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2011-12-06T19:22:19Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2026-05-23T13:17:21Z"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/net.lingala.zip4j/zip4j@2.11.6?type=jar",
+      "type": "library",
+      "supplier": {
+        "name": "Srikanth Reddy Lingala",
+        "url": [
+          "http://www.lingala.net"
+        ]
+      },
+      "author": "Srikanth Reddy Lingala",
+      "group": "net.lingala.zip4j",
+      "name": "zip4j",
+      "version": "2.11.6",
+      "description": "Zip4j - A Java library for zip files and streams",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "95bb09f408b703c062c929f549aaa04c"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "f0cafa2d85c3e24027544a9938012a4d2e72498f"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "5f1eb1e9d67cfee200a695e4079751b49e73a226b154193e13f7c602efbe72fb"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "d526bf12bef96c389dd50e9503920870ee45a2c6384644a540e8725c1e49219463e5483e9fe078e642037353e47e59bb9084d8557b993f28b19cda272cd1e0cf"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(Apache License OR  Version 2.0)"
+        }
+      ],
+      "purl": "pkg:maven/net.lingala.zip4j/zip4j@2.11.6?type=jar",
+      "externalReferences": [
+        {
+          "url": "https://github.com/srikanth-lingala/zip4j",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/net.lingala.zip4j/zip4j/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://github.com/srikanth-lingala/zip4j",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/net.lingala.zip4j/zip4j/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "cdx:license:category",
+          "value": "Permissive"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2011-05-11T16:47:04Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2026-02-11T18:54:59Z"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "java-zip"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "split-zip"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "zip-encryption"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "zip4j"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/org.antlr/antlr4-runtime@4.13.2?type=jar",
+      "type": "library",
+      "supplier": {
+        "name": "Antlr Project",
+        "url": [
+          "http://antlr.org"
+        ]
+      },
+      "author": "Antlr Project",
+      "group": "org.antlr",
+      "name": "antlr4-runtime",
+      "version": "4.13.2",
+      "description": "The ANTLR 4 Runtime",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "eecf1908f0cfff10f8bb82878b5ca401"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "fc3db6d844df652a3d5db31c87fa12757f13691d"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "dd3e8a13a2d669bf84fb8d834de35ce4875f27157698d206241ec8488aadcaf7"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "1c3e47b6b5dc40ca13927a7ae2ed187f470b8f406cea325e73c7a18af8e07b9ada0484312dd611f225f030b5585924932c702fd9326c143a626e271682b2b95e"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(BSD-3-Clause)"
+        }
+      ],
+      "purl": "pkg:maven/org.antlr/antlr4-runtime@4.13.2?type=jar",
+      "externalReferences": [
+        {
+          "url": "https://www.antlr.org/",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/org.antlr/antlr4-runtime/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://github.com/antlr/antlr4",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/org.antlr/antlr4-runtime/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "cdx:license:category",
+          "value": "Permissive"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2012-12-16T23:34:49Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2024-08-03T18:44:36Z"
+        },
+        {
+          "name": "ecosystems:owner_location",
+          "value": "San Francisco"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "antlr"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "antlr4"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "cpp"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "csharp"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "dart"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "golang"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "grammar"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "java"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "javascript"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "language-recognition"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "parse"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "parser-generator"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "parsing"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "php"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "python"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "swift"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/org.antlr/antlr4@4.13.2?type=jar",
+      "type": "library",
+      "supplier": {
+        "name": "Antlr Project",
+        "url": [
+          "http://antlr.org"
+        ]
+      },
+      "author": "Antlr Project",
+      "group": "org.antlr",
+      "name": "antlr4",
+      "version": "4.13.2",
+      "description": "The ANTLR 4 grammar compiler.",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "3073870ba9ce003f1e566b5ce82a121a"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "a2bc0d399506a7297568baee188b481727d45d3b"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "e6f0b10d2ad206f338afe16867fc47148b6729d6e3a260ea28379b91f03a3657"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "310ed3d5e0739f60b916c9c6398a824033f95f4211fc0bd8abb9e70675e30aa1626f82c67743f24936c97dd9829604b0e103fba2850e8eb18d15e37fbc88ffde"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(BSD-3-Clause)"
+        }
+      ],
+      "purl": "pkg:maven/org.antlr/antlr4@4.13.2?type=jar",
+      "externalReferences": [
+        {
+          "url": "http://www.antlr.org",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/org.antlr/antlr4/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://github.com/antlr/antlr4",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/org.antlr/antlr4/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "cdx:license:category",
+          "value": "Permissive"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2012-12-16T23:37:08Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2024-08-03T18:44:46Z"
+        },
+        {
+          "name": "ecosystems:owner_location",
+          "value": "San Francisco"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "antlr"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "antlr4"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "cpp"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "csharp"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "dart"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "golang"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "grammar"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "java"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "javascript"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "language-recognition"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "parse"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "parser-generator"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "parsing"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "php"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "python"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "swift"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/org.antlr/antlr-runtime@3.5.3?type=jar",
+      "type": "framework",
+      "supplier": {
+        "name": "Antlr Project",
+        "url": [
+          "http://antlr.org"
+        ]
+      },
+      "author": "Antlr Project",
+      "group": "org.antlr",
+      "name": "antlr-runtime",
+      "version": "3.5.3",
+      "description": "A framework for constructing recognizers, compilers, and translators from grammatical descriptions containing Java, C#, C++, or Python actions.",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "0b5c0ce1bb9c8190e2e60401fc439daa"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "9011fb189c5ed6d99e5f3322514848d1ec1e1416"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "68bf9f5a33dfcb34033495c587e6236bef4e37aa6612919f5b1e843b90669fb9"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "7714970915d7187d7abb32610b3764305e67798d8289f8a59461ebb3bf7f26a09b933279de1cf95c14bbb60f213bf3f1af6aa8f20e75b26768223883a6883aaa"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(MirOS)"
+        }
+      ],
+      "purl": "pkg:maven/org.antlr/antlr-runtime@3.5.3?type=jar",
+      "externalReferences": [
+        {
+          "url": "http://www.antlr.org",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/org.antlr/antlr-runtime/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://github.com/antlr/antlr3",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/org.antlr/antlr-runtime/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2007-06-11T20:36:40Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2022-04-10T03:31:12Z"
+        },
+        {
+          "name": "ecosystems:owner_location",
+          "value": "San Francisco"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/org.antlr/ST4@4.3.4?type=jar",
+      "type": "library",
+      "supplier": {
+        "name": "Antlr Project",
+        "url": [
+          "http://antlr.org"
+        ]
+      },
+      "author": "Antlr Project",
+      "group": "org.antlr",
+      "name": "ST4",
+      "version": "4.3.4",
+      "description": "StringTemplate is a java template engine for generating source code, web pages, emails, or any other formatted text output. StringTemplate is particularly good at multi-targeted code generators, multiple site skins, and internationalization/localization. It evolved over years of effort developing jGuru.com. StringTemplate also powers the ANTLR 3 and 4 code generator. Its distinguishing characteristic is that unlike other engines, it strictly enforces model-view separation. Strict separation makes websites and code generators more flexible and maintainable; it also provides an excellent defense against malicious template authors.",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "a6de791d02497d94d2f53047c8db6e1c"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "bf68d049dd4e6e104055a79ac3bf9e6307d29258"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "f927ac384c46d749f8b5ec68972a53aed21e00313509299616edb73bfa15ff33"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "ec40080db7c7612ed04f3ff5faa6f2a38304f252d2e246c026fc76b47e03f83427f71aef9dc7cb131b3451e31b68bcd7e597f7b929504186428f517274401199"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(The BSD License)"
+        }
+      ],
+      "purl": "pkg:maven/org.antlr/ST4@4.3.4?type=jar",
+      "externalReferences": [
+        {
+          "url": "https://github.com/antlr/stringtemplate4/tree/master",
+          "type": "vcs"
+        },
+        {
+          "url": "http://nexus.sonatype.org/oss-repository-hosting.html",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/org.antlr/ST4/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://github.com/antlr/stringtemplate4",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/org.antlr/ST4/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "cdx:license:category",
+          "value": "Permissive"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2011-06-22T22:03:55Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2022-09-02T21:22:02Z"
+        },
+        {
+          "name": "ecosystems:owner_location",
+          "value": "San Francisco"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/org.abego.treelayout/org.abego.treelayout.core@1.0.3?type=jar",
+      "type": "library",
+      "supplier": {
+        "name": "Udo Borkowski"
+      },
+      "author": "Udo Borkowski",
+      "publisher": "abego Software GmbH, Germany",
+      "group": "org.abego.treelayout",
+      "name": "org.abego.treelayout.core",
+      "version": "1.0.3",
+      "description": "Efficient and customizable TreeLayout Algorithm in Java.",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "9c8cefab6360a672565370d5311f0f3c"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "457216e8e6578099ae63667bb1e4439235892028"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "fa5e31395c39c2e7d46aca0f81f72060931607b2fa41bd36038eb2cb6fb93326"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "d12d44cd9dde470035ce72785f1a8af741ca0055b0da174064931d830bd0efdc887f1b3fa6abe452498fbb48ea820b0a842ba55ab6a52a4a1cc914330e655b1d"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(BSD 3-Clause \"New\" or \"Revised\" License (BSD-3-Clause))"
+        }
+      ],
+      "purl": "pkg:maven/org.abego.treelayout/org.abego.treelayout.core@1.0.3?type=jar",
+      "externalReferences": [
+        {
+          "url": "https://github.com/abego/treelayout",
+          "type": "vcs"
+        },
+        {
+          "url": "http://treelayout.sourceforge.net",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/org.abego.treelayout/org.abego.treelayout.core/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://github.com/abego/treelayout",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/org.abego.treelayout/org.abego.treelayout.core/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "cdx:license:category",
+          "value": "Permissive"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2011-11-17T10:38:32Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2015-11-06T10:05:01Z"
+        },
+        {
+          "name": "ecosystems:owner_location",
+          "value": "Aachen, Germany"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "algorithm"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "bsd-3-clause"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "drawing"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "graph-algorithms"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "java"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "layout-algorithm"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "tree-layout"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/com.ibm.icu/icu4j@72.1?type=jar",
+      "type": "library",
+      "supplier": {
+        "name": "The Unicode Consortium",
+        "url": [
+          "https://www.unicode.org/"
+        ]
+      },
+      "author": "The Unicode Consortium",
+      "group": "com.ibm.icu",
+      "name": "icu4j",
+      "version": "72.1",
+      "description": "International Components for Unicode for Java (ICU4J) is a mature, widely used Java library providing Unicode and Globalization support",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "b98735702f497dd482638bedc16a1c09"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "bc9057df4b5efddf7f6d1880bf7f3399f4ce5633"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "3df572b240a68d13b5cd778ad2393e885d26411434cd8f098ac5987ea2e64ce3"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "48130eb346a5bb5bdaff867e5231808a3cd03d1876d8e6b7c501336df6992e912f7c53456dc72b673ad3272f3b54b414343eea8a1118d01d0e517403cab3e324"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(Unicode/ICU License)"
+        }
+      ],
+      "purl": "pkg:maven/com.ibm.icu/icu4j@72.1?type=jar",
+      "externalReferences": [
+        {
+          "url": "https://github.com/unicode-org/icu",
+          "type": "vcs"
+        },
+        {
+          "url": "https://icu.unicode.org/",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/com.ibm.icu/icu4j/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://github.com/unicode-org/icu",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/com.ibm.icu/icu4j/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "cdx:license:category",
+          "value": "Permissive"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2006-02-21T12:15:03Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2014-10-09T23:34:15Z"
+        },
+        {
+          "name": "ecosystems:owner_location",
+          "value": "Everywhere…"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "c-plus-plus"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "cpp"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "i18n"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "icu"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "icu4c"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "icu4j"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "java"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "unicode"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "unicode-consortium"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/com.github.javaparser/javaparser-core@3.28.0?type=jar",
+      "type": "library",
+      "supplier": {
+        "name": "JavaParser",
+        "url": [
+          "http://javaparser.org"
+        ]
+      },
+      "author": "JavaParser",
+      "group": "com.github.javaparser",
+      "name": "javaparser-core",
+      "version": "3.28.0",
+      "description": "The core parser functionality. This may be all you need.",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "2c776bbdb368e4ee8bb79ec290a36fbe"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "59829d055a8327d017e83316fc01b182335da9d6"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "d3852d78461c02602eb9bfc15e9fc21ad7c765e6013a1b6d5809a5d0e7db5309"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "eb18fcab77340d9a4eb2b3412f2682728b72d4f8e3f0d221ca65430c95342ddc4d7e5a9743bb2975c9206ca975481b23e8a3f180bcd4a3bb4afbcd7fc4a3c0a6"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(GNU Lesser General Public License OR Apache License OR  Version 2.0)"
+        }
+      ],
+      "purl": "pkg:maven/com.github.javaparser/javaparser-core@3.28.0?type=jar",
+      "externalReferences": [
+        {
+          "url": "https://github.com/javaparser",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/com.github.javaparser/javaparser-core/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://github.com/javaparser/javaparser",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/com.github.javaparser/javaparser-core/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "cdx:license:category",
+          "value": "Copyleft Limited, Permissive"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2015-01-13T13:40:42Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2026-05-31T13:33:17Z"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "abstract-syntax-tree"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "ast"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "code-analysis"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "code-generation"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "code-generator"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "java"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "javadoc"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "javaparser"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "javasymbolsolver"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "parser"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "syntax-tree"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/io.github.java-diff-utils/java-diff-utils@4.16?type=jar",
+      "type": "library",
+      "supplier": {
+        "name": "java-diff-utils"
+      },
+      "author": "java-diff-utils",
+      "group": "io.github.java-diff-utils",
+      "name": "java-diff-utils",
+      "version": "4.16",
+      "description": "The DiffUtils library for computing diffs, applying patches, generationg side-by-side view in Java.",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "95aebfce4c9e007108610240fcd5b2d2"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "cca1e7dc2460d0afeebc3fc4a3386eadede08c5a"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "620403030d676a4a27f780a3acec7438dee1b1651a1c804fa6bb11bb07399a6f"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "6170b755629b178ab42aafc199fa4853069e5c0fee9021b845c661f2949ed1b2222baf6a3290a94aa3acc717348767a542f6c6604f7d5efc998c272bab29153b"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(Apache-2.0)"
+        }
+      ],
+      "purl": "pkg:maven/io.github.java-diff-utils/java-diff-utils@4.16?type=jar",
+      "externalReferences": [
+        {
+          "url": "https://github.com/java-diff-utils/java-diff-utils",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/io.github.java-diff-utils/java-diff-utils/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://github.com/java-diff-utils/java-diff-utils",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/io.github.java-diff-utils/java-diff-utils/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2018-06-26T19:09:55Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2018-06-26T19:09:55Z"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "computing-diffs"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "diff"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "diff-algorithm"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "inline"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "java"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "java-diff-utils"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "merge-text"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "meyer"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "tools"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "unified-diffs"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/org.apache.commons/commons-exec@1.6.0?type=jar",
+      "type": "framework",
+      "group": "org.apache.commons",
+      "name": "commons-exec",
+      "version": "1.6.0",
+      "description": "Apache Commons Exec is a library that reliably executes external processes from within the JVM.",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "4deb5b2892d0f27bdd9ae61037eec8d5"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "d24a2fd672c3c278e60388bef656d9d89cf9df4f"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "13dcf3850478ef8de5d24d298a60eed5e8305eb20538fe632c82ea1dff6b5ea0"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "53e3ce470c990981f49935cfece5f60fa4d0b2221bb153ba4576267d19eed190eb0488efbc91b9ecdc3891078e49e78d690705cfd8181ba96434b1481a863394"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(Apache-2.0)"
+        }
+      ],
+      "purl": "pkg:maven/org.apache.commons/commons-exec@1.6.0?type=jar",
+      "externalReferences": [
+        {
+          "url": "https://gitbox.apache.org/repos/asf/commons-exec",
+          "type": "vcs"
+        },
+        {
+          "url": "https://commons.apache.org/proper/commons-exec/",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/org.apache.commons/commons-exec/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://gitbox.apache.org/repos/asf/commons-exec",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/org.apache.commons/commons-exec/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "cdx:license:category",
+          "value": "Permissive"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2009-03-25T16:16:16Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2025-11-27T14:06:47Z"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/org.jsoup/jsoup@1.22.1?type=jar",
+      "type": "library",
+      "supplier": {
+        "name": "Jonathan Hedley",
+        "url": [
+          "https://jhedley.com"
+        ]
+      },
+      "author": "Jonathan Hedley",
+      "publisher": "Jonathan Hedley",
+      "group": "org.jsoup",
+      "name": "jsoup",
+      "version": "1.22.1",
+      "description": "jsoup is a Java library that simplifies working with real-world HTML and XML. It offers an easy-to-use API for URL fetching, data parsing, extraction, and manipulation using DOM API methods, CSS, and xpath selectors. jsoup implements the WHATWG HTML5 specification, and parses HTML to the same DOM as modern browsers.",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "650c793f2362dd13d13355e558ea56f0"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "9085290f1032d8bdd4ab0a279d176a4bd9e282ca"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "cfd3298d8720cddfb0545109ccc6ea0ef39eff7e9c40a10ad95c93a65f01c916"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "6f229021019146af5fc1e40edd05c96b93cf4eb9e2de11a6b7055849b9480c6abb7b416c0a8974cac3500c9147f00735f4684ee7f891b756f2fed0c76aa219c3"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(The MIT License)"
+        }
+      ],
+      "purl": "pkg:maven/org.jsoup/jsoup@1.22.1?type=jar",
+      "externalReferences": [
+        {
+          "url": "https://github.com/jhy/jsoup",
+          "type": "vcs"
+        },
+        {
+          "url": "https://jsoup.org/",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/org.jsoup/jsoup/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://github.com/jhy/jsoup",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/org.jsoup/jsoup/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "cdx:license:category",
+          "value": "Permissive"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2010-02-05T13:51:55Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2026-07-31T02:18:04Z"
+        },
+        {
+          "name": "ecosystems:owner_location",
+          "value": "NSW, Australia"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "css"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "css-selectors"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "dom"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "html"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "java"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "java-html-parser"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "jsoup"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "parser"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "web-scraping"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "xml"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "xpath"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/org.springframework/spring-core@7.0.5?type=jar",
+      "type": "framework",
+      "supplier": {
+        "name": "Spring",
+        "url": [
+          "https://spring.io/projects"
+        ]
+      },
+      "author": "Spring",
+      "publisher": "Spring IO",
+      "group": "org.springframework",
+      "name": "spring-core",
+      "version": "7.0.5",
+      "description": "Spring Core",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "986d6797bc2c5d4bd647382041290cc8"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "186a59c9647b6a87e9c5ca8a862b8ac478e9ea14"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "768c7a3333dda332028b20ad925c2fdd3c89efad7a1daab65eb2beb762e3bc3e"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "8f0e18b85e65f58c37e171a77e2183009d30ffb5c3cad64e425bbbd1adffdb245540b994411046f5f084b379ce84498285f9f9b56ce3dd981605a8058c440044"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(Apache License OR  Version 2.0)"
+        }
+      ],
+      "purl": "pkg:maven/org.springframework/spring-core@7.0.5?type=jar",
+      "externalReferences": [
+        {
+          "url": "https://github.com/spring-projects/spring-framework",
+          "type": "vcs"
+        },
+        {
+          "url": "https://github.com/spring-projects/spring-framework",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/org.springframework/spring-core/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://github.com/spring-projects/spring-framework",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/org.springframework/spring-core/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "cdx:license:category",
+          "value": "Permissive"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2005-12-23T17:06:05Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2026-08-21T02:19:10Z"
+        },
+        {
+          "name": "ecosystems:owner_location",
+          "value": "United States of America"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "framework"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "spring"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "spring-framework"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/commons-logging/commons-logging@1.3.5?type=jar",
+      "type": "library",
+      "group": "commons-logging",
+      "name": "commons-logging",
+      "version": "1.3.5",
+      "description": "Apache Commons Logging is a thin adapter allowing configurable bridging to other, well-known logging systems.",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "9ca067b073153c86c2da350c0f2cdf70"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "a3fcc5d3c29b2b03433aa2d2f2d2c1b1638924a1"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "6d7a744e4027649fbb50895df9497d109f98c766a637062fe8d2eabbb3140ba4"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "b6d66333cec2746cc410ca3b27099c4647618a1855783bac064c75eec95c643dab184010e5c875aca3c7fa827aed144488a1820604a043bbff93116de509f915"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(Apache-2.0)"
+        }
+      ],
+      "purl": "pkg:maven/commons-logging/commons-logging@1.3.5?type=jar",
+      "externalReferences": [
+        {
+          "url": "https://gitbox.apache.org/repos/asf/commons-logging",
+          "type": "vcs"
+        },
+        {
+          "url": "https://commons.apache.org/proper/commons-logging/",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/commons-logging/commons-logging/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://gitbox.apache.org/repos/asf/commons-logging",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/commons-logging/commons-logging/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "cdx:license:category",
+          "value": "Permissive"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2005-11-08T22:16:41Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2026-06-11T20:49:26Z"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/org.junit.jupiter/junit-jupiter@6.0.3?type=jar",
+      "type": "library",
+      "supplier": {
+        "name": "JUnit",
+        "url": [
+          "https://junit.org"
+        ]
+      },
+      "author": "JUnit",
+      "group": "org.junit.jupiter",
+      "name": "junit-jupiter",
+      "version": "6.0.3",
+      "description": "Module \"junit-jupiter\" of JUnit",
+      "scope": "optional",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "c95d1aec5ec4ab54475342bc672a462c"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "da72f4bc0feccbca639b901ace26e3a62512ebec"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "784b65815f479a0c99a9d3a573b142e2a525efb6025d97f751b19e72f90aeda3"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "a7e4e6ac16bb0efec4fe36941e61835c8e28c2de535bba6f1e69b84781eb3186fa7cb9b63ee4499f9dc42d332c271d50c8c27e9b1db77aca43ad00f2de4a5dc1"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(Eclipse Public License v2.0)"
+        }
+      ],
+      "purl": "pkg:maven/org.junit.jupiter/junit-jupiter@6.0.3?type=jar",
+      "externalReferences": [
+        {
+          "url": "https://github.com/junit-team/junit-framework",
+          "type": "vcs"
+        },
+        {
+          "url": "https://junit.org/",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/org.junit.jupiter/junit-jupiter/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://github.com/junit-team/junit-framework",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/org.junit.jupiter/junit-jupiter/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "cdx:license:category",
+          "value": "Copyleft Limited"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2018-12-23T18:22:55Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2026-08-08T02:31:42Z"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "java"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "junit"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "junit-jupiter"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "junit-platform"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "junit-vintage"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "kotlin"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "kotlin-testing"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "test-framework"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/org.junit.jupiter/junit-jupiter-api@6.0.3?type=jar",
+      "type": "library",
+      "supplier": {
+        "name": "JUnit",
+        "url": [
+          "https://junit.org"
+        ]
+      },
+      "author": "JUnit",
+      "group": "org.junit.jupiter",
+      "name": "junit-jupiter-api",
+      "version": "6.0.3",
+      "description": "Module \"junit-jupiter-api\" of JUnit",
+      "scope": "optional",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "1026ddf29a2310534f7ab1eb0e7c0e76"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "2e6cfb62db85350179f0408ed5270f7cdf8cefda"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "d655d7e6f0c7ae07f10a2f3bbaaebb6d30e9b26204a068ad9e9b3950aa28792c"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "145605177009d17d0d5698f7d827db805b5ea53fc54e67058cb1d8fdd79123a85da6f5e1a28fd8105d08175b74c5dd3a99928aa207ab00d734a1febfc70db1fb"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(Eclipse Public License v2.0)"
+        }
+      ],
+      "purl": "pkg:maven/org.junit.jupiter/junit-jupiter-api@6.0.3?type=jar",
+      "externalReferences": [
+        {
+          "url": "https://github.com/junit-team/junit-framework",
+          "type": "vcs"
+        },
+        {
+          "url": "https://junit.org/",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/org.junit.jupiter/junit-jupiter-api/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://github.com/junit-team/junit-framework",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/org.junit.jupiter/junit-jupiter-api/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "cdx:license:category",
+          "value": "Copyleft Limited"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2016-07-07T09:05:08Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2026-08-08T02:31:39Z"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "java"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "junit"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "junit-jupiter"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "junit-platform"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "junit-vintage"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "kotlin"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "kotlin-testing"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "test-framework"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/org.opentest4j/opentest4j@1.3.0?type=jar",
+      "type": "library",
+      "group": "org.opentest4j",
+      "name": "opentest4j",
+      "version": "1.3.0",
+      "description": "Open Test Alliance for the JVM",
+      "scope": "optional",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "03c404f727531f3fd3b4c73997899327"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "152ea56b3a72f655d4fd677fc0ef2596c3dd5e6e"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "48e2df636cab6563ced64dcdff8abb2355627cb236ef0bf37598682ddf742f1b"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "78fc698a7871bb50305e3657893c10500595f043348d875f57bc39ca4a6a51eda3967b7c8c8a7ec3e8f85f2171bca4aa98823e912e416e87e81c6ba5b70a37c3"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(The Apache License OR  Version 2.0)"
+        }
+      ],
+      "purl": "pkg:maven/org.opentest4j/opentest4j@1.3.0?type=jar",
+      "externalReferences": [
+        {
+          "url": "https://github.com/ota4j-team/opentest4j",
+          "type": "vcs"
+        },
+        {
+          "url": "https://github.com/ota4j-team/opentest4j",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/org.opentest4j/opentest4j/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://github.com/ota4j-team/opentest4j",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/org.opentest4j/opentest4j/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "cdx:license:category",
+          "value": "Permissive"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2016-02-01T13:36:35Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2023-07-06T12:25:33Z"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/org.junit.platform/junit-platform-commons@6.0.3?type=jar",
+      "type": "library",
+      "supplier": {
+        "name": "JUnit",
+        "url": [
+          "https://junit.org"
+        ]
+      },
+      "author": "JUnit",
+      "group": "org.junit.platform",
+      "name": "junit-platform-commons",
+      "version": "6.0.3",
+      "description": "Module \"junit-platform-commons\" of JUnit",
+      "scope": "optional",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "b415ffe739fa5e59a7ca87f2817c3bbc"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "1093a7faa2ba47c28aa83f378d9a2083463bb20c"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "39f262d09c3d52719fe0b77f080e90a3695e285d779a41b232e17963ae5da200"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "a22154edbf3c277421dc87e924f5cbe7e2807df43a7b14911303d9f578b4cbe1f3dd5123aff2b94cecd5def3a5141710d6c127f58a03f6ace30be5bd3171fd6e"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(Eclipse Public License v2.0)"
+        }
+      ],
+      "purl": "pkg:maven/org.junit.platform/junit-platform-commons@6.0.3?type=jar",
+      "externalReferences": [
+        {
+          "url": "https://github.com/junit-team/junit-framework",
+          "type": "vcs"
+        },
+        {
+          "url": "https://junit.org/",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/org.junit.platform/junit-platform-commons/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://github.com/junit-team/junit-framework",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/org.junit.platform/junit-platform-commons/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "cdx:license:category",
+          "value": "Copyleft Limited"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2016-07-07T09:06:24Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2026-08-08T02:31:41Z"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "java"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "junit"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "junit-jupiter"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "junit-platform"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "junit-vintage"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "kotlin"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "kotlin-testing"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "test-framework"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/org.apiguardian/apiguardian-api@1.1.2?type=jar",
+      "type": "library",
+      "group": "org.apiguardian",
+      "name": "apiguardian-api",
+      "version": "1.1.2",
+      "description": "@API Guardian",
+      "scope": "optional",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "8c7de3f82037fa4a2e8be2a2f13092af"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "a231e0d844d2721b0fa1b238006d15c6ded6842a"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "b509448ac506d607319f182537f0b35d71007582ec741832a1f111e5b5b70b38"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "d7ccd0e7019f1a997de39d66dc0ad4efe150428fdd7f4c743c93884f1602a3e90135ad34baea96d5b6d925ad6c0c8487c8e78304f0a089a12383d4a62e2c9a61"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(The Apache License OR  Version 2.0)"
+        }
+      ],
+      "purl": "pkg:maven/org.apiguardian/apiguardian-api@1.1.2?type=jar",
+      "externalReferences": [
+        {
+          "url": "https://github.com/apiguardian-team/apiguardian",
+          "type": "vcs"
+        },
+        {
+          "url": "https://github.com/apiguardian-team/apiguardian",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/org.apiguardian/apiguardian-api/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://github.com/apiguardian-team/apiguardian",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/org.apiguardian/apiguardian-api/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "cdx:license:category",
+          "value": "Permissive"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2017-09-10T09:52:11Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2021-06-27T12:53:35Z"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "api-documentation"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/org.junit.jupiter/junit-jupiter-params@6.0.3?type=jar",
+      "type": "library",
+      "supplier": {
+        "name": "JUnit",
+        "url": [
+          "https://junit.org"
+        ]
+      },
+      "author": "JUnit",
+      "group": "org.junit.jupiter",
+      "name": "junit-jupiter-params",
+      "version": "6.0.3",
+      "description": "Module \"junit-jupiter-params\" of JUnit",
+      "scope": "optional",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "ffe52888339f44dae798eee1970c0d0d"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "6cd3efadd171a3ddd70413868a9c3af988a45907"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "cf2947e2302b9f8c8a059259a277881c1cadae8fbc2514c16a925cfeb7beb2e5"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "bd1215b879f8cb63162c9a219550acf3bbaa143a8161b276812f124af784112a2fd94b6bae983beafd0de7f6d0c36f223727bb41b7d6d87947500b750fffdede"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(Eclipse Public License v2.0)"
+        }
+      ],
+      "purl": "pkg:maven/org.junit.jupiter/junit-jupiter-params@6.0.3?type=jar",
+      "externalReferences": [
+        {
+          "url": "https://github.com/junit-team/junit-framework",
+          "type": "vcs"
+        },
+        {
+          "url": "https://junit.org/",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/org.junit.jupiter/junit-jupiter-params/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://github.com/junit-team/junit-framework",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/org.junit.jupiter/junit-jupiter-params/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "cdx:license:category",
+          "value": "Copyleft Limited"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2017-04-01T19:24:21Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2026-08-08T02:31:43Z"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "java"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "junit"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "junit-jupiter"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "junit-platform"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "junit-vintage"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "kotlin"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "kotlin-testing"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "test-framework"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/org.junit.jupiter/junit-jupiter-engine@6.0.3?type=jar",
+      "type": "library",
+      "supplier": {
+        "name": "JUnit",
+        "url": [
+          "https://junit.org"
+        ]
+      },
+      "author": "JUnit",
+      "group": "org.junit.jupiter",
+      "name": "junit-jupiter-engine",
+      "version": "6.0.3",
+      "description": "Module \"junit-jupiter-engine\" of JUnit",
+      "scope": "optional",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "08198e8d7f391e7b1be61f7db37a254b"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "e26f7e17d06cfc85ba7643b5ad00c87d5f2084dd"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "1e2fab61ad27ea08fc7c70dd9677cf8c6d1ae5434d42dcfdd633b12c7e7c04d0"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "8d9b04a779d23c1fe76daf446de804dccca785d5f5f55df5d3b3aa373694a2c210e142b0e27d0ae56de28316bfd6c8cd4ac6bb93094b3cf959a867c4e333d226"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(Eclipse Public License v2.0)"
+        }
+      ],
+      "purl": "pkg:maven/org.junit.jupiter/junit-jupiter-engine@6.0.3?type=jar",
+      "externalReferences": [
+        {
+          "url": "https://github.com/junit-team/junit-framework",
+          "type": "vcs"
+        },
+        {
+          "url": "https://junit.org/",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/org.junit.jupiter/junit-jupiter-engine/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://github.com/junit-team/junit-framework",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/org.junit.jupiter/junit-jupiter-engine/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "cdx:license:category",
+          "value": "Copyleft Limited"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2016-07-07T09:05:39Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2026-08-08T02:31:43Z"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "java"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "junit"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "junit-jupiter"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "junit-platform"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "junit-vintage"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "kotlin"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "kotlin-testing"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "test-framework"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/org.junit.platform/junit-platform-engine@6.0.3?type=jar",
+      "type": "library",
+      "supplier": {
+        "name": "JUnit",
+        "url": [
+          "https://junit.org"
+        ]
+      },
+      "author": "JUnit",
+      "group": "org.junit.platform",
+      "name": "junit-platform-engine",
+      "version": "6.0.3",
+      "description": "Module \"junit-platform-engine\" of JUnit",
+      "scope": "optional",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "ca09bac92bc2e093a81459cf04fb02a7"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "101305612e7daa4ce978d3ba73fd02dd4a5f22d9"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "491e9e4f745f161b8a8e4186a1a7c6a450ea12c70930c9aedae427215301d947"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "0235da442ee6e189a87f06415c97fdbae1146f5a18ba2e0e9fc57a86916fe4ca1ccf883bb8b96730a524179217de88638cdf87ce7c8ba284cd0fe6f79d93f7aa"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(Eclipse Public License v2.0)"
+        }
+      ],
+      "purl": "pkg:maven/org.junit.platform/junit-platform-engine@6.0.3?type=jar",
+      "externalReferences": [
+        {
+          "url": "https://github.com/junit-team/junit-framework",
+          "type": "vcs"
+        },
+        {
+          "url": "https://junit.org/",
+          "type": "website"
+        },
+        {
+          "url": "https://central.sonatype.com/artifact/org.junit.platform/junit-platform-engine/",
+          "type": "distribution"
+        },
+        {
+          "url": "https://github.com/junit-team/junit-framework",
+          "type": "vcs"
+        },
+        {
+          "url": "https://appdoc.app/artifact/org.junit.platform/junit-platform-engine/",
+          "type": "documentation"
+        }
+      ],
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "pom.xml"
+        },
+        {
+          "name": "cdx:license:category",
+          "value": "Copyleft Limited"
+        },
+        {
+          "name": "ecosystems:first_release_published_at",
+          "value": "2016-07-07T09:07:29Z"
+        },
+        {
+          "name": "ecosystems:latest_release_published_at",
+          "value": "2026-08-08T02:31:41Z"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "java"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "junit"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "junit-jupiter"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "junit-platform"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "junit-vintage"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "kotlin"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "kotlin-testing"
+        },
+        {
+          "name": "ecosystems:topic",
+          "value": "test-framework"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 0.5,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 0.5,
+                "value": "pom.xml"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "pkg:maven/io.github.bineq/daleq@1.5.0?type=jar",
+      "dependsOn": [
+        "pkg:maven/com.github.javaparser/javaparser-core@3.28.0?type=jar",
+        "pkg:maven/com.google.code.gson/gson@2.13.2?type=jar",
+        "pkg:maven/com.google.guava/guava@33.5.0-jre?type=jar",
+        "pkg:maven/commons-cli/commons-cli@1.11.0?type=jar",
+        "pkg:maven/io.github.java-diff-utils/java-diff-utils@4.16?type=jar",
+        "pkg:maven/net.lingala.zip4j/zip4j@2.11.6?type=jar",
+        "pkg:maven/org.antlr/antlr4-runtime@4.13.2?type=jar",
+        "pkg:maven/org.antlr/antlr4@4.13.2?type=jar",
+        "pkg:maven/org.apache.commons/commons-exec@1.6.0?type=jar",
+        "pkg:maven/org.jsoup/jsoup@1.22.1?type=jar",
+        "pkg:maven/org.junit.jupiter/junit-jupiter@6.0.3?type=jar",
+        "pkg:maven/org.ow2.asm/asm-tree@9.9.1?type=jar",
+        "pkg:maven/org.slf4j/slf4j-api@2.0.17?type=jar",
+        "pkg:maven/org.slf4j/slf4j-simple@2.0.17?type=jar",
+        "pkg:maven/org.springframework/spring-core@7.0.5?type=jar"
+      ]
+    },
+    {
+      "ref": "pkg:maven/com.google.code.gson/gson@2.13.2?type=jar",
+      "dependsOn": [
+        "pkg:maven/com.google.errorprone/error_prone_annotations@2.41.0?type=jar"
+      ]
+    },
+    {
+      "ref": "pkg:maven/com.google.errorprone/error_prone_annotations@2.41.0?type=jar",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:maven/commons-cli/commons-cli@1.11.0?type=jar",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:maven/com.google.guava/guava@33.5.0-jre?type=jar",
+      "dependsOn": [
+        "pkg:maven/com.google.guava/failureaccess@1.0.3?type=jar",
+        "pkg:maven/com.google.guava/listenablefuture@9999.0-empty-to-avoid-conflict-with-guava?type=jar",
+        "pkg:maven/com.google.j2objc/j2objc-annotations@3.1?type=jar",
+        "pkg:maven/org.jspecify/jspecify@1.0.0?type=jar"
+      ]
+    },
+    {
+      "ref": "pkg:maven/com.google.guava/failureaccess@1.0.3?type=jar",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:maven/com.google.guava/listenablefuture@9999.0-empty-to-avoid-conflict-with-guava?type=jar",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:maven/org.jspecify/jspecify@1.0.0?type=jar",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:maven/com.google.j2objc/j2objc-annotations@3.1?type=jar",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:maven/org.slf4j/slf4j-api@2.0.17?type=jar",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:maven/org.slf4j/slf4j-simple@2.0.17?type=jar",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:maven/org.ow2.asm/asm-tree@9.9.1?type=jar",
+      "dependsOn": [
+        "pkg:maven/org.ow2.asm/asm@9.9.1?type=jar"
+      ]
+    },
+    {
+      "ref": "pkg:maven/org.ow2.asm/asm@9.9.1?type=jar",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:maven/net.lingala.zip4j/zip4j@2.11.6?type=jar",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:maven/org.antlr/antlr4-runtime@4.13.2?type=jar",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:maven/org.antlr/antlr4@4.13.2?type=jar",
+      "dependsOn": [
+        "pkg:maven/com.ibm.icu/icu4j@72.1?type=jar",
+        "pkg:maven/org.abego.treelayout/org.abego.treelayout.core@1.0.3?type=jar",
+        "pkg:maven/org.antlr/ST4@4.3.4?type=jar",
+        "pkg:maven/org.antlr/antlr-runtime@3.5.3?type=jar"
+      ]
+    },
+    {
+      "ref": "pkg:maven/org.antlr/antlr-runtime@3.5.3?type=jar",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:maven/org.antlr/ST4@4.3.4?type=jar",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:maven/org.abego.treelayout/org.abego.treelayout.core@1.0.3?type=jar",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:maven/com.ibm.icu/icu4j@72.1?type=jar",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:maven/com.github.javaparser/javaparser-core@3.28.0?type=jar",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:maven/io.github.java-diff-utils/java-diff-utils@4.16?type=jar",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:maven/org.apache.commons/commons-exec@1.6.0?type=jar",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:maven/org.jsoup/jsoup@1.22.1?type=jar",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:maven/org.springframework/spring-core@7.0.5?type=jar",
+      "dependsOn": [
+        "pkg:maven/commons-logging/commons-logging@1.3.5?type=jar"
+      ]
+    },
+    {
+      "ref": "pkg:maven/commons-logging/commons-logging@1.3.5?type=jar",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:maven/org.junit.jupiter/junit-jupiter@6.0.3?type=jar",
+      "dependsOn": [
+        "pkg:maven/org.junit.jupiter/junit-jupiter-api@6.0.3?type=jar",
+        "pkg:maven/org.junit.jupiter/junit-jupiter-engine@6.0.3?type=jar",
+        "pkg:maven/org.junit.jupiter/junit-jupiter-params@6.0.3?type=jar"
+      ]
+    },
+    {
+      "ref": "pkg:maven/org.junit.jupiter/junit-jupiter-api@6.0.3?type=jar",
+      "dependsOn": [
+        "pkg:maven/org.apiguardian/apiguardian-api@1.1.2?type=jar",
+        "pkg:maven/org.junit.platform/junit-platform-commons@6.0.3?type=jar",
+        "pkg:maven/org.opentest4j/opentest4j@1.3.0?type=jar"
+      ]
+    },
+    {
+      "ref": "pkg:maven/org.opentest4j/opentest4j@1.3.0?type=jar",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:maven/org.junit.platform/junit-platform-commons@6.0.3?type=jar",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:maven/org.apiguardian/apiguardian-api@1.1.2?type=jar",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:maven/org.junit.jupiter/junit-jupiter-params@6.0.3?type=jar",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:maven/org.junit.jupiter/junit-jupiter-engine@6.0.3?type=jar",
+      "dependsOn": [
+        "pkg:maven/org.junit.platform/junit-platform-engine@6.0.3?type=jar"
+      ]
+    },
+    {
+      "ref": "pkg:maven/org.junit.platform/junit-platform-engine@6.0.3?type=jar",
+      "dependsOn": []
+    }
+  ],
+  "annotations": [
+    {
+      "bom-ref": "metadata-annotations",
+      "subjects": [
+        "pkg:maven/io.github.bineq/daleq@1.5.0?type=jar"
+      ],
+      "annotator": {
+        "component": {
+          "bom-ref": "pkg:npm/@cyclonedx/cdxgen@12.8.4",
+          "type": "application",
+          "authors": [
+            {
+              "name": "OWASP Foundation"
+            }
+          ],
+          "publisher": "OWASP Foundation",
+          "group": "@cyclonedx",
+          "name": "cdxgen",
+          "version": "12.8.4",
+          "purl": "pkg:npm/%40cyclonedx/cdxgen@12.8.4"
+        }
+      },
+      "timestamp": "2026-08-24T20:27:58Z",
+      "text": "This Software Bill-of-Materials (SBOM) document was created on Monday, August 24, 2026 with cdxgen. The data was captured during the build lifecycle phase. The document describes an application named 'daleq' with version '1.5.0'. The package type in this SBOM is maven with 22 purl namespaces described under components. The components were identified from the source files: pom.xml."
+    }
+  ],
+  "vulnerabilities": [
+    {
+      "bom-ref": "urn:uuid:19669726-55df-4ab7-bd66-74cd74eb552d",
+      "id": "GHSA-659m-px2c-25wj",
+      "source": {
+        "name": "github-language-java",
+        "url": "https://github.com/advisories/GHSA-659m-px2c-25wj"
+      },
+      "references": [
+        {
+          "id": "GHSA-659m-px2c-25wj",
+          "source": {
+            "name": "github-language-java",
+            "url": "https://github.com/advisories/GHSA-659m-px2c-25wj"
+          }
+        }
+      ],
+      "ratings": [
+        {
+          "score": 3.7,
+          "severity": "low",
+          "method": "CVSSv31",
+          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:L"
+        },
+        {
+          "source": {
+            "name": "FIRST",
+            "url": "https://www.first.org/epss/"
+          },
+          "score": 0.00317,
+          "method": "other"
+        }
+      ],
+      "description": "Spring Framework Denial of Service via AntPathMatcher",
+      "advisories": [
+        {
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-41848"
+        },
+        {
+          "url": "https://spring.io/security/cve-2026-41848"
+        },
+        {
+          "url": "https://github.com/spring-projects/spring-framework/commit/12b44f2545a1bec6150c7a05e66092c732597a94"
+        },
+        {
+          "url": "https://github.com/spring-projects/spring-framework/releases/tag/v6.2.19"
+        },
+        {
+          "url": "https://github.com/spring-projects/spring-framework/releases/tag/v7.0.8"
+        }
+      ],
+      "affects": [
+        {
+          "ref": "pkg:maven/org.springframework/spring-core@7.0.5?package-id=pkg%3Amaven%2Forg.springframework%2Fspring-core%407.0.5%3Ftype%3Djar&type=jar"
+        }
+      ]
+    },
+    {
+      "bom-ref": "urn:uuid:9224d8f0-1991-46b1-a09c-376aff6aea3e",
+      "id": "GHSA-pmhh-3w7g-xqp8",
+      "source": {
+        "name": "github-language-java",
+        "url": "https://github.com/advisories/GHSA-pmhh-3w7g-xqp8"
+      },
+      "references": [
+        {
+          "id": "GHSA-pmhh-3w7g-xqp8",
+          "source": {
+            "name": "github-language-java",
+            "url": "https://github.com/advisories/GHSA-pmhh-3w7g-xqp8"
+          }
+        }
+      ],
+      "ratings": [
+        {
+          "score": 4.7,
+          "severity": "medium",
+          "method": "CVSSv31",
+          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:C/C:L/I:L/A:N"
+        },
+        {
+          "source": {
+            "name": "FIRST",
+            "url": "https://www.first.org/epss/"
+          },
+          "score": 0.0019,
+          "method": "other"
+        }
+      ],
+      "description": "jsoup: Cleaner may expose markup with custom raw-text elements",
+      "advisories": [
+        {
+          "url": "https://github.com/jhy/jsoup/security/advisories/GHSA-pmhh-3w7g-xqp8"
+        },
+        {
+          "url": "https://github.com/jhy/jsoup/issues/2538"
+        },
+        {
+          "url": "https://github.com/jhy/jsoup/commit/92f1aca552548b484bc7d4b94c51e48b8e6eca70"
+        },
+        {
+          "url": "https://github.com/jhy/jsoup/releases/tag/jsoup-1.23.1"
+        }
+      ],
+      "affects": [
+        {
+          "ref": "pkg:maven/org.jsoup/jsoup@1.22.1?package-id=pkg%3Amaven%2Forg.jsoup%2Fjsoup%401.22.1%3Ftype%3Djar&type=jar"
+        }
+      ]
+    }
+  ]
+}

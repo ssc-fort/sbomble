@@ -1,0 +1,67 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:9b0e4d4a-6a01-4a53-8f9e-6b2ba3f8d0c1",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-01-15T09:00:00Z",
+    "component": {
+      "bom-ref": "app",
+      "type": "application",
+      "name": "vulnerable-demo",
+      "version": "1.0.0",
+      "purl": "pkg:maven/io.github.jensdietrich/vulnerable-demo@1.0.0"
+    }
+  },
+  "components": [
+    {
+      "bom-ref": "log4j-core",
+      "type": "library",
+      "group": "org.apache.logging.log4j",
+      "name": "log4j-core",
+      "version": "2.14.1",
+      "purl": "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1",
+      "cpe": "cpe:2.3:a:apache:log4j:2.14.1:*:*:*:*:*:*:*",
+      "licenses": [{"license": {"id": "Apache-2.0"}}]
+    },
+    {
+      "bom-ref": "lodash",
+      "type": "library",
+      "name": "lodash",
+      "version": "4.17.15",
+      "purl": "pkg:npm/lodash@4.17.15",
+      "licenses": [{"license": {"id": "MIT"}}]
+    }
+  ],
+  "dependencies": [
+    {"ref": "app", "dependsOn": ["log4j-core", "lodash"]},
+    {"ref": "log4j-core", "dependsOn": []},
+    {"ref": "lodash", "dependsOn": []}
+  ],
+  "vulnerabilities": [
+    {
+      "bom-ref": "vuln-1",
+      "id": "CVE-2021-44228",
+      "source": {"name": "NVD", "url": "https://nvd.nist.gov/vuln/detail/CVE-2021-44228"},
+      "references": [
+        {"id": "GHSA-jfh8-c2jp-5v3q", "source": {"name": "GitHub Advisory Database"}}
+      ],
+      "ratings": [
+        {"source": {"name": "NVD"}, "score": 10.0, "severity": "critical", "method": "CVSSv31",
+         "vector": "AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H"}
+      ],
+      "cwes": [502, 917],
+      "description": "Apache Log4j2 JNDI features do not protect against attacker controlled LDAP endpoints.",
+      "published": "2021-12-10T00:00:00Z",
+      "affects": [{"ref": "log4j-core"}]
+    },
+    {
+      "bom-ref": "vuln-2",
+      "id": "GHSA-p6mc-m468-83gg",
+      "source": {"name": "GitHub Advisory Database"},
+      "ratings": [{"source": {"name": "GitHub"}, "severity": "high"}],
+      "description": "Prototype pollution in lodash.",
+      "affects": [{"ref": "lodash"}]
+    }
+  ]
+}

@@ -1,0 +1,503 @@
+/*
+ * Copyright Jens Dietrich 2026.
+ */
+package io.sbomble;
+
+import io.sbomble.api.NoSbomException;
+import io.sbomble.api.NotFoundException;
+import io.sbomble.api.Nodes;
+import io.sbomble.api.Requests;
+import io.sbomble.api.TreeBuilder;
+import io.sbomble.model.Component;
+import io.sbomble.model.Index;
+import io.sbomble.model.License;
+import io.sbomble.model.Sbom;
+import io.sbomble.model.Vulnerability;
+import io.sbomble.sbom.SBOMParseException;
+import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * The REST API of the sbomble server.
+ *
+ * <p>The server has two states: <em>empty</em>, with no SBOM loaded, and <em>loaded</em>, with exactly one
+ * SBOM. It starts empty unless an SBOM was given on the command line; <code>POST /sbom</code> moves it to
+ * loaded (and replaces the document if one was already loaded), <code>DELETE /sbom</code> moves it back to
+ * empty. Endpoints that need an SBOM answer with 404 and <code>"state": "empty"</code> while the server is
+ * empty; the listing endpoints are well defined in both states and simply return nothing.</p>
+ *
+ * <p>Ids (purls, CPEs, CVE and advisory ids, license short names) are taken from the path, they can be
+ * sent as-is or percent-encoded, see {@link Requests}. Every endpoint that addresses a node by id
+ * answers with 404 if there is no node with this id.</p>
+ *
+ * @author jens dietrich
+ */
+@RestController
+public class API {
+
+    /** The logger used by the API module. */
+    public static final Logger LOGGER = LoggerFactory.getLogger(API.class);
+
+    private final SbomService service;
+    private final SbombleProperties properties;
+    private final MermaidGenerator mermaidGenerator = new MermaidGenerator();
+    private final LinkResolver links = new LinkResolver();
+
+    public API(SbomService service, SbombleProperties properties) {
+        this.service = service;
+        this.properties = properties;
+    }
+
+    // ---------------------------------------------------------------- dependency tree
+
+    /**
+     * The dependency tree API: returns the SBOM represented as a tree, the top level object is the node
+     * that represents the program the SBOM is for.
+     */
+    @GetMapping("/tree")
+    public Map<String,Object> tree(HttpServletRequest request) {
+        LOGGER.debug("GET /tree");
+        if (service.isEmpty()) {
+            throw new NoSbomException();
+        }
+        Sbom sbom = service.getSbom();
+        TreeBuilder.Expansion expansion = "full".equalsIgnoreCase(request.getParameter("expand"))
+                ? TreeBuilder.Expansion.FULL : TreeBuilder.Expansion.FIRST;
+        boolean includeProperties = Requests.booleanParameter(request, "properties", false);
+        TreeBuilder builder = new TreeBuilder(expansion, includeProperties, properties.getTreeMaxNodes());
+        Map<String,Object> tree = builder.build(sbom);
+        LOGGER.debug("GET /tree returns {} nodes for the SBOM {}", Integer.valueOf(builder.getNodeCount()),
+                sbom.getId());
+        return tree;
+    }
+
+    /**
+     * The mermaid API: returns the SBOM rendered as a mermaid flowchart, the representation the client
+     * displays. The conversion happens here rather than in the client so that it can be tested.
+     *
+     * <p><code>tests=false</code> leaves the test dependencies out -- the components the model flagged as
+     * such and everything the figure only reached through them. The figure is rendered for what is left,
+     * so the copy numbers and the size of the figure are those of the smaller graph. The default is to
+     * draw them.</p>
+     */
+    @GetMapping(value = "/mermaid", produces = "text/plain;charset=UTF-8")
+    public String mermaid(HttpServletRequest request) {
+        boolean includeTests = Requests.booleanParameter(request, "tests", true);
+        LOGGER.debug("GET /mermaid, tests={}", Boolean.valueOf(includeTests));
+        if (service.isEmpty()) {
+            throw new NoSbomException();
+        }
+        return mermaidGenerator.generate(service.getSbom(), includeTests);
+    }
+
+    /**
+     * The metadata API: returns what the SBOM says about itself -- the format, the version of the format,
+     * and the document level information of the document (the <code>metadata</code> object and the tools
+     * of a CycloneDX document, the <code>creationInfo</code> of an SPDX document, ...).
+     *
+     * <p>The formats differ here and keep changing, so the result is a flat table rather than a fixed
+     * structure: nested objects contribute dotted keys, and the elements of an array are numbered from 1,
+     * e.g. <code>metadata.timestamp</code> and
+     * <code>metadata.tools.components.1.bom-ref</code>.</p>
+     */
+    @GetMapping("/metadata")
+    public Map<String,Object> metadata() {
+        LOGGER.debug("GET /metadata");
+        if (service.isEmpty()) {
+            throw new NoSbomException();
+        }
+        return service.getSbom().getMetadata().flatten();
+    }
+
+    /**
+     * The metadata summary API: returns a one line, plain text summary of what the SBOM says about itself
+     * -- the format and its version with a link to the specification, the time the document was created,
+     * and the tools that produced it.
+     *
+     * <p>The creation time is written the way the locale given as <code>locale</code> writes a date and a
+     * time -- a language tag such as <code>en-NZ</code> or <code>de-DE</code>, so that a client can pass
+     * the locale of the reader. <code>en-US</code> is used if the parameter is missing or is not a
+     * language tag.</p>
+     */
+    @GetMapping(value = "/metadatasummary", produces = "text/plain;charset=UTF-8")
+    public String metadataSummary(HttpServletRequest request) {
+        String locale = request.getParameter("locale");
+        LOGGER.debug("GET /metadatasummary, locale={}", locale);
+        if (service.isEmpty()) {
+            throw new NoSbomException();
+        }
+        return service.getSbom().getMetadataSummary(locale(locale));
+    }
+
+    /** The locale a request asks for, en-US if it does not ask for one that can be read. */
+    private Locale locale(String tag) {
+        if (tag == null || tag.trim().isEmpty()) {
+            return Locale.US;
+        }
+        Locale locale = Locale.forLanguageTag(tag.trim());
+        if (locale.getLanguage().isEmpty()) {
+            LOGGER.error("{} is not a language tag, using en-US", tag);
+            return Locale.US;
+        }
+        return locale;
+    }
+
+    // ---------------------------------------------------------------- components
+
+    /**
+     * The component details API: returns the properties and relationships of the component with the id
+     * given in the path, a purl or a CPE.
+     */
+    @GetMapping("/components/**")
+    public Map<String,Object> component(HttpServletRequest request) {
+        String id = Requests.id(request, "/components/");
+        LOGGER.debug("GET /components/{}", id);
+        if (id == null) {
+            throw new NotFoundException("component", "<missing id>");
+        }
+        Index index = service.getIndex();
+        Component component = index.getComponent(id);
+        if (component == null) {
+            LOGGER.debug("GET /components/{} : no such component", id);
+            throw new NotFoundException("component", id);
+        }
+        return Nodes.component(component, index);
+    }
+
+    /** Lists the components of the model, supports the parameters q, offset and limit. */
+    @GetMapping("/components")
+    public Map<String,Object> components(HttpServletRequest request) {
+        LOGGER.debug("GET /components");
+        Index index = service.getIndex();
+        List<Map<String,Object>> entries = new ArrayList<>();
+        String query = query(request);
+        for (Component component : index.getComponents().values()) {
+            if (!matches(query, component.getId(), component.getName())) {
+                continue;
+            }
+            Map<String,Object> entry = Nodes.componentReference(component);
+            entry.put("duplicateCount", Integer.valueOf(component.getDuplicateCount()));
+            entry.put("licenses", Nodes.idsOfLicenses(Nodes.collectLicenses(component)));
+            entry.put("vulnerabilities",
+                    Nodes.idsOfVulnerabilities(Nodes.collectVulnerabilities(component)));
+            entries.add(entry);
+        }
+        return page(request, "components", entries);
+    }
+
+    // ---------------------------------------------------------------- vulnerabilities
+
+    /**
+     * The vulnerability details API: returns the properties of the vulnerability with the id given in the
+     * path, a CVE or an advisory id.
+     */
+    @GetMapping("/vulnerabilities/**")
+    public Map<String,Object> vulnerability(HttpServletRequest request) {
+        String id = Requests.id(request, "/vulnerabilities/");
+        LOGGER.debug("GET /vulnerabilities/{}", id);
+        if (id == null) {
+            throw new NotFoundException("vulnerability", "<missing id>");
+        }
+        Vulnerability vulnerability = service.getIndex().getVulnerability(id);
+        if (vulnerability == null) {
+            LOGGER.debug("GET /vulnerabilities/{} : no such vulnerability", id);
+            throw new NotFoundException("vulnerability", id);
+        }
+        return Nodes.vulnerability(vulnerability);
+    }
+
+    /** Lists the vulnerabilities of the model, supports the parameters q, offset and limit. */
+    @GetMapping("/vulnerabilities")
+    public Map<String,Object> vulnerabilities(HttpServletRequest request) {
+        LOGGER.debug("GET /vulnerabilities");
+        List<Map<String,Object>> entries = new ArrayList<>();
+        String query = query(request);
+        for (Vulnerability vulnerability : service.getIndex().getVulnerabilities().values()) {
+            if (!matches(query, vulnerability.getId(), null)) {
+                continue;
+            }
+            Map<String,Object> entry = new LinkedHashMap<>();
+            entry.put("id", vulnerability.getId());
+            entry.put("affectedComponents", Integer.valueOf(vulnerability.getAffectedComponents().size()));
+            entries.add(entry);
+        }
+        return page(request, "vulnerabilities", entries);
+    }
+
+    // ---------------------------------------------------------------- licenses
+
+    /**
+     * The license details API: returns the properties of the license with the short name given in the path.
+     */
+    @GetMapping("/licenses/**")
+    public Map<String,Object> license(HttpServletRequest request) {
+        String id = Requests.id(request, "/licenses/");
+        LOGGER.debug("GET /licenses/{}", id);
+        if (id == null) {
+            throw new NotFoundException("license", "<missing id>");
+        }
+        License license = service.getIndex().getLicense(id);
+        if (license == null) {
+            LOGGER.debug("GET /licenses/{} : no such license", id);
+            throw new NotFoundException("license", id);
+        }
+        return Nodes.license(license);
+    }
+
+    /** Lists the licenses of the model, supports the parameters q, offset and limit. */
+    @GetMapping("/licenses")
+    public Map<String,Object> licenses(HttpServletRequest request) {
+        LOGGER.debug("GET /licenses");
+        List<Map<String,Object>> entries = new ArrayList<>();
+        String query = query(request);
+        for (License license : service.getIndex().getLicenses().values()) {
+            if (!matches(query, license.getId(), license.getStringProperty(Component.NAME))) {
+                continue;
+            }
+            Map<String,Object> entry = Nodes.licenseReference(license);
+            entry.put("components", Integer.valueOf(license.getComponents().size()));
+            entries.add(entry);
+        }
+        return page(request, "licenses", entries);
+    }
+
+    /**
+     * The hash API: the checksums of the document that is loaded, as algorithm to value, e.g.
+     * <code>{"sha256": "8f4c..."}</code>.
+     *
+     * <p>The checksum is computed over the bytes of the document as they arrived -- the file that was
+     * given on the command line, or what was uploaded -- so it identifies the file itself. It is what to
+     * quote when reporting what an analysis was run against.</p>
+     */
+    @GetMapping("/hash")
+    public Map<String,String> hash() {
+        LOGGER.debug("GET /hash");
+        if (service.isEmpty()) {
+            throw new NoSbomException();
+        }
+        return service.getSbom().getHashes();
+    }
+
+    // ---------------------------------------------------------------- links
+
+    /**
+     * The component link API: returns the page of the component with the id given in the path -- the site
+     * of the project, or the page of the package in the repository its purl names.
+     *
+     * <p>The response is the url as plain text. There is no url for every component: a component the
+     * document says nothing about and whose id is a CPE or was generated by sbomble has none, and neither
+     * has a package published in a repository sbomble does not know how to address. The answer is 404 in
+     * those cases -- a link that is guessed is worse than no link.</p>
+     *
+     * <p>An id that is not part of the SBOM that is loaded is answered as well, from the id alone. This
+     * makes the three link endpoints useful on their own, and they are the one part of the API that also
+     * works while the server is empty.</p>
+     */
+    @GetMapping(value = "/componentlink/**", produces = "text/plain;charset=UTF-8")
+    public String componentLink(HttpServletRequest request) {
+        String id = Requests.id(request, "/componentlink/");
+        LOGGER.debug("GET /componentlink/{}", id);
+        if (id == null) {
+            throw new NotFoundException("component link", "<missing id>");
+        }
+        Component component = service.getIndex().getComponent(id);
+        String url = component == null ? links.forComponentId(id) : links.forComponent(component);
+        if (url == null) {
+            LOGGER.debug("GET /componentlink/{} : there is no url for this component", id);
+            throw new NotFoundException("component link", id);
+        }
+        return url;
+    }
+
+    /**
+     * The vulnerability link API: returns the record of the vulnerability with the id given in the path,
+     * in the database that reported it or in the database its id belongs to. 404 if there is none, see
+     * {@link #componentLink(HttpServletRequest)}.
+     */
+    @GetMapping(value = "/vulnerabilitylink/**", produces = "text/plain;charset=UTF-8")
+    public String vulnerabilityLink(HttpServletRequest request) {
+        String id = Requests.id(request, "/vulnerabilitylink/");
+        LOGGER.debug("GET /vulnerabilitylink/{}", id);
+        if (id == null) {
+            throw new NotFoundException("vulnerability link", "<missing id>");
+        }
+        Vulnerability vulnerability = service.getIndex().getVulnerability(id);
+        String url = vulnerability == null ? links.forVulnerabilityId(id)
+                                           : links.forVulnerability(vulnerability);
+        if (url == null) {
+            LOGGER.debug("GET /vulnerabilitylink/{} : there is no url for this vulnerability", id);
+            throw new NotFoundException("vulnerability link", id);
+        }
+        return url;
+    }
+
+    /**
+     * The license link API: returns the page the license with the short name given in the path is defined
+     * on. 404 if the license is not a known one, see {@link #componentLink(HttpServletRequest)}.
+     */
+    @GetMapping(value = "/licenselink/**", produces = "text/plain;charset=UTF-8")
+    public String licenseLink(HttpServletRequest request) {
+        String id = Requests.id(request, "/licenselink/");
+        LOGGER.debug("GET /licenselink/{}", id);
+        if (id == null) {
+            throw new NotFoundException("license link", "<missing id>");
+        }
+        License license = service.getIndex().getLicense(id);
+        String url = license == null ? links.forLicenseId(id) : links.forLicense(license);
+        if (url == null) {
+            LOGGER.debug("GET /licenselink/{} : there is no url for this license", id);
+            throw new NotFoundException("license link", id);
+        }
+        return url;
+    }
+
+    // ---------------------------------------------------------------- the SBOM
+
+    /** The metadata of the SBOM that is currently loaded. */
+    @GetMapping("/sbom")
+    public Map<String,Object> sbom() {
+        LOGGER.debug("GET /sbom");
+        if (service.isEmpty()) {
+            throw new NoSbomException();
+        }
+        return Nodes.sbom(service.getSbom());
+    }
+
+    /**
+     * Imports an SBOM, replacing the one that is currently loaded: either as a multipart upload (parameter
+     * <code>file</code>), or as the body of the request. The server views one SBOM at a time, so exactly
+     * one document is expected.
+     */
+    @PostMapping("/sbom")
+    public ResponseEntity<Object> importSbom(
+            @RequestParam(value = "file", required = false) MultipartFile[] files,
+            HttpServletRequest request) throws SBOMParseException, IOException {
+        LOGGER.debug("POST /sbom");
+        Sbom imported;
+        if (files != null && files.length > 0) {
+            List<MultipartFile> documents = new ArrayList<>();
+            for (MultipartFile file : files) {
+                if (file != null && !file.isEmpty()) {
+                    documents.add(file);
+                }
+            }
+            if (documents.isEmpty()) {
+                throw new SBOMParseException("the request does not contain an SBOM");
+            }
+            if (documents.size() > 1) {
+                throw new SBOMParseException("the request contains " + documents.size() + " documents, "
+                        + "but the server views one SBOM at a time");
+            }
+            MultipartFile file = documents.get(0);
+            String name = file.getOriginalFilename() == null ? "upload" : file.getOriginalFilename();
+            imported = service.load(file.getBytes(), name);
+        } else {
+            String name = request.getParameter("name");
+            imported = service.load(request.getInputStream(), name == null ? "upload" : name);
+        }
+        Map<String,Object> result = new LinkedHashMap<>();
+        result.put("imported", Nodes.sbom(imported));
+        LOGGER.debug("POST /sbom imported {}", imported.getId());
+        return ResponseEntity.status(HttpStatus.CREATED).body((Object) result);
+    }
+
+    /** Removes the SBOM that is currently loaded. */
+    @DeleteMapping("/sbom")
+    public ResponseEntity<Object> clear() {
+        LOGGER.debug("DELETE /sbom");
+        service.clear();
+        return ResponseEntity.noContent().build();
+    }
+
+    // ---------------------------------------------------------------- error handling
+
+    @ExceptionHandler(NoSbomException.class)
+    public ResponseEntity<Object> handleNoSbom(NoSbomException x) {
+        LOGGER.debug("404: {}", x.getMessage());
+        Map<String,Object> body = new LinkedHashMap<>();
+        body.put("status", Integer.valueOf(404));
+        body.put("error", x.getMessage());
+        body.put("state", "empty");
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).contentType(MediaType.APPLICATION_JSON).body((Object) body);
+    }
+
+    @ExceptionHandler(NotFoundException.class)
+    public ResponseEntity<Object> handleNotFound(NotFoundException x) {
+        LOGGER.debug("404: {}", x.getMessage());
+        Map<String,Object> body = new LinkedHashMap<>();
+        body.put("status", Integer.valueOf(404));
+        body.put("error", x.getMessage());
+        body.put("kind", x.getKind());
+        body.put("id", x.getId());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).contentType(MediaType.APPLICATION_JSON).body((Object) body);
+    }
+
+    @ExceptionHandler(SBOMParseException.class)
+    public ResponseEntity<Object> handleParseException(SBOMParseException x) {
+        LOGGER.error("an SBOM could not be imported", x);
+        Map<String,Object> body = new LinkedHashMap<>();
+        body.put("status", Integer.valueOf(400));
+        body.put("error", x.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).contentType(MediaType.APPLICATION_JSON).body((Object) body);
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<Object> handleException(Exception x) {
+        LOGGER.error("an error occurred while processing a request", x);
+        Map<String,Object> body = new LinkedHashMap<>();
+        body.put("status", Integer.valueOf(500));
+        body.put("error", x.getMessage() == null ? x.getClass().getName() : x.getMessage());
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).contentType(MediaType.APPLICATION_JSON).body((Object) body);
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    private String query(HttpServletRequest request) {
+        String query = request.getParameter("q");
+        return query == null || query.trim().isEmpty() ? null : query.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private boolean matches(String query, String id, String name) {
+        if (query == null) {
+            return true;
+        }
+        if (id != null && id.toLowerCase(Locale.ROOT).contains(query)) {
+            return true;
+        }
+        return name != null && name.toLowerCase(Locale.ROOT).contains(query);
+    }
+
+    private Map<String,Object> page(HttpServletRequest request, String key, List<Map<String,Object>> entries) {
+        int offset = Math.max(0, Requests.intParameter(request, "offset", 0));
+        int limit = Requests.intParameter(request, "limit", properties.getListMaxSize());
+        if (limit <= 0 || limit > properties.getListMaxSize()) {
+            limit = properties.getListMaxSize();
+        }
+        int from = Math.min(offset, entries.size());
+        int to = Math.min(from + limit, entries.size());
+        Map<String,Object> result = new LinkedHashMap<>();
+        result.put("total", Integer.valueOf(entries.size()));
+        result.put("offset", Integer.valueOf(from));
+        result.put("limit", Integer.valueOf(limit));
+        result.put(key, entries.subList(from, to));
+        return result;
+    }
+}
