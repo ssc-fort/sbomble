@@ -53,7 +53,7 @@ public class LinkResolver {
     public static final Logger LOGGER = LoggerFactory.getLogger(LinkResolver.class);
 
     /** The resource that says where a license is defined, see {@link #forLicenseId(String)}. */
-    public static final String LICENSE_LINKS = "/licenses.properties";
+    public static final String LICENSE_LINKS = "/masterdata/licenses.properties";
 
     private static final String NVD = "https://nvd.nist.gov/vuln/detail/";
     private static final String GITHUB_ADVISORIES = "https://github.com/advisories/";

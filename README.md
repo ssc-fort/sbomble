@@ -297,7 +297,7 @@ one of its ten CVEs -- and a query over an ecosystem is not the record of anythi
 - a **CVE** addresses a record of the National Vulnerability Database
   (`https://nvd.nist.gov/vuln/detail/CVE-2021-44228`), a **GHSA id** a record of the GitHub advisory
   database. Ids of other schemes have no pattern and return 404.
-- a **license short name** is looked up in `src/main/resources/licenses.properties`, which associates the
+- a **license short name** is looked up in `src/main/resources/masterdata/licenses.properties`, which associates the
   short names sbomble uses as license ids (see `LicenseDictionary`) with the page the license is defined
   on -- `Apache-2.0 = https://www.apache.org/licenses/LICENSE-2.0`. The page of the body that stewards the
   license is used where there is one (apache.org, gnu.org, mozilla.org, eclipse.org, ...), the page of the
