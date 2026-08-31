@@ -49,28 +49,23 @@ public final class Nodes {
         result.put("licenses", licenses);
         result.put("vulnerabilities", idsOfVulnerabilities(collectVulnerabilities(canonical)));
 
-        List<Map<String,Object>> dependencies = new ArrayList<>();
+        // the components this one is related to are referenced by their id, the details of a related
+        // component are what the component API returns for that id
+        List<String> dependencies = new ArrayList<>();
         Set<String> seen = new LinkedHashSet<>();
         for (Component dependency : canonical.getDependencies()) {
             Component target = dependency.getCanonicalComponent();
             if (seen.add(target.getId())) {
-                dependencies.add(componentReference(target));
+                dependencies.add(target.getId());
             }
         }
         result.put("dependencies", dependencies);
         result.put("dependents", new ArrayList<>(index.getDependents(canonical.getId())));
 
+        // how often the document lists this component. The duplicates themselves are not listed here:
+        // they share the id of the component they duplicate, so the count is all there is to say. The
+        // tree API reports them with their properties, in the place the document put them.
         result.put("duplicateCount", Integer.valueOf(canonical.getDuplicateCount()));
-        List<Map<String,Object>> duplicates = new ArrayList<>();
-        for (DuplicatedComponent duplicate : canonical.getDuplicates()) {
-            Map<String,Object> entry = new LinkedHashMap<>();
-            entry.put("type", TYPE_DUPLICATED_COMPONENT);
-            entry.put("duplicateNumber", Integer.valueOf(duplicate.getDuplicateNumber()));
-            entry.put("duplicateCount", Integer.valueOf(duplicate.getDuplicateCount()));
-            entry.put("properties", duplicate.getProperties());
-            duplicates.add(entry);
-        }
-        result.put("duplicates", duplicates);
         return result;
     }
 

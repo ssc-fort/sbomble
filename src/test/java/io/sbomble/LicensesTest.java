@@ -18,6 +18,7 @@ import java.util.TreeSet;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -241,18 +242,25 @@ public class LicensesTest {
         return model;
     }
 
-    /** A component keeps the license field of the document, so what was read can be checked against it. */
+    /**
+     * The license field of the document is not kept as a property of the component: it is what the
+     * licenses relationship was read from, and what is known about a license belongs to the license node.
+     * The whole corpus is checked, a component must carry no license field of either format.
+     */
     @Test
-    public void testTheLicenseFieldOfTheDocumentIsKept() throws Exception {
-        DomainModel model = TestResources.model(TestResources.DALEQ_CYCLONEDX_JSON);
-        List<String> expressions = new java.util.ArrayList<>();
-        for (io.sbomble.model.Component component : model.getComponents().values()) {
-            String expression = component.getStringProperty("licenseExpression");
-            if (expression != null) {
-                expressions.add(expression);
+    public void testTheLicenseFieldIsNotAComponentProperty() throws Exception {
+        for (String document : TestResources.ALL) {
+            DomainModel model = TestResources.model(document);
+            List<io.sbomble.model.Component> components = new java.util.ArrayList<>();
+            components.addAll(model.getComponents().values());
+            components.addAll(model.getDuplicatedComponents());
+            for (io.sbomble.model.Component component : components) {
+                for (String field : new String[] {"licenseExpression", "licenses", "licenseConcluded",
+                        "licenseDeclared"}) {
+                    assertNull(component.getProperty(field),
+                            document + ": " + component.getId() + " keeps the license field " + field);
+                }
             }
         }
-        assertTrue(expressions.contains("(--- []\n)"),
-                "the license field is kept as the document wrote it: " + expressions);
     }
 }

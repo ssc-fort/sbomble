@@ -167,7 +167,8 @@ public class CycloneDXParserTest {
             licenses.add(license.getId());
         }
         assertEquals(new TreeSet<>(Arrays.asList("Apache-2.0", "MIT")), licenses);
-        assertEquals("MIT OR Apache-2.0", legacy.getStringProperty("licenseExpression"));
+        // the expression is what the licenses relationship was read from, it is not also a property
+        assertNull(legacy.getProperty("licenseExpression"));
         // licenses are shared, the model has one license node per short name
         assertEquals(2, model.getLicenses().size());
     }

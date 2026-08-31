@@ -12,11 +12,14 @@ import io.sbomble.model.Vulnerability;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -84,6 +87,40 @@ public class SpdxParserTest {
         assertEquals("2.3.3", flask.getStringProperty("versionInfo"));
         assertEquals(FLASK, flask.getStringProperty("purl"));
         assertNotNull(flask.getProperty("externalRefs"));
+    }
+
+    /**
+     * The license fields of a package become the licenses relationship, they are not also properties of
+     * the component -- what is known about a license belongs to the license node.
+     */
+    @Test
+    public void testLicenseFieldsAreNotComponentProperties() throws Exception {
+        DomainModel model = TestResources.model(TestResources.DUPLICATES_SPDX_JSON);
+        Component log4j = model.getComponent(LOG4J);
+        assertFalse(log4j.getLicenses().isEmpty());
+        assertNull(log4j.getProperty("licenseConcluded"));
+        assertNull(log4j.getProperty("licenseDeclared"));
+        // also for the packages the document lists a second time
+        Component lang3 = model.getComponent(COMMONS_LANG3);
+        assertNull(lang3.getDuplicates().get(0).getProperty("licenseDeclared"));
+    }
+
+    /**
+     * An external reference a vulnerability was recovered from becomes a property of the vulnerability,
+     * and is no longer a property of the component. References of other kinds stay with the component.
+     */
+    @Test
+    public void testTheReferenceAVulnerabilityWasRecoveredFromMovesToTheVulnerability() throws Exception {
+        DomainModel model = TestResources.model(TestResources.DUPLICATES_SPDX_JSON);
+        Component log4j = model.getComponent(LOG4J);
+        List<?> externalRefs = (List<?>) log4j.getProperty("externalRefs");
+        assertEquals(1, externalRefs.size(), "only the package manager reference is left: " + externalRefs);
+        assertTrue(String.valueOf(externalRefs.get(0)).contains("purl"));
+
+        Vulnerability log4Shell = model.getVulnerability("CVE-2021-44228");
+        assertEquals("https://nvd.nist.gov/vuln/detail/CVE-2021-44228",
+                log4Shell.getStringProperty("source"));
+        assertEquals("advisory", log4Shell.getStringProperty("referenceType"));
     }
 
     @Test

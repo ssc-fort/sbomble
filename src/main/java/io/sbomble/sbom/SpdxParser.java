@@ -34,6 +34,9 @@ import java.util.regex.Pattern;
  * license relationships. SPDX 2.x has no vulnerability model, vulnerabilities are recovered from external
  * references in the <code>SECURITY</code> category if those references contain a CVE or advisory id.</p>
  *
+ * <p>Fields a package is imported from are not also kept as properties of the component: what the
+ * document says about a license or a vulnerability belongs to the license or vulnerability node.</p>
+ *
  * @author jens dietrich
  */
 public class SpdxParser {
@@ -47,6 +50,9 @@ public class SpdxParser {
     private static final Set<String> DOCUMENT_FIELDS_IN_THE_MODEL = new LinkedHashSet<>(Arrays.asList(
             "packages", "relationships", "files", "snippets", "hasExtractedLicensingInfos",
             "documentDescribes"));
+
+    /** package fields that are represented as license relationships in the domain model */
+    private static final String[] PACKAGE_RELATIONSHIP_FIELDS = {"licenseConcluded", "licenseDeclared"};
 
     /** relationship types where the source of the relationship depends on the target */
     private static final List<String> FORWARD_RELATIONSHIPS = new ArrayList<>();
@@ -169,7 +175,7 @@ public class SpdxParser {
         }
         String id = Ids.componentId(purl, cpe, name, version);
         Component component = model.importComponent(id);
-        Json.copyProperties(node, component);
+        Json.copyProperties(node, component, PACKAGE_RELATIONSHIP_FIELDS);
         component.setPropertyIfAbsent(Component.NAME, name);
         component.setPropertyIfAbsent(Component.VERSION, version);
         component.setPropertyIfAbsent("purl", purl);
@@ -181,7 +187,8 @@ public class SpdxParser {
             componentsBySpdxId.put(spdxId, component);
         }
         importLicenses(node, model, component, extractedLicenseNames);
-        importVulnerabilities(externalRefs, model, component);
+        List<JsonNode> vulnerabilityRefs = importVulnerabilities(externalRefs, model, component);
+        keepExternalRefs(component, externalRefs, vulnerabilityRefs);
         return component;
     }
 
@@ -215,7 +222,15 @@ public class SpdxParser {
         }
     }
 
-    private void importVulnerabilities(List<JsonNode> externalRefs, DomainModel model, Component component) {
+    /**
+     * Recovers vulnerabilities from the external references of a package, and returns the references a
+     * vulnerability was recovered from -- those are represented as a relationship and are therefore not
+     * kept as a property of the component, see {@link #keepExternalRefs(Component, List, List)}. What the
+     * reference says becomes a property of the vulnerability node.
+     */
+    private List<JsonNode> importVulnerabilities(List<JsonNode> externalRefs, DomainModel model,
+                                                 Component component) {
+        List<JsonNode> consumed = new ArrayList<>();
         for (JsonNode reference : externalRefs) {
             String category = lower(Json.text(reference, "referenceCategory"));
             if (category == null || !category.startsWith("security")) {
@@ -224,14 +239,55 @@ public class SpdxParser {
             String locator = Json.text(reference, "referenceLocator");
             String id = vulnerabilityIdIn(locator);
             if (id == null) {
+                // a security reference that names no vulnerability -- a CPE, for instance. It stays with
+                // the component, the model has nothing that represents it.
                 continue;
             }
+            consumed.add(reference);
             Vulnerability vulnerability = model.resolveVulnerability(id);
             vulnerability.setPropertyIfAbsent("id", id);
             vulnerability.setPropertyIfAbsent("source", locator);
+            vulnerability.setPropertyIfAbsent("referenceType", Json.text(reference, "referenceType"));
+            vulnerability.setPropertyIfAbsent("comment", Json.text(reference, "comment"));
             vulnerability.setPropertyIfAbsent("sbomble:recoveredFrom", "SPDX external reference");
             component.addVulnerability(vulnerability);
         }
+        return consumed;
+    }
+
+    /**
+     * Keeps the external references of a package that the model does not represent as a relationship.
+     * The property is overwritten in place, so it stays where the document had it; if every reference of
+     * the package became a vulnerability, the property is removed.
+     */
+    private void keepExternalRefs(Component component, List<JsonNode> externalRefs,
+                                  List<JsonNode> vulnerabilityRefs) {
+        if (vulnerabilityRefs.isEmpty()) {
+            return;
+        }
+        List<Object> kept = new ArrayList<>();
+        for (JsonNode reference : externalRefs) {
+            if (!containsIdentical(vulnerabilityRefs, reference)) {
+                Object value = Json.toPlain(reference);
+                if (value != null) {
+                    kept.add(value);
+                }
+            }
+        }
+        if (kept.isEmpty()) {
+            component.removeProperty("externalRefs");
+        } else {
+            component.setProperty("externalRefs", kept);
+        }
+    }
+
+    private boolean containsIdentical(List<JsonNode> nodes, JsonNode node) {
+        for (JsonNode candidate : nodes) {
+            if (candidate == node) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private String vulnerabilityIdIn(String text) {

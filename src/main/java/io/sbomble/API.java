@@ -165,6 +165,10 @@ public class API {
     /**
      * The component details API: returns the properties and relationships of the component with the id
      * given in the path, a purl or a CPE.
+     *
+     * <p>The properties are what the document says about the component itself -- what it says about a
+     * license or a vulnerability is a property of that node instead. The related components are
+     * referenced by their id, not by their details: follow the id to this API for those.</p>
      */
     @GetMapping("/components/**")
     public Map<String,Object> component(HttpServletRequest request) {

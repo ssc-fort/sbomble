@@ -260,8 +260,15 @@ public class CycloneDXParser {
             } else {
                 String expression = Json.text(entry, "expression");
                 if (expression != null) {
-                    component.setPropertyIfAbsent("licenseExpression", expression);
-                    for (String part : LicenseExpressions.split(expression)) {
+                    // the expression itself does not become a property of the component: what it names
+                    // is the licenses relationship, and what is known about a license belongs to the
+                    // license node
+                    List<String> parts = LicenseExpressions.split(expression);
+                    if (parts.isEmpty()) {
+                        LOGGER.info("the licenses field of component {} does not name a license: {}",
+                                component.getId(), expression);
+                    }
+                    for (String part : parts) {
                         addLicense(model, component, part, null, null, null);
                     }
                 }

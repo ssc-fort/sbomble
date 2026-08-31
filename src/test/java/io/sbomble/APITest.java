@@ -331,9 +331,9 @@ public class APITest {
                .andExpect(jsonPath("$.id").value(COMMONS_LANG3))
                .andExpect(jsonPath("$.name").value("commons-lang3"))
                .andExpect(jsonPath("$.version").value("3.12.0"))
+               // how often the document lists the component, the duplicates are not listed themselves
                .andExpect(jsonPath("$.duplicateCount").value(2))
-               .andExpect(jsonPath("$.duplicates.length()").value(1))
-               .andExpect(jsonPath("$.duplicates[0].duplicateNumber").value(1))
+               .andExpect(jsonPath("$.duplicates").doesNotExist())
                .andExpect(jsonPath("$.licenses[0].id").value("Apache-2.0"))
                .andExpect(jsonPath("$.properties['bom-ref']").value("lib-a"));
     }

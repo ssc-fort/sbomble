@@ -55,6 +55,14 @@ public abstract class Node {
         }
     }
 
+    /**
+     * Removes a property. Used for fields of the document that the model represents as a relationship --
+     * those are not kept as properties of the node they were read from.
+     */
+    public void removeProperty(String key) {
+        properties.remove(key);
+    }
+
     public Object getProperty(String key) {
         return properties.get(key);
     }
