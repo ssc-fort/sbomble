@@ -7,7 +7,7 @@ import java.util.Set;
  * Analyses an SBOM.
  * @author jens dietrich
  */
-public interface Analysis {
+public interface Analysis extends Service {
 
     /**
      * Data structure for analysis results.
@@ -25,11 +25,5 @@ public interface Analysis {
     Result analyse(Map<String,String> arguments) throws ServiceUnavailableException ;
 
 
-    /**
-     * Check service for availability *before* actually using it.
-     * The service can still become unavailable later while using it, so data also throws the exception.
-     * @throws ServiceUnavailableException if the service is not available
-     */
-    void available() throws ServiceUnavailableException;
 
 }
