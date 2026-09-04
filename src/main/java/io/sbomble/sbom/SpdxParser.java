@@ -212,11 +212,11 @@ public class SpdxParser {
                 continue;
             }
             License license = model.resolveLicense(id);
-            license.setPropertyIfAbsent(Component.NAME, name != null ? name : id);
+            // only what the document records: a license the document names keeps that name and the
+            // reference it was declared under, one it does not name is known by its id alone
+            license.setPropertyIfAbsent(Component.NAME, name);
             if (name != null) {
                 license.setPropertyIfAbsent("licenseRef", part);
-            } else {
-                license.setPropertyIfAbsent("spdxId", part);
             }
             component.addLicense(license);
         }

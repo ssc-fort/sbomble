@@ -97,6 +97,10 @@
   dialog#data .head{display:flex;align-items:center;gap:.6rem;padding:.6rem .9rem;
     background:var(--chrome);border-bottom:1px solid var(--border);position:sticky;top:0}
   dialog#data .head b{font-size:.95rem}
+  /* the id of the node the popup is about: it is what the node IS, not something a provider answered */
+  dialog#data .head #dataId{color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;
+    white-space:nowrap;font:0.86em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  dialog#data .head #dataId:empty{display:none}
   dialog#data .head .spacer{margin-left:auto}
   dialog#data .body{overflow:auto;max-height:calc(82vh - 3rem);padding:0}
   dialog#data table{border-collapse:collapse;width:100%;font-size:.85rem}
@@ -128,6 +132,45 @@
   dialog#data tr.block .count{margin-left:auto;font-weight:400;text-transform:none;
     letter-spacing:0;opacity:0;transition:opacity .1s}
   dialog#data tbody.collapsed tr.block .count{opacity:.75}
+  /* a list is one property that holds several values, not a section of the table: it is headed inside
+     the key column, reads as the key it is, and is marked +/- rather than with the caret of a block */
+  dialog#data tr.list td{padding:0;background:var(--bg)}
+  dialog#data tr.list .fold{display:flex;align-items:baseline;gap:.55em;width:100%;border:0;
+    border-radius:0;background:transparent;color:var(--muted);text-align:left;
+    padding:.4em .9em .4em 1.1em;cursor:pointer;
+    font:0.86em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  dialog#data tr.list .fold:hover{color:var(--accent);border-color:transparent}
+  dialog#data tr.list .fold:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  dialog#data tr.list .fold::before{content:'+';width:.9em;flex:none;text-align:center;
+    border:1px solid var(--border);border-radius:3px;line-height:1.1;font-size:.95em}
+  dialog#data tr.list.open .fold::before{content:'\2212'}
+  dialog#data tr.list .entries{font-family:inherit;font-size:.95em;opacity:.8}
+  /* the lines of a list are tied to it by a rule down the key column, and are indented under it */
+  dialog#data tr.list td,
+  dialog#data tr.node td,
+  dialog#data tr.listed td.k{border-left:3px solid var(--border)}
+  dialog#data tr.listed td.k{padding-left:2.1em}
+  /* one element of a list: numbered, and saying what it is while its fields are folded away */
+  dialog#data tr.node td{padding:0;background:var(--bg)}
+  dialog#data tr.node .fold{display:flex;align-items:baseline;gap:.55em;width:100%;border:0;
+    border-radius:0;background:transparent;color:var(--fg);text-align:left;
+    padding:.35em .9em .35em 2.1em;cursor:pointer;
+    font:0.86em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  dialog#data tr.node .fold:hover{color:var(--accent);border-color:transparent}
+  dialog#data tr.node .fold:hover .index{border-color:currentColor}
+  dialog#data tr.node .fold:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  /* a chevron that turns, so a node reads as neither a block nor a list */
+  dialog#data tr.node .fold::before{content:'\203a';width:.7em;flex:none;text-align:center;
+    color:var(--muted);transition:transform .12s;transform-origin:45% 55%}
+  dialog#data tr.node.open .fold::before{transform:rotate(90deg)}
+  dialog#data tr.node .index{flex:none;min-width:1.5em;text-align:center;color:var(--muted);
+    border:1px solid var(--border);border-radius:3px;font-size:.9em;line-height:1.35}
+  dialog#data tr.node .label{color:var(--muted);word-break:break-all}
+  /* the fields of a node sit under its number */
+  dialog#data tr.field td.k{padding-left:3.6em}
+  /* a folded list drops everything under its line, a folded node drops its fields */
+  dialog#data tr.folded-list,
+  dialog#data tr.folded-node{display:none}
   /* a provider that was asked and could not answer, see the error key of a block */
   dialog#data tr.failed td.v{color:var(--bad)}
   dialog#data .note{padding:1.2em .9em;color:var(--muted)}
@@ -157,7 +200,7 @@
 <div id="drop">Drop an SBOM to upload it</div>
 
 <dialog id="data">
-  <div class="head"><b id="dataTitle"></b>
+  <div class="head"><b id="dataTitle"></b><span id="dataId"></span>
     <span class="spacer"></span>
     <button id="dataNewTab" title="Show this table in a new tab">open in new tab</button>
     <button id="dataClose">Close</button></div>
@@ -734,11 +777,9 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
   var dataDialog = document.getElementById('data');
   var dataBody = document.getElementById('dataBody');
   var dataTitle = document.getElementById('dataTitle');
+  var dataId = document.getElementById('dataId');
   // what the popup is showing, so that "open in new tab" can move it to a tab of its own
-  var onShow = { url:null, title:'', content:null };
-
-  /** The header the fields of the node itself are shown under, the ones no provider contributed. */
-  var NODE_BLOCK = 'Identity and relationships';
+  var onShow = { url:null, title:'', id:'', content:null };
 
   // the names of the data providers, fetched once and kept: the properties of a node are keyed by the id
   // of the provider that contributed them, and the name is what that block is headed with
@@ -779,7 +820,8 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
    */
   async function showDataDialog(url, title){
     dataTitle.textContent = title || '';
-    onShow = { url:url, title:title || '', content:null };
+    dataId.textContent = '';
+    onShow = { url:url, title:title || '', id:'', content:null };
     dataBody.textContent = '';
     dataBody.appendChild(note('loading…'));
     if(typeof dataDialog.showModal === 'function'){ dataDialog.showModal(); }
@@ -788,7 +830,14 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
       var data = await fetchData(url);
       var table = null;
       if(data !== null){
-        table = byProvider(data) ? providerTable(data, await providerNames()) : dataTable(data);
+        if(byProvider(data)){
+          // the id says which node this is, and it is the one thing in the answer no provider said
+          onShow.id = data.id ? String(data.id) : '';
+          dataId.textContent = onShow.id;
+          table = providerTable(data, await providerNames());
+        } else {
+          table = dataTable(data);
+        }
       }
       dataBody.textContent = '';
       onShow.content = table === null ? note('There is nothing to show.') : table;
@@ -819,7 +868,83 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
    * table rather than as a blob of JSON.
    */
   function dataTable(data){
-    return table([{ name:null, rows:flatten(data, '', {}) }]);
+    return table([{ name:null, entries:blockEntries(data) }]);
+  }
+
+  /**
+   * What a block holds, in the order the endpoint sent it: a plain line per value, and a list of its own
+   * for a property that carries several -- the licenses of a component, the ratings of a vulnerability,
+   * the advisories of an ecosystem that reports eighty of them.
+   *
+   * A property is only made a list when it holds more than one of them. A property that holds a single
+   * value -- the one license of a component, its one dependent -- stays the line it has always been:
+   * folding it away would hide it behind a line of the same length.
+   */
+  function blockEntries(data){
+    var entries = [];
+    Object.keys(data).forEach(function(key){
+      var content = data[key];
+      if(Array.isArray(content) && content.length > 1){
+        var items = listItems(content);
+        if(items.length > 1) {
+          entries.push({ list:key, count:content.length, items:items });
+          return;
+        }
+      }
+      var flat = flatten(content, key, {});
+      Object.keys(flat).forEach(function(dotted){
+        entries.push({ key:dotted, value:flat[dotted] });
+      });
+    });
+    return entries;
+  }
+
+  /**
+   * What a list holds, one item per element of it.
+   *
+   * An element that carries several fields becomes a node of its own: the lines of the 41 components a
+   * license is used by belong to a component each, and repeating `1.`, `2.`, `41.` in front of every one
+   * of them says that badly. The node is numbered, and its fields sit under it as the plain `id`, `name`
+   * and `version` they are.
+   *
+   * An element that is a plain value, or that carries a single field, stays one line: a node for it would
+   * cost a line rather than save one. The eighty advisories of a CVE are one url each and read as
+   * `1.url`, `2.url`, as they did before.
+   */
+  function listItems(content){
+    var items = [];
+    content.forEach(function(element, i){
+      var index = String(i + 1);
+      if(element === null || typeof element !== 'object' || Array.isArray(element)){
+        // a plain value, or a list inside a list: numbered by its position in the list
+        var flat = flatten(element, index, {});
+        Object.keys(flat).forEach(function(key){ items.push({ key:key, value:flat[key] }); });
+        return;
+      }
+      var rows = flatten(element, '', {});
+      var keys = Object.keys(rows);
+      if(keys.length === 0){ return; }
+      if(keys.length === 1){
+        items.push({ key:index + '.' + keys[0], value:rows[keys[0]] });
+        return;
+      }
+      items.push({ index:index, label:labelOf(element), rows:rows });
+    });
+    return items;
+  }
+
+  /**
+   * What a node of a list says about itself while it is folded: the id of the component, the name of the
+   * license, the url of the advisory -- whichever the element carries, in the order a reader would pick.
+   * Null if it carries none of them, and the node is then headed by its number alone.
+   */
+  function labelOf(element){
+    var named = ['id', 'purl', 'name', 'url', 'title', 'ref', 'bom-ref'];
+    for(var i = 0; i < named.length; i++){
+      var value = element[named[i]];
+      if(typeof value === 'string' || typeof value === 'number'){ return String(value); }
+    }
+    return null;
   }
 
   /**
@@ -837,8 +962,9 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
   }
 
   /**
-   * The details of a node as a sequence of blocks, each behind a header line: what the node is and what
-   * it is related to, and then one block per data provider, headed by the name of the provider.
+   * The details of a node as one block per data provider, each behind a header line carrying the name of
+   * the provider. Everything in the table is an answer some provider gave: what the node itself is -- its
+   * id and its kind -- is in the head of the popup rather than in a block of its own.
    *
    * A provider that could not answer contributed an `error` rather than properties, and its block is
    * shown as the failure it is -- that the provider was asked and did not answer is worth seeing.
@@ -846,14 +972,10 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
    * @param names the name of every provider by its id, see providerNames
    */
   function providerTable(data, names){
-    var node = {};
-    Object.keys(data).forEach(function(key){
-      if(key !== 'properties'){ node[key] = data[key]; }
-    });
-    var blocks = [{ name:NODE_BLOCK, rows:flatten(node, '', {}) }];
+    var blocks = [];
     var providers = data.properties || {};
     Object.keys(providers).forEach(function(id){
-      blocks.push({ name:names[id] || id, rows:flatten(providers[id], '', {}),
+      blocks.push({ name:names[id] || id, entries:blockEntries(providers[id]),
                     failed:providers[id].error !== undefined });
     });
     return table(blocks);
@@ -863,26 +985,50 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
    * A two column table of blocks of key / value pairs. A block with a name is preceded by a header line
    * that carries it, a block without one simply follows the block before it. Blocks with nothing in them
    * are left out, and the table is null if that leaves nothing to show.
+   *
+   * There are two things that fold here, and they are meant to look nothing alike. A block is a section
+   * of the table -- who the lines came from -- and is headed by a band across both columns. A list is one
+   * property that holds several values, and is headed by a line in the key column that reads as the key
+   * it is. Blocks start open, lists start folded: a reader came to see what a provider answered, not to
+   * scroll past eighty advisory urls to reach the next one.
    */
   function table(blocks){
-    var shown = blocks.filter(function(block){ return Object.keys(block.rows).length > 0; });
+    var shown = blocks.filter(function(block){ return block.entries.length > 0; });
     if(!shown.length){ return null; }
     var element = document.createElement('table');
     var head = document.createElement('thead');
     head.innerHTML = '<tr><th>key</th><th>value</th></tr>';
     element.appendChild(head);
     shown.forEach(function(block){
-      var keys = Object.keys(block.rows);
       var body = document.createElement('tbody');
       if(block.name){
-        body.appendChild(blockHeader(block.name, keys.length));
+        body.appendChild(blockHeader(block.name, lines(block.entries)));
       }
-      keys.forEach(function(key){
-        body.appendChild(dataRow(key, block.rows[key], block.failed));
+      block.entries.forEach(function(entry){
+        if(entry.list){
+          listRows(entry, block.failed).forEach(function(row){ body.appendChild(row); });
+        } else {
+          body.appendChild(dataRow(entry.key, entry.value, block.failed));
+        }
       });
       element.appendChild(body);
     });
     return element;
+  }
+
+  /** How many lines a block has, counting a list as the lines it holds rather than as one. */
+  function lines(entries){
+    var count = 0;
+    entries.forEach(function(entry){
+      if(!entry.list){
+        count = count + 1;
+        return;
+      }
+      entry.items.forEach(function(item){
+        count = count + (item.rows ? Object.keys(item.rows).length : 1);
+      });
+    });
+    return count;
   }
 
   /**
@@ -917,6 +1063,111 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     heading.appendChild(toggle);
     header.appendChild(heading);
     return header;
+  }
+
+  /**
+   * A list as the rows it becomes: the line that heads it, and under it a line or a node per element.
+   *
+   * Rows are folded one by one rather than by a class on a container, because a run of table rows cannot
+   * be wrapped in one without breaking the two columns the whole table is aligned on. A line inside a
+   * node is therefore hidden by two independent things -- its list being folded and its node being
+   * folded -- which is why there are two classes for it rather than one.
+   */
+  function listRows(entry, failed){
+    var rows = [];
+    var below = [];   // everything under the line that heads the list, hidden while the list is folded
+    var header = listHeader(entry);
+    rows.push(header.row);
+
+    entry.items.forEach(function(item){
+      if(!item.rows){
+        var line = dataRow(item.key, item.value, failed);
+        line.className = classes(line, 'listed folded-list');
+        rows.push(line);
+        below.push(line);
+        return;
+      }
+      var node = nodeHeader(item);
+      node.row.className = classes(node.row, 'folded-list');
+      rows.push(node.row);
+      below.push(node.row);
+      // a node that says what it is while folded starts folded, one that would be a bare number does not
+      var open = !item.label;
+      var fields = [];
+      Object.keys(item.rows).forEach(function(key){
+        // the fields of a node do not repeat its number: the line that heads them carries it
+        var field = dataRow(key, item.rows[key], failed);
+        field.className = classes(field, 'listed field folded-list' + (open ? '' : ' folded-node'));
+        fields.push(field);
+        rows.push(field);
+        below.push(field);
+      });
+      node.row.classList.toggle('open', open);
+      node.fold.setAttribute('aria-expanded', open ? 'true' : 'false');
+      node.fold.addEventListener('click', function(){
+        var opened = node.row.classList.toggle('open');
+        node.fold.setAttribute('aria-expanded', opened ? 'true' : 'false');
+        fields.forEach(function(field){ field.classList.toggle('folded-node', !opened); });
+      });
+    });
+
+    header.fold.addEventListener('click', function(){
+      var open = header.row.classList.toggle('open');
+      header.fold.setAttribute('aria-expanded', open ? 'true' : 'false');
+      below.forEach(function(row){ row.classList.toggle('folded-list', !open); });
+    });
+    return rows;
+  }
+
+  function classes(row, added){
+    return row.className ? row.className + ' ' + added : added;
+  }
+
+  /** The line that heads a list: the name of the property, and how many values it holds. */
+  function listHeader(entry){
+    var row = document.createElement('tr');
+    row.className = 'list';
+    var heading = document.createElement('td');
+    heading.colSpan = 2;
+    var fold = document.createElement('button');
+    fold.type = 'button';
+    fold.className = 'fold';
+    fold.setAttribute('aria-expanded', 'false');
+    var name = document.createElement('span');
+    name.className = 'name';
+    name.textContent = entry.list;
+    var size = document.createElement('span');
+    size.className = 'entries';
+    size.textContent = entry.count === 1 ? '1 entry' : entry.count + ' entries';
+    fold.appendChild(name);
+    fold.appendChild(size);
+    heading.appendChild(fold);
+    row.appendChild(heading);
+    return { row:row, fold:fold };
+  }
+
+  /** The line that heads one element of a list: its number, and what it says about itself. */
+  function nodeHeader(item){
+    var row = document.createElement('tr');
+    row.className = 'node';
+    var heading = document.createElement('td');
+    heading.colSpan = 2;
+    var fold = document.createElement('button');
+    fold.type = 'button';
+    fold.className = 'fold';
+    var index = document.createElement('span');
+    index.className = 'index';
+    index.textContent = item.index;
+    fold.appendChild(index);
+    if(item.label){
+      var label = document.createElement('span');
+      label.className = 'label';
+      label.textContent = item.label;
+      fold.appendChild(label);
+    }
+    heading.appendChild(fold);
+    row.appendChild(heading);
+    return { row:row, fold:fold };
   }
 
   /** One line of the table: the key, and the value as a link if the key promised a url. */
@@ -983,7 +1234,9 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
   var TAB_STYLE = 'html,body{margin:0}'
     + 'body{background:#fff;color:#1f2328;padding:1.2rem 1.4rem;'
     + 'font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}'
-    + 'h1{font-size:1.15rem;margin:0 0 .9rem}'
+    + 'h1{font-size:1.15rem;margin:0 0 .2rem}'
+    + 'p.id{margin:0 0 .9rem;color:#59636e;'
+    + 'font:0.86em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;word-break:break-all}'
     + 'table{border-collapse:collapse;width:100%;font-size:.85rem}'
     + 'th{position:sticky;top:0;background:#f6f8fa;text-align:left;border-bottom:1px solid #d0d7de;'
     + 'padding:.45em .9em}'
@@ -995,6 +1248,17 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     + 'tr.block th{position:static;background:#f6f8fa;color:#59636e;border-top:1px solid #d0d7de;'
     + 'padding:.5em .9em;font-size:.78rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase}'
     + 'tr.block .count{display:none}'
+    + 'tr.list td{padding:.4em .9em .4em 1.1em;color:#59636e;'
+    + 'font:0.86em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}'
+    + 'tr.list .entries{margin-left:.55em;opacity:.8}'
+    + 'tr.list td,tr.node td,tr.listed td.k{border-left:3px solid #d0d7de}'
+    + 'tr.listed td.k{padding-left:2.1em}'
+    + 'tr.node td{padding:.35em .9em .35em 2.1em;'
+    + 'font:0.86em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}'
+    + 'tr.node .index{display:inline-block;min-width:1.5em;text-align:center;color:#59636e;'
+    + 'border:1px solid #d0d7de;border-radius:3px;font-size:.9em;margin-right:.55em}'
+    + 'tr.node .label{color:#59636e;word-break:break-all}'
+    + 'tr.field td.k{padding-left:3.6em}'
     + 'tbody:first-of-type tr.block th{border-top:0}'
     + 'tr.failed td.v{color:#cf222e}'
     + '.note,.err{color:#59636e}'
@@ -1002,8 +1266,11 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     + 'th{background:#161b22;border-color:#30363d}td{border-color:#30363d}'
     + 'td.v a{color:#4493f8}'
     + 'tr.block th{background:#161b22;color:#9198a1;border-color:#30363d}'
+    + 'tr.list td{color:#9198a1}'
+    + 'tr.list td,tr.node td,tr.listed td.k{border-left-color:#30363d}'
+    + 'tr.node .index,tr.node .label{color:#9198a1;border-color:#30363d}'
     + 'tr.failed td.v{color:#ff7b72}'
-    + 'td.k,.note,.err{color:#9198a1}}';
+    + 'td.k,.note,.err,p.id{color:#9198a1}}';
 
   /**
    * Moves what the popup is showing into a tab of its own: the popup closes, and the same title and
@@ -1025,6 +1292,12 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     var heading = tab.document.createElement('h1');
     heading.textContent = onShow.title || '';
     tab.document.body.appendChild(heading);
+    if(onShow.id){
+      var id = tab.document.createElement('p');
+      id.className = 'id';
+      id.textContent = onShow.id;
+      tab.document.body.appendChild(id);
+    }
     if(onShow.content){
       // the table is copied into the other document: its cells hold text and links that were built as
       // elements, never as markup, so nothing of the document is interpreted there either
@@ -1035,9 +1308,26 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
         copy.querySelectorAll('tbody.collapsed').forEach(function(body){
           body.classList.remove('collapsed');
         });
+        copy.querySelectorAll('tr.folded-list, tr.folded-node').forEach(function(row){
+          row.classList.remove('folded-list');
+          row.classList.remove('folded-node');
+        });
         copy.querySelectorAll('tr.block .toggle').forEach(function(toggle){
           var name = toggle.querySelector('.name');
           toggle.parentNode.textContent = name ? name.textContent : toggle.textContent;
+        });
+        // a list and a node keep what they were headed with, without the control that folded them
+        copy.querySelectorAll('tr.list .fold, tr.node .fold').forEach(function(fold){
+          var cell = fold.parentNode;
+          var carried = [];
+          fold.querySelectorAll('span').forEach(function(part){
+            var span = tab.document.createElement('span');
+            span.className = part.className;
+            span.textContent = part.textContent;
+            carried.push(span);
+          });
+          cell.textContent = '';
+          carried.forEach(function(part){ cell.appendChild(part); });
         });
       }
       tab.document.body.appendChild(copy);

@@ -48,9 +48,9 @@ It can be loaded in three ways:
 | `GET /metadata` | what the SBOM says about itself, as a flat table (see *Metadata* below) |
 | `GET /hash` | the checksums of the document that is loaded, as algorithm to value: `{"sha256": "6f9669ba…"}` |
 | `GET /metadatasummary` | a one line, plain text summary of the same (`text/plain`). Parameter: `locale`, a language tag such as `en-NZ` or `de-DE`, so that the creation time is written the way the reader expects |
-| `GET /components/{purlOrCPE}` | the properties and relationships of a component, 404 if there is no component with this id. The properties come from the data providers, see *Data providers* below |
-| `GET /vulnerabilities/{cveOrAdvisory}` | the properties of a vulnerability, 404 if there is no vulnerability with this id |
-| `GET /licenses/{licenseName}` | the properties of a license, 404 if there is no license with this short name |
+| `GET /components/{purlOrCPE}` | what is known about a component: `id`, `type` and the answers of the data providers, see *Data providers* below. 404 if there is no component with this id |
+| `GET /vulnerabilities/{cveOrAdvisory}` | the same for a vulnerability, 404 if there is no vulnerability with this id |
+| `GET /licenses/{licenseName}` | the same for a license, 404 if there is no license with this short name |
 | `GET /services` | the data providers that are loaded, keyed by the id their properties are returned under |
 | `GET /components`, `GET /vulnerabilities`, `GET /licenses` | listings, parameters: `q` (substring filter), `offset`, `limit` |
 | `GET /componentlink/{purlOrCPE}` | the page the component is described on (`text/plain`), 404 if there is none (see *Links* below) |
@@ -66,28 +66,41 @@ purl can be sent as the query string, or the whole id can be passed as `?id=`.
 
 ## Data providers
 
-The properties of a component, a vulnerability and a license are not read off the SBOM. Every data
-provider that is loaded is asked about the node, and the `properties` of the response holds what each of
-them answered, keyed by the id of the provider:
+A node is served as what it is and what is known about it, and the two are kept apart. `id` and `type`
+say which node this is; everything else is an answer. Every data provider that is loaded is asked about
+the node, and `properties` holds what each of them said, keyed by the id of the provider:
 
 ```json
 {
   "id": "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1",
   "type": "component",
-  "name": "log4j-core",
-  "licenses": [ { "id": "Apache-2.0", "name": "Apache-2.0" } ],
   "properties": {
-    "sbom":    { "purl": "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1", "type": "library" },
+    "sbom": {
+      "bom-ref": "lib-a", "group": "org.apache.logging.log4j",
+      "name": "log4j-core", "version": "2.14.1",
+      "purl": "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1",
+      "licenses": [ { "id": "Apache-2.0" } ],
+      "vulnerabilities": [ "CVE-2021-44228" ],
+      "dependencies": [ "pkg:maven/org.apache.logging.log4j/log4j-api@2.14.1" ],
+      "duplicateCount": 1
+    },
     "depsdev": { "latestVersion": "2.25.2" },
     "osv":     { "error": "the backend answered 503" }
   }
 }
 ```
 
-What the document itself records is the answer of the provider `sbom`, one provider among them:
+What the component is called, what it depends on and which licenses it is under are not fields of the
+response: they are what the provider `sbom` answers, and it is one provider among them.
 `io.sbomble.spi.sbom` has one implementation per kind of node, and all three report the id `sbom` and the
-name `SBOM`. The rest of the response -- the id, the name, the relationships and the counts -- comes from
-the model and is unchanged.
+name `SBOM`.
+
+**Everything that provider answers can be traced to an element of the document.** What sbomble worked out
+for itself is not part of the answer, and is not served at all: not the ids it generates where a document
+gives neither a purl nor a CPE (`pseudoId`), not the inverse of the dependency relationship
+(`dependents`), and not a value renamed or filled in by a parser -- a license entry that carries only an
+id has no `name`, and there is no `spdxId` repeating what the entry already called `id`. What a document
+does not say, this provider does not answer.
 
 A provider that does not know a node contributes nothing: an id can be a purl a backend has never seen,
 and a provider saying so is not an error. A provider that fails contributes a block carrying an `error`
@@ -499,8 +512,11 @@ as `"expanded": false` (use `?expand=full` for the fully expanded tree, bounded 
 once and keeps the ones that were available. `io.sbomble.api.NodeProperties` asks them about a node and
 turns what they answer into the `properties` of a response.
 
-The providers of `io.sbomble.spi.sbom` answer from the document. The service loader constructs them, so
-they are not part of the object graph the server is wired from and cannot be given the model:
+The providers of `io.sbomble.spi.sbom` answer from the document -- the fields it records for a node and
+the relationships it puts the node in, and nothing sbomble derived. `io.sbomble.api.Nodes` is left with
+the envelope (`id`, `type`, `properties`), the short references one node makes to another, and the
+listings. The service loader constructs the providers, so they are not part of the object graph the
+server is wired from and cannot be given the model:
 `io.sbomble.model.CurrentSbom` is how they reach it -- `SbomService` publishes the index of the document
 it loaded, and they read it. It is the one global of the server, and it exists so that the SPI does not
 have to be widened for the sake of the providers that happen to run in this process.

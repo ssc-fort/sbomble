@@ -296,8 +296,9 @@ public class CycloneDXParser {
             // the licence text can be very large, it is not retained
             Json.copyProperties(details, license, "text");
         }
-        license.setPropertyIfAbsent("spdxId", spdxId);
-        license.setPropertyIfAbsent(Component.NAME, name != null ? name : id);
+        // only what the document records: the id of the entry is already the id of the license node, so
+        // it is not repeated under a name of ours, and a license the document does not name has no name
+        license.setPropertyIfAbsent(Component.NAME, name);
         license.setPropertyIfAbsent("url", url);
         component.addLicense(license);
     }

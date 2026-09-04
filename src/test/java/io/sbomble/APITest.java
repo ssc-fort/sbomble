@@ -330,37 +330,54 @@ public class APITest {
 
     // ---------------------------------------------------------------- components
 
+    /**
+     * A node is served as what it is and what the providers answered about it. What the component is
+     * called, what it is under and what it depends on are the answer of the provider "sbom", which reads
+     * the document, and are not fields of the response.
+     */
     @Test
     public void testComponentDetails() throws Exception {
         mockMvc.perform(get("/components/{id}", COMMONS_LANG3))
                .andExpect(status().isOk())
                .andExpect(jsonPath("$.id").value(COMMONS_LANG3))
-               .andExpect(jsonPath("$.name").value("commons-lang3"))
-               .andExpect(jsonPath("$.version").value("3.12.0"))
+               .andExpect(jsonPath("$.type").value("component"))
+               .andExpect(jsonPath("$.properties.sbom.name").value("commons-lang3"))
+               .andExpect(jsonPath("$.properties.sbom.version").value("3.12.0"))
+               .andExpect(jsonPath("$.properties.sbom['bom-ref']").value("lib-a"))
+               .andExpect(jsonPath("$.properties.sbom.licenses[0].id").value("Apache-2.0"))
                // how often the document lists the component, the duplicates are not listed themselves
-               .andExpect(jsonPath("$.duplicateCount").value(2))
-               .andExpect(jsonPath("$.duplicates").doesNotExist())
-               .andExpect(jsonPath("$.licenses[0].id").value("Apache-2.0"))
-               // the properties are keyed by the provider that contributed them, what the document
-               // records is the answer of the provider "sbom"
-               .andExpect(jsonPath("$.properties.sbom['bom-ref']").value("lib-a"));
+               .andExpect(jsonPath("$.properties.sbom.duplicateCount").value(2))
+               .andExpect(jsonPath("$.properties.sbom.duplicates").doesNotExist())
+               // nothing of the node itself is served beside the id and the kind any more
+               .andExpect(jsonPath("$.name").doesNotExist())
+               .andExpect(jsonPath("$.licenses").doesNotExist());
     }
 
+    /**
+     * The other direction of the dependency relationship is not answered: a document says which
+     * components a component depends on, and who depends on it is something sbomble works out.
+     */
     @Test
-    public void testComponentDependents() throws Exception {
+    public void testDependentsAreNotServed() throws Exception {
         mockMvc.perform(get("/components/{id}", COMMONS_LANG3))
                .andExpect(status().isOk())
-               .andExpect(jsonPath("$.dependents").isArray())
-               .andExpect(jsonPath("$.dependents.length()").value(2));
+               .andExpect(jsonPath("$.dependents").doesNotExist())
+               .andExpect(jsonPath("$.properties.sbom.dependents").doesNotExist())
+               .andExpect(jsonPath("$.properties.sbom.dependencies").isArray());
     }
 
+    /**
+     * A component whose id sbomble had to generate is served like any other. That the id is one of ours
+     * is not answered: it says something about the id, not about the component.
+     */
     @Test
     public void testComponentWithAPseudoId() throws Exception {
         mockMvc.perform(get("/components/{id}", "pseudoid:component:legacy-utils@0.9"))
                .andExpect(status().isOk())
-               .andExpect(jsonPath("$.name").value("legacy-utils"))
-               .andExpect(jsonPath("$.pseudoId").value(true))
-               .andExpect(jsonPath("$.dependents[0]").value(DEMO));
+               .andExpect(jsonPath("$.id").value("pseudoid:component:legacy-utils@0.9"))
+               .andExpect(jsonPath("$.properties.sbom.name").value("legacy-utils"))
+               .andExpect(jsonPath("$.pseudoId").doesNotExist())
+               .andExpect(jsonPath("$.properties.sbom.pseudoId").doesNotExist());
     }
 
     @Test
@@ -396,7 +413,7 @@ public class APITest {
                .andExpect(status().isOk())
                .andExpect(jsonPath("$.id").value("CVE-2021-44228"))
                .andExpect(jsonPath("$.type").value("vulnerability"))
-               .andExpect(jsonPath("$.affectedComponents[0].id").value(LOG4J))
+               .andExpect(jsonPath("$.properties.sbom.affectedComponents[0].id").value(LOG4J))
                .andExpect(jsonPath("$.properties.sbom.ratings[0].severity").value("critical"));
     }
 
@@ -423,7 +440,19 @@ public class APITest {
                .andExpect(status().isOk())
                .andExpect(jsonPath("$.id").value("Apache-2.0"))
                .andExpect(jsonPath("$.type").value("license"))
-               .andExpect(jsonPath("$.components").isArray());
+               .andExpect(jsonPath("$.properties.sbom.components").isArray());
+    }
+
+    /**
+     * The id of a license is a short name sbomble looks up, not a name the document gave it, so it is not
+     * answered as one. A license the document does name keeps that name.
+     */
+    @Test
+    public void testLicenseNameIsOnlyTheDocumentsName() throws Exception {
+        mockMvc.perform(get("/licenses/{id}", "Apache-2.0"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.properties.sbom.spdxId").doesNotExist())
+               .andExpect(jsonPath("$.properties.sbom.name").doesNotExist());
     }
 
     @Test
@@ -457,11 +486,22 @@ public class APITest {
                .andExpect(jsonPath("$.properties.name").doesNotExist());
     }
 
+    /** A response is the node and the answers about it, nothing else: id, type and properties. */
+    @Test
+    public void testAResponseIsOnlyTheNodeAndTheAnswers() throws Exception {
+        mockMvc.perform(get("/components/{id}", COMMONS_LANG3))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.length()").value(3));
+        mockMvc.perform(get("/licenses/{id}", "Apache-2.0"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.length()").value(3));
+    }
+
     @Test
     public void testLicensePropertiesAreByProvider() throws Exception {
         mockMvc.perform(get("/licenses/{id}", "Apache-2.0"))
                .andExpect(status().isOk())
-               .andExpect(jsonPath("$.properties.sbom.id").value("Apache-2.0"));
+               .andExpect(jsonPath("$.properties.sbom.components").isArray());
     }
 
     @Test
