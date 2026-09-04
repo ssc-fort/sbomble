@@ -8,22 +8,27 @@ import io.sbomble.model.Index;
 import io.sbomble.model.Node;
 import io.sbomble.spi.DataProvider;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
  * Common super type of the data providers that answer from the SBOM document that is loaded.
  *
- * <p>These are the providers sbomble ships with. They are what the API used to return before properties
- * were sourced from providers: the properties of a node as the document recorded them, in the order the
- * document had them. Everything a document does not say is the business of another provider.</p>
+ * <p>These are the providers sbomble ships with, and they are the document: what they return about a
+ * component, a license or a vulnerability is what the document says about it -- the fields it records for
+ * the node, and the relationships it puts the node in. Every value can be traced to an element of the
+ * document. Nothing sbomble worked out for itself is in here: not the ids it had to generate where the
+ * document gave none, not the inverse of a relationship the document only states in one direction, and
+ * not a value renamed or filled in by a parser. What a document does not say, this provider does not
+ * answer; whatever else is worth knowing about a node is the business of another provider.</p>
  *
  * <p>All three report the id <code>sbom</code> and the name <code>SBOM</code>. The id has to be unique
  * within a response, not across the server: a response is about one node, so it carries at most one of
  * the three, and the block reads the same whether the node is a component, a license or a
  * vulnerability.</p>
  *
- * <p>They are always available: they need nothing but the document, and answer an empty map while no
- * document is loaded.</p>
+ * <p>They are always available: they need nothing but the document, and say they do not know a node
+ * while no document is loaded.</p>
  *
  * @author jens dietrich
  */
@@ -51,10 +56,10 @@ abstract class SbomDataProvider implements DataProvider {
      */
     @Override
     public final String about() {
-        return "The properties of a component, license or vulnerability as recorded in the SBOM document "
-                + "that is loaded, in the order the document has them. What the document says about a "
-                + "license or a vulnerability of a component is a property of that node rather than of "
-                + "the component.";
+        return "What the SBOM document that is loaded says about a component, a license or a "
+                + "vulnerability: the fields it records for the node, and the relationships it puts the "
+                + "node in. Every value here can be traced to an element of the document -- what "
+                + "sbomble worked out for itself is not part of this answer.";
     }
 
     /** Never throws: the document is in memory, there is no backend that could be unavailable. */
@@ -66,12 +71,17 @@ abstract class SbomDataProvider implements DataProvider {
         if (id == null || id.trim().isEmpty()) {
             throw new IllegalArgumentException("the id of a node must not be empty");
         }
-        Node node = node(CurrentSbom.get(), id);
+        Index index = CurrentSbom.get();
+        Node node = node(index, id);
         if (node == null) {
             // the document does not have this node -- it may still be one another provider knows
             throw new IllegalArgumentException("the SBOM that is loaded has no node with the id " + id);
         }
-        return node.getProperties();
+        // the fields the document records for the node first, in the order the document has them, and
+        // then the relationships it puts the node in
+        Map<String,Object> data = new LinkedHashMap<>(node.getProperties());
+        relationships(index, node, data);
+        return data;
     }
 
     /**
@@ -80,4 +90,10 @@ abstract class SbomDataProvider implements DataProvider {
      * @param id the id of a component, license or vulnerability
      */
     abstract Node node(Index index, String id);
+
+    /**
+     * Adds the relationships the document puts this node in, e.g. the licenses of a component or the
+     * components a license is used by.
+     */
+    abstract void relationships(Index index, Node node, Map<String,Object> data);
 }

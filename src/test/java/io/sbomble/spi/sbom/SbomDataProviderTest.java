@@ -20,6 +20,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -77,22 +78,43 @@ public class SbomDataProviderTest {
         }
     }
 
-    /** A component is answered with the properties the document records for it. */
+    /**
+     * A component is answered with the fields the document records for it and the relationships the
+     * document puts it in.
+     */
     @Test
-    public void testComponentProperties() {
+    public void testComponentIsWhatTheDocumentSays() {
         Map<String,Object> data = new SbomComponentDataProvider().data(COMMONS_LANG3);
         assertEquals("commons-lang3", data.get("name"));
         assertEquals("3.12.0", data.get("version"));
-        // what the model represents as a relationship is not a property of the component
-        assertTrue(data.get("licenses") == null, "a license is a node, not a property of a component");
+        assertEquals("lib-a", data.get("bom-ref"));
+        assertNotNull(data.get("licenses"));
+        assertNotNull(data.get("dependencies"));
+        assertEquals(Integer.valueOf(2), data.get("duplicateCount"));
+    }
+
+    /**
+     * Nothing sbomble worked out for itself is answered: not the inverse of a relationship the document
+     * only states in one direction, and not what it had to make up where the document said nothing.
+     */
+    @Test
+    public void testNothingDerivedIsAnswered() {
+        Map<String,Object> data = new SbomComponentDataProvider().data(COMMONS_LANG3);
+        assertNull(data.get("dependents"), "who depends on a component is not in the document");
+        assertNull(data.get("pseudoId"), "whether the id was generated says nothing about the component");
     }
 
     /** A license is answered by its short name, the id the license API uses. */
     @Test
-    public void testLicenseProperties() {
+    public void testLicenseIsWhatTheDocumentSays() {
         Map<String,Object> data = new SbomLicenseDataProvider().data("Apache-2.0");
         assertNotNull(data);
+        assertNotNull(data.get("components"));
+        // the id of the entry, as the document wrote it
         assertEquals("Apache-2.0", data.get("id"));
+        // and not the same value under a name of ours, nor a name the document never gave it
+        assertNull(data.get("spdxId"));
+        assertNull(data.get("name"));
     }
 
     /** An id the document does not have is not an error of the provider, it is a node it does not know. */

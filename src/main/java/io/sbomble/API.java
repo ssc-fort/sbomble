@@ -168,19 +168,23 @@ public class API {
     // ---------------------------------------------------------------- components
 
     /**
-     * The component details API: returns the properties and relationships of the component with the id
-     * given in the path, a purl or a CPE.
+     * The component details API: returns what is known about the component with the id given in the path,
+     * a purl or a CPE.
      *
-     * <p>The properties are not read off the document: every data provider that is loaded is asked about
-     * the component, and <code>properties</code> holds what they answered, keyed by the id of the
-     * provider. What the document itself records is the answer of the provider <code>sbom</code>, one
-     * provider among them. A provider that does not know the component contributes nothing, a provider
-     * that fails contributes an <code>error</code>, see {@link NodeProperties}. The providers that are
-     * loaded and the names they are shown under are what {@link #services()} returns.</p>
+     * <p>The response says what the node is -- its <code>id</code> and its <code>type</code> -- and
+     * nothing else of its own. Everything else is an answer: every data provider that is loaded is asked
+     * about the component, and <code>properties</code> holds what each of them said, keyed by the id of
+     * the provider. What the component is called, what it depends on and which licenses it is under are
+     * the answer of the provider <code>sbom</code>, which reads the document and is one provider among
+     * them, see <code>io.sbomble.spi.sbom</code>.</p>
      *
-     * <p>What the document says about a license or a vulnerability of the component is a property of that
-     * node instead. The related components are referenced by their id, not by their details: follow the
-     * id to this API for those.</p>
+     * <p>A provider that does not know the component contributes nothing, a provider that fails
+     * contributes an <code>error</code>, see {@link NodeProperties}. The providers that are loaded and
+     * the names they are shown under are what {@link #services()} returns.</p>
+     *
+     * <p>What a document says about a license or a vulnerability of the component is part of that node
+     * rather than of this one, and related nodes are referenced by their id: follow the id to the API for
+     * that kind of node.</p>
      */
     @GetMapping("/components/**")
     public Map<String,Object> component(HttpServletRequest request) {
@@ -189,13 +193,12 @@ public class API {
         if (id == null) {
             throw new NotFoundException("component", "<missing id>");
         }
-        Index index = service.getIndex();
-        Component component = index.getComponent(id);
+        Component component = service.getIndex().getComponent(id);
         if (component == null) {
             LOGGER.debug("GET /components/{} : no such component", id);
             throw new NotFoundException("component", id);
         }
-        return Nodes.component(component, index, nodeProperties.forComponent(id));
+        return Nodes.component(component, nodeProperties.forComponent(id));
     }
 
     /** Lists the components of the model, supports the parameters q, offset and limit. */
@@ -222,9 +225,9 @@ public class API {
     // ---------------------------------------------------------------- vulnerabilities
 
     /**
-     * The vulnerability details API: returns the properties of the vulnerability with the id given in the
-     * path, a CVE or an advisory id. The properties come from the data providers and are keyed by the id
-     * of the provider, see {@link #component(HttpServletRequest)}.
+     * The vulnerability details API: returns what is known about the vulnerability with the id given in
+     * the path, a CVE or an advisory id. What that is comes from the data providers and is keyed by the
+     * id of the provider, see {@link #component(HttpServletRequest)}.
      */
     @GetMapping("/vulnerabilities/**")
     public Map<String,Object> vulnerability(HttpServletRequest request) {
@@ -262,8 +265,8 @@ public class API {
     // ---------------------------------------------------------------- licenses
 
     /**
-     * The license details API: returns the properties of the license with the short name given in the
-     * path. The properties come from the data providers and are keyed by the id of the provider, see
+     * The license details API: returns what is known about the license with the short name given in the
+     * path. What that is comes from the data providers and is keyed by the id of the provider, see
      * {@link #component(HttpServletRequest)}.
      */
     @GetMapping("/licenses/**")
@@ -344,8 +347,44 @@ public class API {
         }
         Map<String,Object> result = new LinkedHashMap<>();
         for (Map.Entry<String,List<DataProvider>> group : byId.entrySet()) {
-            result.put(group.getKey(), Nodes.service(group.getValue()));
+            result.put(group.getKey(), service(group.getValue()));
         }
+        return result;
+    }
+
+    /**
+     * How the services API describes one data provider: the name it is shown under, what it says about
+     * itself, and the kinds of node it answers about.
+     *
+     * <p>A provider is what a client sees under one id, which can be more than one implementation class:
+     * the providers of <code>io.sbomble.spi.sbom</code> are three classes, one per kind of node, that all
+     * report the id <code>sbom</code> and are one provider to a client. They are described here as one,
+     * with <code>kinds</code> holding every kind the group answers about. The name and the description
+     * are those of the first of them -- classes that share an id are one provider and are expected to
+     * agree on both, and it is logged if they do not.</p>
+     *
+     * @param group the providers that report the same id, in the order they were loaded, never empty
+     */
+    private Map<String,Object> service(List<DataProvider> group) {
+        DataProvider first = group.get(0);
+        List<String> kinds = new ArrayList<>();
+        for (DataProvider provider : group) {
+            if (!first.name().equals(provider.name()) || !first.about().equals(provider.about())) {
+                LOGGER.error("the data providers {} and {} share the id {} but describe themselves "
+                        + "differently, the description of {} is used",
+                        first.getClass().getName(), provider.getClass().getName(), first.id(),
+                        first.getClass().getName());
+            }
+            for (String kind : Services.kinds(provider)) {
+                if (!kinds.contains(kind)) {
+                    kinds.add(kind);
+                }
+            }
+        }
+        Map<String,Object> result = new LinkedHashMap<>();
+        result.put("name", first.name());
+        result.put("about", first.about());
+        result.put("kinds", kinds);
         return result;
     }
 
