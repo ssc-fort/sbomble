@@ -111,9 +111,23 @@
   /* the line that heads a block of the table, e.g. the name of the provider the rows below came from.
      It scrolls with its block rather than sticking, only the key / value line at the top sticks */
   dialog#data tr.block th{position:static;background:var(--code-bg);color:var(--muted);
-    border-top:1px solid var(--border);padding:.5em .9em;font-size:.78rem;font-weight:600;
+    border-top:1px solid var(--border);padding:0;font-size:.78rem;font-weight:600;
     letter-spacing:.04em;text-transform:uppercase}
   dialog#data tbody:first-of-type tr.block th{border-top:0}
+  /* the whole header line is the control that folds the block away */
+  dialog#data tr.block .toggle{display:flex;align-items:center;gap:.5em;width:100%;border:0;
+    border-radius:0;background:transparent;color:inherit;font:inherit;text-align:left;
+    padding:.5em .9em;cursor:pointer}
+  dialog#data tr.block .toggle:hover{color:var(--accent);border-color:transparent}
+  dialog#data tr.block .toggle:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  dialog#data tr.block .toggle::before{content:'\25be';font-size:.9em;line-height:1;width:.8em}
+  dialog#data tbody.collapsed tr.block .toggle::before{content:'\25b8'}
+  /* the rows of a folded block are the ones that go, its header stays */
+  dialog#data tbody.collapsed tr:not(.block){display:none}
+  /* how much is folded away is only worth saying while it is */
+  dialog#data tr.block .count{margin-left:auto;font-weight:400;text-transform:none;
+    letter-spacing:0;opacity:0;transition:opacity .1s}
+  dialog#data tbody.collapsed tr.block .count{opacity:.75}
   /* a provider that was asked and could not answer, see the error key of a block */
   dialog#data tr.failed td.v{color:var(--bad)}
   dialog#data .note{padding:1.2em .9em;color:var(--muted)}
@@ -858,22 +872,51 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     head.innerHTML = '<tr><th>key</th><th>value</th></tr>';
     element.appendChild(head);
     shown.forEach(function(block){
+      var keys = Object.keys(block.rows);
       var body = document.createElement('tbody');
       if(block.name){
-        var header = document.createElement('tr');
-        header.className = 'block';
-        var heading = document.createElement('th');
-        heading.colSpan = 2;
-        heading.textContent = block.name;
-        header.appendChild(heading);
-        body.appendChild(header);
+        body.appendChild(blockHeader(block.name, keys.length));
       }
-      Object.keys(block.rows).forEach(function(key){
+      keys.forEach(function(key){
         body.appendChild(dataRow(key, block.rows[key], block.failed));
       });
       element.appendChild(body);
     });
     return element;
+  }
+
+  /**
+   * The line that heads a block, as the control that folds it away: the block is a tbody, and the header
+   * is the first row in it, so collapsing is one class on that tbody and the rows below stay where they
+   * are. Blocks start open -- what a provider answered is what the reader asked to see.
+   *
+   * @param name the name of the block, e.g. the name of the provider that contributed the rows
+   * @param count how many lines the block has, shown while it is folded away
+   */
+  function blockHeader(name, count){
+    var header = document.createElement('tr');
+    header.className = 'block';
+    var heading = document.createElement('th');
+    heading.colSpan = 2;
+    var toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'toggle';
+    toggle.setAttribute('aria-expanded', 'true');
+    var label = document.createElement('span');
+    label.className = 'name';
+    label.textContent = name;
+    var lines = document.createElement('span');
+    lines.className = 'count';
+    lines.textContent = count === 1 ? '1 line' : count + ' lines';
+    toggle.appendChild(label);
+    toggle.appendChild(lines);
+    toggle.addEventListener('click', function(){
+      var collapsed = header.parentNode.classList.toggle('collapsed');
+      toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    });
+    heading.appendChild(toggle);
+    header.appendChild(heading);
+    return header;
   }
 
   /** One line of the table: the key, and the value as a link if the key promised a url. */
@@ -951,6 +994,7 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     + 'td.v a{color:#0969da}'
     + 'tr.block th{position:static;background:#f6f8fa;color:#59636e;border-top:1px solid #d0d7de;'
     + 'padding:.5em .9em;font-size:.78rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase}'
+    + 'tr.block .count{display:none}'
     + 'tbody:first-of-type tr.block th{border-top:0}'
     + 'tr.failed td.v{color:#cf222e}'
     + '.note,.err{color:#59636e}'
@@ -984,7 +1028,19 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     if(onShow.content){
       // the table is copied into the other document: its cells hold text and links that were built as
       // elements, never as markup, so nothing of the document is interpreted there either
-      tab.document.body.appendChild(tab.document.importNode(onShow.content, true));
+      var copy = tab.document.importNode(onShow.content, true);
+      // the page carries no script, so a block that could be folded there could not be unfolded again:
+      // every block is opened and the control that folds it becomes the name it carries
+      if(copy.querySelectorAll){
+        copy.querySelectorAll('tbody.collapsed').forEach(function(body){
+          body.classList.remove('collapsed');
+        });
+        copy.querySelectorAll('tr.block .toggle').forEach(function(toggle){
+          var name = toggle.querySelector('.name');
+          toggle.parentNode.textContent = name ? name.textContent : toggle.textContent;
+        });
+      }
+      tab.document.body.appendChild(copy);
     }
     dataDialog.close();
   }
