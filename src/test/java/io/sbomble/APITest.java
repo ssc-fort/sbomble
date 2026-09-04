@@ -13,11 +13,14 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -467,6 +470,62 @@ public class APITest {
         mockMvc.perform(get("/licenses"))
                .andExpect(status().isOk())
                .andExpect(jsonPath("$.total").value(2));
+    }
+
+    // ---------------------------------------------------------------- the document itself
+
+    /**
+     * The document is served as it arrived: byte for byte, so that what the checksums identify is what a
+     * reader gets, and as the format it is.
+     */
+    @Test
+    public void testRawDocument() throws Exception {
+        byte[] document = TestResources.load(TestResources.DUPLICATES_CYCLONEDX_JSON);
+        MvcResult result = mockMvc.perform(get("/raw"))
+               .andExpect(status().isOk())
+               .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+               .andReturn();
+        assertArrayEquals(document, result.getResponse().getContentAsByteArray());
+    }
+
+    /** An XML document is served as XML, and is not turned into the JSON the parser works on. */
+    @Test
+    public void testRawDocumentOfAnXmlSbom() throws Exception {
+        byte[] document = TestResources.load(TestResources.FLASK_CYCLONEDX_XML);
+        service.load(document, TestResources.FLASK_CYCLONEDX_XML);
+        MvcResult result = mockMvc.perform(get("/raw"))
+               .andExpect(status().isOk())
+               .andExpect(content().contentType(MediaType.APPLICATION_XML))
+               .andReturn();
+        assertArrayEquals(document, result.getResponse().getContentAsByteArray());
+    }
+
+    /** The document is offered under the name it arrived with, so that saving it keeps that name. */
+    @Test
+    public void testRawDocumentIsNamed() throws Exception {
+        mockMvc.perform(get("/raw"))
+               .andExpect(status().isOk())
+               .andExpect(header().string("Content-Disposition",
+                       "inline; filename=\"" + TestResources.DUPLICATES_CYCLONEDX_JSON + "\""));
+    }
+
+    /** Importing a document replaces the one that is served, as it replaces everything else. */
+    @Test
+    public void testRawDocumentFollowsTheImport() throws Exception {
+        byte[] imported = TestResources.load(TestResources.VULNERABILITIES_CYCLONEDX_JSON);
+        mockMvc.perform(multipart("/sbom").file(new MockMultipartFile("file",
+                        TestResources.VULNERABILITIES_CYCLONEDX_JSON, "application/json", imported)))
+               .andExpect(status().isCreated());
+        MvcResult result = mockMvc.perform(get("/raw")).andExpect(status().isOk()).andReturn();
+        assertArrayEquals(imported, result.getResponse().getContentAsByteArray());
+    }
+
+    @Test
+    public void testRawDocumentInTheEmptyStateIsNotFound() throws Exception {
+        service.clear();
+        mockMvc.perform(get("/raw"))
+               .andExpect(status().isNotFound())
+               .andExpect(jsonPath("$.state").value("empty"));
     }
 
     // ---------------------------------------------------------------- data providers
