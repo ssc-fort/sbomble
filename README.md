@@ -47,6 +47,7 @@ It can be loaded in three ways:
 | `GET /mermaid` | the SBOM rendered as a mermaid flowchart (`text/plain`), the representation the client displays. Parameter: `tests=false` leaves the test dependencies out |
 | `GET /metadata` | what the SBOM says about itself, as a flat table (see *Metadata* below) |
 | `GET /hash` | the checksums of the document that is loaded, as algorithm to value: `{"sha256": "6f9669ba…"}` |
+| `GET /raw` | the SBOM document itself, byte for byte as it arrived, served as `application/json` or `application/xml` |
 | `GET /metadatasummary` | a one line, plain text summary of the same (`text/plain`). Parameter: `locale`, a language tag such as `en-NZ` or `de-DE`, so that the creation time is written the way the reader expects |
 | `GET /components/{purlOrCPE}` | what is known about a component: `id`, `type` and the answers of the data providers, see *Data providers* below. 404 if there is no component with this id |
 | `GET /vulnerabilities/{cveOrAdvisory}` | the same for a vulnerability, 404 if there is no vulnerability with this id |
@@ -133,8 +134,9 @@ domain model into a mermaid figure happens on the server (`io.sbomble.MermaidGen
 `MermaidGeneratorTest`), the client fetches the result from `/mermaid` and renders it.
 
 - **The figure.** A mermaid flowchart in a pan/zoom viewport: drag to pan, cmd/ctrl+scroll to zoom, and
-  buttons for zoom in / out / fit / 100%. Mermaid's edge and text-size limits are lifted so large SBOMs
-  render.
+  buttons for zoom in / out / fit / 100% on the bar of the figure itself -- that bar is the only place
+  they are, the toolbar at the top does not repeat them. The figure is fitted to the width of the
+  viewport when it is rendered. Mermaid's edge and text-size limits are lifted so large SBOMs render.
 - **Search.** The search box highlights every node whose label contains the query with an orange
   background and reports the number of matches; Enter steps through them, Escape clears. It offers
   autocomplete from the labels in the current figure (component names and vulnerability ids, each once).
@@ -272,6 +274,20 @@ the link and no url at all.
 
 The links to the specifications are a fixed table too: CycloneDX 1.0 to 1.7 and SPDX 2.2, 2.3 and 3.0. A
 version that is not in it gets no link, which is what a format released after this build looks like.
+
+## The document itself
+
+`GET /raw` hands back the document that is loaded, byte for byte as it arrived -- the file that was given
+on the command line, or what was uploaded. Everything else the server answers is what it *made* of the
+document, and a model cannot be turned back into the file it was built from: a parser normalises, leaves
+out what it does not represent, and says nothing about how the file was laid out. So this is what to read
+when the question is what the document actually says, and it is the file the checksums below identify.
+
+`SbomService` keeps those bytes beside the model and lets go of them together with it, so the two can
+never disagree; the cost is the size of one document, and the server views one at a time. The response
+carries no charset of the server's own -- an XML document declares its encoding itself, and nothing is
+re-encoded on the way out -- and offers the name the document arrived under as the file name, so that
+saving the response keeps it. The client has it as `[show raw]` on the summary bar, beside `[details]`.
 
 ## The checksum of a document
 
@@ -524,7 +540,8 @@ have to be widened for the sake of the providers that happen to run in this proc
 ### Logging
 
 slf4j with a logback configuration in `src/main/resources/logback.xml` (console appender), with one logger
-per part of the server: `io.sbomble.API` (REST calls, debug), `io.sbomble.SBOMParser` (parsing, info, also
+per part of the server: `io.sbomble.API` (REST calls, debug), `io.sbomble.SbomService` (which document was
+loaded and when it was let go of, info), `io.sbomble.SBOMParser` (parsing, info, also
 used by the format specific parsers), `io.sbomble.Indexer` (indexing, info) and
 `io.sbomble.MermaidGenerator` (rendering, info), `io.sbomble.spi.Services` (which data providers were
 loaded, info) and `io.sbomble.api.NodeProperties` (a provider that failed or timed out, warn). Error

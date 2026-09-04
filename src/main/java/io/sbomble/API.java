@@ -20,6 +20,7 @@ import io.sbomble.spi.Services;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -46,6 +47,9 @@ import java.util.Map;
  * loaded (and replaces the document if one was already loaded), <code>DELETE /sbom</code> moves it back to
  * empty. Endpoints that need an SBOM answer with 404 and <code>"state": "empty"</code> while the server is
  * empty; the listing endpoints are well defined in both states and simply return nothing.</p>
+ *
+ * <p>The document itself is served by <code>GET /raw</code>; everything else the server answers is a
+ * view of the model that was built from it.</p>
  *
  * <p>Ids (purls, CPEs, CVE and advisory ids, license short names) are taken from the path, they can be
  * sent as-is or percent-encoded, see {@link Requests}. Every endpoint that addresses a node by id
@@ -299,6 +303,60 @@ public class API {
             entries.add(entry);
         }
         return page(request, "licenses", entries);
+    }
+
+    /**
+     * The raw document API: returns the SBOM document that is loaded, byte for byte as it arrived -- the
+     * file that was given on the command line, or what was uploaded.
+     *
+     * <p>This is the document itself, not a view of it. Everything else the server answers is what it
+     * made of the document, and a model cannot be turned back into the file it was built from: a parser
+     * normalises, leaves out what it does not represent, and says nothing about how the file was laid
+     * out. So this is what to read when the question is what the document actually says, and it is the
+     * file the checksums of <code>/hash</code> identify.</p>
+     *
+     * <p>It is served as the format it is -- <code>application/json</code> or
+     * <code>application/xml</code> -- with no charset of the server's own: an XML document declares its
+     * encoding itself, and nothing is re-encoded on the way out. The name the document arrived under is
+     * offered as the file name, so that a browser saving the response keeps it.</p>
+     */
+    @GetMapping("/raw")
+    public ResponseEntity<byte[]> raw() {
+        LOGGER.debug("GET /raw");
+        if (service.isEmpty()) {
+            throw new NoSbomException();
+        }
+        byte[] document = service.getDocument();
+        if (document == null) {
+            // an SBOM is loaded but the document it came from is not held: cannot happen through the
+            // service, which keeps the two together, so this is a guard rather than a case
+            LOGGER.error("an SBOM is loaded but the document it was imported from is not available");
+            throw new NoSbomException();
+        }
+        String encoding = service.getDocumentEncoding();
+        MediaType type = "xml".equals(encoding) ? MediaType.APPLICATION_XML : MediaType.APPLICATION_JSON;
+        LOGGER.debug("GET /raw returns {} bytes of {}", Integer.valueOf(document.length), type);
+        return ResponseEntity.ok()
+                .contentType(type)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "inline; filename=\"" + fileName(service.getSbom().getSource()) + "\"")
+                .body(document);
+    }
+
+    /**
+     * The name a document is offered under, from the name it arrived under. Everything that would end the
+     * quoted string of the header, or is not printable ascii, is replaced, so that the name a document
+     * was uploaded with cannot break the header it is written into.
+     */
+    private String fileName(String source) {
+        if (source == null || source.trim().isEmpty()) {
+            return "sbom";
+        }
+        StringBuilder name = new StringBuilder();
+        for (char c : source.trim().toCharArray()) {
+            name.append(c >= 0x20 && c < 0x7f && c != '"' && c != '\\' ? c : '_');
+        }
+        return name.toString();
     }
 
     /**

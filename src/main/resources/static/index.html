@@ -193,8 +193,6 @@
   <label class="btn check" id="showTestsBox" hidden
          title="Draw the components that are only used to build or test the program"><input
          type="checkbox" id="showTests" checked>show test components</label>
-  <button id="fitBtn" title="Fit the diagram to the window width" disabled>Fit width</button>
-  <button id="resetBtn" title="Reset zoom to 100%" disabled>100%</button>
   <span class="fname" id="scount"></span>
 </header>
 <div id="drop">Drop an SBOM to upload it</div>
@@ -245,10 +243,8 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
   var fnameEl = document.getElementById('fname');
   var fileInput = document.getElementById('file');
   var reloadBtn = document.getElementById('reloadBtn');
-  var fitBtn = document.getElementById('fitBtn');
   var showTests = document.getElementById('showTests');
   var showTestsBox = document.getElementById('showTestsBox');
-  var resetBtn = document.getElementById('resetBtn');
   var diagrams = [];
   var mmCounter = 0;
 
@@ -359,6 +355,19 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
       showDataDialog('metadata', 'SBOM metadata');
     });
     summaryBar.appendChild(details);
+
+    // the document itself, beside what the server made of it. It is a link rather than a fetch: the
+    // browser loads /raw into the tab and shows it with whatever it uses for the format, and the reader
+    // can save it from there as the file it is
+    summaryBar.appendChild(document.createTextNode(' '));
+    var raw = document.createElement('a');
+    raw.className = 'details';
+    raw.href = 'raw';
+    raw.target = '_blank';
+    raw.rel = 'noopener';
+    raw.textContent = '[show raw]';
+    raw.title = 'Open the SBOM document itself, as it was given to the server';
+    summaryBar.appendChild(raw);
   }
 
   async function render(source){
@@ -380,8 +389,6 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
       holder.replaceWith(err);
     }
     main.appendChild(legend());
-    var has = diagrams.length > 0;
-    fitBtn.disabled = resetBtn.disabled = !has;
     fitAll();              // auto-fit the diagram to the viewport width on load
     populateSuggestions(); // autocomplete list from this figure's nodes
     applySearch();         // re-apply an active search to the freshly rendered diagram
@@ -489,9 +496,11 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     diagrams.push(state);
   }
 
+  /**
+   * Fits every diagram to the width of its viewport. Used when a figure is rendered; a reader who wants
+   * it again, or wants the figure back at 100%, has `Fit` and `100%` on the bar of the figure itself.
+   */
   function fitAll(){ diagrams.forEach(function(d){ var vp=d.svg.closest('.vp'); if(!vp)return; d.scale=(vp.clientWidth-24)/d.baseW; d.svg.style.width=Math.max(50,d.baseW*d.scale)+'px'; }); }
-  fitBtn.onclick   = fitAll;
-  resetBtn.onclick = function(){ diagrams.forEach(function(d){ d.scale=1; d.svg.style.width=d.baseW+'px'; }); };
 
   // ---- node-label search: highlight matches with an orange background -----
   var searchInput = document.getElementById('search');
