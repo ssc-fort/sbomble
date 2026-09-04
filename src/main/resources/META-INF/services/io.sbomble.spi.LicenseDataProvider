@@ -1,1 +1,2 @@
 io.sbomble.spi.sbom.SbomLicenseDataProvider
+io.sbomble.spi.foo.DummyLicenseDataProvider

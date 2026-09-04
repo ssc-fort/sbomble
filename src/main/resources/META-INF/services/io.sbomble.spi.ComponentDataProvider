@@ -1,1 +1,2 @@
 io.sbomble.spi.sbom.SbomComponentDataProvider
+io.sbomble.spi.foo.DummyComponentDataProvider
