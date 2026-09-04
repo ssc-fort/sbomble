@@ -5,6 +5,7 @@ package io.sbomble;
 
 import io.sbomble.api.NoSbomException;
 import io.sbomble.api.NotFoundException;
+import io.sbomble.api.NodeProperties;
 import io.sbomble.api.Nodes;
 import io.sbomble.api.Requests;
 import io.sbomble.api.TreeBuilder;
@@ -14,6 +15,8 @@ import io.sbomble.model.License;
 import io.sbomble.model.Sbom;
 import io.sbomble.model.Vulnerability;
 import io.sbomble.sbom.SBOMParseException;
+import io.sbomble.spi.DataProvider;
+import io.sbomble.spi.Services;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -60,10 +63,12 @@ public class API {
     private final SbombleProperties properties;
     private final MermaidGenerator mermaidGenerator = new MermaidGenerator();
     private final LinkResolver links = new LinkResolver();
+    private final NodeProperties nodeProperties;
 
     public API(SbomService service, SbombleProperties properties) {
         this.service = service;
         this.properties = properties;
+        this.nodeProperties = new NodeProperties(properties.getProviderTimeout());
     }
 
     // ---------------------------------------------------------------- dependency tree
@@ -166,9 +171,16 @@ public class API {
      * The component details API: returns the properties and relationships of the component with the id
      * given in the path, a purl or a CPE.
      *
-     * <p>The properties are what the document says about the component itself -- what it says about a
-     * license or a vulnerability is a property of that node instead. The related components are
-     * referenced by their id, not by their details: follow the id to this API for those.</p>
+     * <p>The properties are not read off the document: every data provider that is loaded is asked about
+     * the component, and <code>properties</code> holds what they answered, keyed by the id of the
+     * provider. What the document itself records is the answer of the provider <code>sbom</code>, one
+     * provider among them. A provider that does not know the component contributes nothing, a provider
+     * that fails contributes an <code>error</code>, see {@link NodeProperties}. The providers that are
+     * loaded and the names they are shown under are what {@link #services()} returns.</p>
+     *
+     * <p>What the document says about a license or a vulnerability of the component is a property of that
+     * node instead. The related components are referenced by their id, not by their details: follow the
+     * id to this API for those.</p>
      */
     @GetMapping("/components/**")
     public Map<String,Object> component(HttpServletRequest request) {
@@ -183,7 +195,7 @@ public class API {
             LOGGER.debug("GET /components/{} : no such component", id);
             throw new NotFoundException("component", id);
         }
-        return Nodes.component(component, index);
+        return Nodes.component(component, index, nodeProperties.forComponent(id));
     }
 
     /** Lists the components of the model, supports the parameters q, offset and limit. */
@@ -211,7 +223,8 @@ public class API {
 
     /**
      * The vulnerability details API: returns the properties of the vulnerability with the id given in the
-     * path, a CVE or an advisory id.
+     * path, a CVE or an advisory id. The properties come from the data providers and are keyed by the id
+     * of the provider, see {@link #component(HttpServletRequest)}.
      */
     @GetMapping("/vulnerabilities/**")
     public Map<String,Object> vulnerability(HttpServletRequest request) {
@@ -225,7 +238,7 @@ public class API {
             LOGGER.debug("GET /vulnerabilities/{} : no such vulnerability", id);
             throw new NotFoundException("vulnerability", id);
         }
-        return Nodes.vulnerability(vulnerability);
+        return Nodes.vulnerability(vulnerability, nodeProperties.forVulnerability(id));
     }
 
     /** Lists the vulnerabilities of the model, supports the parameters q, offset and limit. */
@@ -249,7 +262,9 @@ public class API {
     // ---------------------------------------------------------------- licenses
 
     /**
-     * The license details API: returns the properties of the license with the short name given in the path.
+     * The license details API: returns the properties of the license with the short name given in the
+     * path. The properties come from the data providers and are keyed by the id of the provider, see
+     * {@link #component(HttpServletRequest)}.
      */
     @GetMapping("/licenses/**")
     public Map<String,Object> license(HttpServletRequest request) {
@@ -263,7 +278,7 @@ public class API {
             LOGGER.debug("GET /licenses/{} : no such license", id);
             throw new NotFoundException("license", id);
         }
-        return Nodes.license(license);
+        return Nodes.license(license, nodeProperties.forLicense(id));
     }
 
     /** Lists the licenses of the model, supports the parameters q, offset and limit. */
@@ -298,6 +313,40 @@ public class API {
             throw new NoSbomException();
         }
         return service.getSbom().getHashes();
+    }
+
+    // ---------------------------------------------------------------- services
+
+    /**
+     * The services API: returns the data providers that are loaded, keyed by the id they contribute their
+     * properties under, e.g.
+     * <code>{"sbom": {"name": "SBOM", "about": "...", "kinds": ["component","license","vulnerability"]}}</code>.
+     *
+     * <p>A provider that answers about more than one kind of node is listed once, with every kind it
+     * answers about, also when it is several implementation classes reporting the same id.</p>
+     *
+     * <p>This is what a client needs to make sense of the <code>properties</code> of a node: those are
+     * keyed by the id of a provider, and <code>name</code> is what to show that block under.</p>
+     *
+     * <p>Only the providers that are part of the server are listed. A provider that said it was
+     * unavailable when the server started was not loaded and is not one of them, see
+     * {@link Services}. The endpoint is well defined while the server is empty -- which providers are
+     * loaded does not depend on a document.</p>
+     */
+    @GetMapping("/services")
+    public Map<String,Object> services() {
+        LOGGER.debug("GET /services");
+        // the providers are grouped by the id they report: a provider a client sees under one id can be
+        // several implementation classes, one per kind of node, see Nodes.service
+        Map<String,List<DataProvider>> byId = new LinkedHashMap<>();
+        for (DataProvider provider : Services.dataProviders()) {
+            byId.computeIfAbsent(provider.id(), key -> new ArrayList<>()).add(provider);
+        }
+        Map<String,Object> result = new LinkedHashMap<>();
+        for (Map.Entry<String,List<DataProvider>> group : byId.entrySet()) {
+            result.put(group.getKey(), Nodes.service(group.getValue()));
+        }
+        return result;
     }
 
     // ---------------------------------------------------------------- links

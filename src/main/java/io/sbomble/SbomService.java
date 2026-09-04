@@ -3,6 +3,7 @@
  */
 package io.sbomble;
 
+import io.sbomble.model.CurrentSbom;
 import io.sbomble.model.DomainModel;
 import io.sbomble.model.Index;
 import io.sbomble.model.Sbom;
@@ -33,6 +34,10 @@ public class SbomService {
 
     private DomainModel model = new DomainModel();
     private Index index = indexer.index(model);
+
+    public SbomService() {
+        CurrentSbom.set(index);
+    }
 
     /** Imports an SBOM from a file, replacing the SBOM that was loaded before. */
     public synchronized Sbom load(Path file) throws SBOMParseException {
@@ -66,6 +71,9 @@ public class SbomService {
     private void replace(DomainModel imported) {
         model = imported;
         index = indexer.index(imported);
+        // the data providers of io.sbomble.spi.sbom answer from the document, and the service loader
+        // constructs them, so this is how they are told which document is loaded, see CurrentSbom
+        CurrentSbom.set(index);
     }
 
     public synchronized DomainModel getModel() {

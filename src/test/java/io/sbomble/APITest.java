@@ -78,11 +78,17 @@ public class APITest {
                .andExpect(jsonPath("$.dependencies[1].dependencies[0].duplicateCount").value(2));
     }
 
+    /**
+     * The tree carries the properties of the document itself, not the properties by provider the details
+     * endpoints return: it is a view of the whole graph, and asking every provider about every node of it
+     * is not what this endpoint is for.
+     */
     @Test
     public void testTreeWithProperties() throws Exception {
         mockMvc.perform(get("/tree").param("properties", "true"))
                .andExpect(status().isOk())
-               .andExpect(jsonPath("$.properties.purl").value(DEMO));
+               .andExpect(jsonPath("$.properties.purl").value(DEMO))
+               .andExpect(jsonPath("$.properties.sbom").doesNotExist());
     }
 
     @Test
@@ -335,7 +341,9 @@ public class APITest {
                .andExpect(jsonPath("$.duplicateCount").value(2))
                .andExpect(jsonPath("$.duplicates").doesNotExist())
                .andExpect(jsonPath("$.licenses[0].id").value("Apache-2.0"))
-               .andExpect(jsonPath("$.properties['bom-ref']").value("lib-a"));
+               // the properties are keyed by the provider that contributed them, what the document
+               // records is the answer of the provider "sbom"
+               .andExpect(jsonPath("$.properties.sbom['bom-ref']").value("lib-a"));
     }
 
     @Test
@@ -389,7 +397,7 @@ public class APITest {
                .andExpect(jsonPath("$.id").value("CVE-2021-44228"))
                .andExpect(jsonPath("$.type").value("vulnerability"))
                .andExpect(jsonPath("$.affectedComponents[0].id").value(LOG4J))
-               .andExpect(jsonPath("$.properties.ratings[0].severity").value("critical"));
+               .andExpect(jsonPath("$.properties.sbom.ratings[0].severity").value("critical"));
     }
 
     @Test
@@ -430,6 +438,70 @@ public class APITest {
         mockMvc.perform(get("/licenses"))
                .andExpect(status().isOk())
                .andExpect(jsonPath("$.total").value(2));
+    }
+
+    // ---------------------------------------------------------------- data providers
+
+    /**
+     * The properties of a node come from the data providers and are keyed by the id of the provider. The
+     * providers sbomble ships with all report the id "sbom" and answer from the document, so what they
+     * contribute is what the API used to return flat.
+     */
+    @Test
+    public void testComponentPropertiesAreByProvider() throws Exception {
+        mockMvc.perform(get("/components/{id}", COMMONS_LANG3))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.properties.sbom").exists())
+               .andExpect(jsonPath("$.properties.sbom.name").value("commons-lang3"))
+               // the properties are not also there flat, the layer replaced them
+               .andExpect(jsonPath("$.properties.name").doesNotExist());
+    }
+
+    @Test
+    public void testLicensePropertiesAreByProvider() throws Exception {
+        mockMvc.perform(get("/licenses/{id}", "Apache-2.0"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.properties.sbom.id").value("Apache-2.0"));
+    }
+
+    @Test
+    public void testVulnerabilityPropertiesAreByProvider() throws Exception {
+        loadVulnerabilities();
+        mockMvc.perform(get("/vulnerabilities/{id}", "CVE-2021-44228"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.properties.sbom.id").value("CVE-2021-44228"));
+    }
+
+    /**
+     * A provider is asked about the node the request is about, so a component that is in the document
+     * gets the properties of that component and not of another one.
+     */
+    @Test
+    public void testEachNodeGetsItsOwnProperties() throws Exception {
+        mockMvc.perform(get("/components/{id}", DEMO))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.properties.sbom.purl").value(DEMO));
+    }
+
+    /** The services API describes the providers that are loaded, so that a client can name their blocks. */
+    @Test
+    public void testServices() throws Exception {
+        mockMvc.perform(get("/services"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.sbom.name").value("SBOM"))
+               .andExpect(jsonPath("$.sbom.about").isString())
+               // the three classes of io.sbomble.spi.sbom share an id and are one provider to a client
+               .andExpect(jsonPath("$.sbom.kinds").isArray())
+               .andExpect(jsonPath("$.sbom.kinds.length()").value(3));
+    }
+
+    /** Which providers are loaded does not depend on a document, so this is answered while empty. */
+    @Test
+    public void testServicesInTheEmptyState() throws Exception {
+        service.clear();
+        mockMvc.perform(get("/services"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.sbom.name").value("SBOM"));
     }
 
     // ---------------------------------------------------------------- links
