@@ -9,6 +9,8 @@ import io.sbomble.model.Index;
 import io.sbomble.model.License;
 import io.sbomble.model.Sbom;
 import io.sbomble.model.Vulnerability;
+import io.sbomble.spi.DataProvider;
+import io.sbomble.spi.Services;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -20,9 +22,14 @@ import java.util.Set;
 /**
  * Converts domain model nodes into the maps that are serialised as the JSON returned by the API.
  *
+ * <p>The identity of a node, its relationships and its counts are taken from the model. Its properties
+ * are not: they are collected from the data providers and passed in, see {@link NodeProperties}.</p>
+ *
  * @author jens dietrich
  */
 public final class Nodes {
+
+    public static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(Nodes.class);
 
     public static final String TYPE_COMPONENT = "component";
     public static final String TYPE_DUPLICATED_COMPONENT = "duplicated-component";
@@ -31,8 +38,15 @@ public final class Nodes {
 
     private Nodes() {}
 
-    /** The full representation of a component, as returned by the component details API. */
-    public static Map<String,Object> component(Component component, Index index) {
+    /**
+     * The full representation of a component, as returned by the component details API.
+     *
+     * @param properties what the data providers answered about this component, by provider id, see
+     *                   {@link NodeProperties}. The properties the document records are the answer of the
+     *                   provider <code>sbom</code> and are not read off the component here.
+     */
+    public static Map<String,Object> component(Component component, Index index,
+                                               Map<String,Object> properties) {
         Component canonical = component.getCanonicalComponent();
         Map<String,Object> result = new LinkedHashMap<>();
         result.put("id", canonical.getId());
@@ -40,7 +54,7 @@ public final class Nodes {
         result.put("name", canonical.getName());
         result.put("version", canonical.getVersion());
         result.put("pseudoId", Boolean.valueOf(canonical.hasPseudoId()));
-        result.put("properties", canonical.getProperties());
+        result.put("properties", properties);
 
         List<Map<String,Object>> licenses = new ArrayList<>();
         for (License license : collectLicenses(canonical)) {
@@ -86,13 +100,19 @@ public final class Nodes {
         return result;
     }
 
-    /** The full representation of a vulnerability, as returned by the vulnerability details API. */
-    public static Map<String,Object> vulnerability(Vulnerability vulnerability) {
+    /**
+     * The full representation of a vulnerability, as returned by the vulnerability details API.
+     *
+     * @param properties what the data providers answered about this vulnerability, by provider id, see
+     *                   {@link NodeProperties}
+     */
+    public static Map<String,Object> vulnerability(Vulnerability vulnerability,
+                                                   Map<String,Object> properties) {
         Map<String,Object> result = new LinkedHashMap<>();
         result.put("id", vulnerability.getId());
         result.put("type", TYPE_VULNERABILITY);
         result.put("pseudoId", Boolean.valueOf(vulnerability.hasPseudoId()));
-        result.put("properties", vulnerability.getProperties());
+        result.put("properties", properties);
         List<Map<String,Object>> affected = new ArrayList<>();
         Set<String> seen = new LinkedHashSet<>();
         for (Component component : vulnerability.getAffectedComponents()) {
@@ -105,13 +125,18 @@ public final class Nodes {
         return result;
     }
 
-    /** The full representation of a license, as returned by the license details API. */
-    public static Map<String,Object> license(License license) {
+    /**
+     * The full representation of a license, as returned by the license details API.
+     *
+     * @param properties what the data providers answered about this license, by provider id, see
+     *                   {@link NodeProperties}
+     */
+    public static Map<String,Object> license(License license, Map<String,Object> properties) {
         Map<String,Object> result = new LinkedHashMap<>();
         result.put("id", license.getId());
         result.put("type", TYPE_LICENSE);
         result.put("name", license.getStringProperty(Component.NAME));
-        result.put("properties", license.getProperties());
+        result.put("properties", properties);
         List<Map<String,Object>> components = new ArrayList<>();
         Set<String> seen = new LinkedHashSet<>();
         for (Component component : license.getComponents()) {
@@ -149,6 +174,42 @@ public final class Nodes {
             result.put("root", componentReference(sbom.getRoot()));
         }
         // what the document says about itself is served by the metadata API
+        return result;
+    }
+
+    /**
+     * The description of a data provider, as returned by the services API: the name it is shown under,
+     * what it says about itself, and the kinds of node it answers about.
+     *
+     * <p>A provider is what a client sees under one id, which can be more than one implementation class:
+     * the providers of <code>io.sbomble.spi.sbom</code> are three classes, one per kind of node, that all
+     * report the id <code>sbom</code> and are one provider to a client. They are described here as one,
+     * with <code>kinds</code> holding every kind the group answers about. The name and the description
+     * are those of the first of them -- classes that share an id are one provider and are expected to
+     * agree on both, and it is logged if they do not.</p>
+     *
+     * @param group the providers that report the same id, in the order they were loaded, never empty
+     */
+    public static Map<String,Object> service(List<DataProvider> group) {
+        DataProvider first = group.get(0);
+        List<String> kinds = new ArrayList<>();
+        for (DataProvider provider : group) {
+            if (!first.name().equals(provider.name()) || !first.about().equals(provider.about())) {
+                LOGGER.error("the data providers {} and {} share the id {} but describe themselves "
+                        + "differently, the description of {} is used",
+                        first.getClass().getName(), provider.getClass().getName(), first.id(),
+                        first.getClass().getName());
+            }
+            for (String kind : Services.kinds(provider)) {
+                if (!kinds.contains(kind)) {
+                    kinds.add(kind);
+                }
+            }
+        }
+        Map<String,Object> result = new LinkedHashMap<>();
+        result.put("name", first.name());
+        result.put("about", first.about());
+        result.put("kinds", kinds);
         return result;
     }
 

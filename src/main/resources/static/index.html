@@ -13,12 +13,12 @@
 <style>
   :root{
     --bg:#ffffff; --fg:#1f2328; --muted:#59636e; --border:#d0d7de;
-    --chrome:#f6f8fa; --accent:#0969da; --code-bg:#f6f8fa; --drop:#ddf4ff;
+    --chrome:#f6f8fa; --accent:#0969da; --code-bg:#f6f8fa; --drop:#ddf4ff; --bad:#cf222e;
   }
   @media (prefers-color-scheme: dark){
     :root{
       --bg:#0d1117; --fg:#e6edf3; --muted:#9198a1; --border:#30363d;
-      --chrome:#161b22; --accent:#4493f8; --code-bg:#161b22; --drop:#132a3a;
+      --chrome:#161b22; --accent:#4493f8; --code-bg:#161b22; --drop:#132a3a; --bad:#ff7b72;
     }
   }
   *{box-sizing:border-box}
@@ -108,6 +108,28 @@
   dialog#data td.v{word-break:break-word;white-space:pre-wrap}
   dialog#data td.v a{color:var(--accent)}
   dialog#data tr:hover td{background:var(--code-bg)}
+  /* the line that heads a block of the table, e.g. the name of the provider the rows below came from.
+     It scrolls with its block rather than sticking, only the key / value line at the top sticks */
+  dialog#data tr.block th{position:static;background:var(--code-bg);color:var(--muted);
+    border-top:1px solid var(--border);padding:0;font-size:.78rem;font-weight:600;
+    letter-spacing:.04em;text-transform:uppercase}
+  dialog#data tbody:first-of-type tr.block th{border-top:0}
+  /* the whole header line is the control that folds the block away */
+  dialog#data tr.block .toggle{display:flex;align-items:center;gap:.5em;width:100%;border:0;
+    border-radius:0;background:transparent;color:inherit;font:inherit;text-align:left;
+    padding:.5em .9em;cursor:pointer}
+  dialog#data tr.block .toggle:hover{color:var(--accent);border-color:transparent}
+  dialog#data tr.block .toggle:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  dialog#data tr.block .toggle::before{content:'\25be';font-size:.9em;line-height:1;width:.8em}
+  dialog#data tbody.collapsed tr.block .toggle::before{content:'\25b8'}
+  /* the rows of a folded block are the ones that go, its header stays */
+  dialog#data tbody.collapsed tr:not(.block){display:none}
+  /* how much is folded away is only worth saying while it is */
+  dialog#data tr.block .count{margin-left:auto;font-weight:400;text-transform:none;
+    letter-spacing:0;opacity:0;transition:opacity .1s}
+  dialog#data tbody.collapsed tr.block .count{opacity:.75}
+  /* a provider that was asked and could not answer, see the error key of a block */
+  dialog#data tr.failed td.v{color:var(--bad)}
   dialog#data .note{padding:1.2em .9em;color:var(--muted)}
   .legend{margin:1.2em 0;font-size:.85rem;color:var(--muted)}
   .legend table{border-collapse:collapse}
@@ -715,6 +737,31 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
   // what the popup is showing, so that "open in new tab" can move it to a tab of its own
   var onShow = { url:null, title:'', content:null };
 
+  /** The header the fields of the node itself are shown under, the ones no provider contributed. */
+  var NODE_BLOCK = 'Identity and relationships';
+
+  // the names of the data providers, fetched once and kept: the properties of a node are keyed by the id
+  // of the provider that contributed them, and the name is what that block is headed with
+  var services = null;
+
+  /** The name of every data provider by its id, an empty map if the server did not say. */
+  function providerNames(){
+    if(!services){
+      services = fetch('services', {headers:{'Accept':'application/json'}})
+        .then(function(res){ return res.ok ? res.json() : {}; })
+        .then(function(loaded){
+          var names = {};
+          Object.keys(loaded).forEach(function(id){
+            names[id] = (loaded[id] && loaded[id].name) || id;
+          });
+          return names;
+        })
+        // a provider is headed by its id if the server cannot be asked for the names
+        .catch(function(){ return {}; });
+    }
+    return services;
+  }
+
   /**
    * Shows the data an endpoint returns in a popup, as a two column table.
    *
@@ -722,6 +769,10 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
    * `/metadata` returns. Keys are shown in the order the endpoint sent them, and a value that is not a
    * plain value is shown as the JSON it is. A value that a key ending in `url` promises to be a url is
    * shown as a link that opens in a new tab. A 404 means there is nothing to show, which is not an error.
+   *
+   * The details of a node carry their properties by provider, and are shown as a sequence of blocks:
+   * what the node itself is and what it is related to first, then one block per provider, see
+   * providerTable.
    *
    * @param url the endpoint the data is fetched from, e.g. 'metadata'
    * @param title the title shown above the table, e.g. 'SBOM metadata'
@@ -735,8 +786,11 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     else { dataDialog.setAttribute('open',''); }
     try{
       var data = await fetchData(url);
+      var table = null;
+      if(data !== null){
+        table = byProvider(data) ? providerTable(data, await providerNames()) : dataTable(data);
+      }
       dataBody.textContent = '';
-      var table = data === null ? null : dataTable(data);
       onShow.content = table === null ? note('There is nothing to show.') : table;
       dataBody.appendChild(onShow.content);
     }catch(e){
@@ -761,28 +815,119 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
    * A two column table of the data an endpoint returned, null if there is nothing in it.
    *
    * Values that are objects or arrays are flattened into dotted keys, with the elements of an array
-   * numbered from 1 -- the same shape the metadata API already returns, so a nested answer such as the
-   * details of a component reads as a table rather than as a blob of JSON.
+   * numbered from 1 -- the same shape the metadata API already returns, so a nested answer reads as a
+   * table rather than as a blob of JSON.
    */
   function dataTable(data){
-    var flat = flatten(data, '', {});
-    var keys = Object.keys(flat);
-    if(!keys.length){ return null; }
-    data = flat;
-    var table = document.createElement('table');
+    return table([{ name:null, rows:flatten(data, '', {}) }]);
+  }
+
+  /**
+   * Whether an endpoint answered with properties by provider: `properties` is an object, and every value
+   * in it is one as well -- the block one provider contributed. This is what the details endpoints
+   * return, and it is what tells them apart from a flat answer such as `/metadata`.
+   */
+  function byProvider(data){
+    var properties = data ? data.properties : null;
+    if(!properties || typeof properties !== 'object' || Array.isArray(properties)){ return false; }
+    return Object.keys(properties).every(function(id){
+      var block = properties[id];
+      return block && typeof block === 'object' && !Array.isArray(block);
+    });
+  }
+
+  /**
+   * The details of a node as a sequence of blocks, each behind a header line: what the node is and what
+   * it is related to, and then one block per data provider, headed by the name of the provider.
+   *
+   * A provider that could not answer contributed an `error` rather than properties, and its block is
+   * shown as the failure it is -- that the provider was asked and did not answer is worth seeing.
+   *
+   * @param names the name of every provider by its id, see providerNames
+   */
+  function providerTable(data, names){
+    var node = {};
+    Object.keys(data).forEach(function(key){
+      if(key !== 'properties'){ node[key] = data[key]; }
+    });
+    var blocks = [{ name:NODE_BLOCK, rows:flatten(node, '', {}) }];
+    var providers = data.properties || {};
+    Object.keys(providers).forEach(function(id){
+      blocks.push({ name:names[id] || id, rows:flatten(providers[id], '', {}),
+                    failed:providers[id].error !== undefined });
+    });
+    return table(blocks);
+  }
+
+  /**
+   * A two column table of blocks of key / value pairs. A block with a name is preceded by a header line
+   * that carries it, a block without one simply follows the block before it. Blocks with nothing in them
+   * are left out, and the table is null if that leaves nothing to show.
+   */
+  function table(blocks){
+    var shown = blocks.filter(function(block){ return Object.keys(block.rows).length > 0; });
+    if(!shown.length){ return null; }
+    var element = document.createElement('table');
     var head = document.createElement('thead');
     head.innerHTML = '<tr><th>key</th><th>value</th></tr>';
-    table.appendChild(head);
-    var body = document.createElement('tbody');
-    keys.forEach(function(key){
-      var tr = document.createElement('tr');
-      var k = document.createElement('td'); k.className = 'k'; k.textContent = key;
-      var v = document.createElement('td'); v.className = 'v';
-      v.appendChild(cell(key, value(data[key])));
-      tr.appendChild(k); tr.appendChild(v); body.appendChild(tr);
+    element.appendChild(head);
+    shown.forEach(function(block){
+      var keys = Object.keys(block.rows);
+      var body = document.createElement('tbody');
+      if(block.name){
+        body.appendChild(blockHeader(block.name, keys.length));
+      }
+      keys.forEach(function(key){
+        body.appendChild(dataRow(key, block.rows[key], block.failed));
+      });
+      element.appendChild(body);
     });
-    table.appendChild(body);
-    return table;
+    return element;
+  }
+
+  /**
+   * The line that heads a block, as the control that folds it away: the block is a tbody, and the header
+   * is the first row in it, so collapsing is one class on that tbody and the rows below stay where they
+   * are. Blocks start open -- what a provider answered is what the reader asked to see.
+   *
+   * @param name the name of the block, e.g. the name of the provider that contributed the rows
+   * @param count how many lines the block has, shown while it is folded away
+   */
+  function blockHeader(name, count){
+    var header = document.createElement('tr');
+    header.className = 'block';
+    var heading = document.createElement('th');
+    heading.colSpan = 2;
+    var toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'toggle';
+    toggle.setAttribute('aria-expanded', 'true');
+    var label = document.createElement('span');
+    label.className = 'name';
+    label.textContent = name;
+    var lines = document.createElement('span');
+    lines.className = 'count';
+    lines.textContent = count === 1 ? '1 line' : count + ' lines';
+    toggle.appendChild(label);
+    toggle.appendChild(lines);
+    toggle.addEventListener('click', function(){
+      var collapsed = header.parentNode.classList.toggle('collapsed');
+      toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    });
+    heading.appendChild(toggle);
+    header.appendChild(heading);
+    return header;
+  }
+
+  /** One line of the table: the key, and the value as a link if the key promised a url. */
+  function dataRow(key, raw, failed){
+    var tr = document.createElement('tr');
+    if(failed){ tr.className = 'failed'; }
+    var k = document.createElement('td'); k.className = 'k'; k.textContent = key;
+    var v = document.createElement('td'); v.className = 'v';
+    v.appendChild(cell(key, value(raw)));
+    tr.appendChild(k); tr.appendChild(v);
+    return tr;
   }
 
   /** Flattens nested values into dotted keys, the elements of an array numbered from 1. */
@@ -847,10 +992,17 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     + 'white-space:nowrap}'
     + 'td.v{word-break:break-word;white-space:pre-wrap}'
     + 'td.v a{color:#0969da}'
+    + 'tr.block th{position:static;background:#f6f8fa;color:#59636e;border-top:1px solid #d0d7de;'
+    + 'padding:.5em .9em;font-size:.78rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase}'
+    + 'tr.block .count{display:none}'
+    + 'tbody:first-of-type tr.block th{border-top:0}'
+    + 'tr.failed td.v{color:#cf222e}'
     + '.note,.err{color:#59636e}'
     + '@media (prefers-color-scheme:dark){body{background:#0d1117;color:#e6edf3}'
     + 'th{background:#161b22;border-color:#30363d}td{border-color:#30363d}'
     + 'td.v a{color:#4493f8}'
+    + 'tr.block th{background:#161b22;color:#9198a1;border-color:#30363d}'
+    + 'tr.failed td.v{color:#ff7b72}'
     + 'td.k,.note,.err{color:#9198a1}}';
 
   /**
@@ -876,7 +1028,19 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     if(onShow.content){
       // the table is copied into the other document: its cells hold text and links that were built as
       // elements, never as markup, so nothing of the document is interpreted there either
-      tab.document.body.appendChild(tab.document.importNode(onShow.content, true));
+      var copy = tab.document.importNode(onShow.content, true);
+      // the page carries no script, so a block that could be folded there could not be unfolded again:
+      // every block is opened and the control that folds it becomes the name it carries
+      if(copy.querySelectorAll){
+        copy.querySelectorAll('tbody.collapsed').forEach(function(body){
+          body.classList.remove('collapsed');
+        });
+        copy.querySelectorAll('tr.block .toggle').forEach(function(toggle){
+          var name = toggle.querySelector('.name');
+          toggle.parentNode.textContent = name ? name.textContent : toggle.textContent;
+        });
+      }
+      tab.document.body.appendChild(copy);
     }
     dataDialog.close();
   }

@@ -28,6 +28,13 @@ public class SbombleProperties {
     /** The maximum number of entries returned by the listing APIs. */
     private int listMaxSize = 1000;
 
+    /**
+     * How long a single data provider is given to answer about a node, in milliseconds. A provider that
+     * overruns is reported as having timed out, see io.sbomble.api.NodeProperties. Zero or less gives a
+     * provider as long as it takes.
+     */
+    private long providerTimeout = 3000;
+
     /** The origins a browser based client may be served from, "*" allows any origin. */
     private List<String> corsAllowedOrigins = new ArrayList<>(Collections.singletonList("*"));
 
@@ -53,6 +60,14 @@ public class SbombleProperties {
 
     public void setListMaxSize(int listMaxSize) {
         this.listMaxSize = listMaxSize;
+    }
+
+    public long getProviderTimeout() {
+        return providerTimeout;
+    }
+
+    public void setProviderTimeout(long providerTimeout) {
+        this.providerTimeout = providerTimeout;
     }
 
     public List<String> getCorsAllowedOrigins() {

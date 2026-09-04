@@ -48,9 +48,10 @@ It can be loaded in three ways:
 | `GET /metadata` | what the SBOM says about itself, as a flat table (see *Metadata* below) |
 | `GET /hash` | the checksums of the document that is loaded, as algorithm to value: `{"sha256": "6f9669ba…"}` |
 | `GET /metadatasummary` | a one line, plain text summary of the same (`text/plain`). Parameter: `locale`, a language tag such as `en-NZ` or `de-DE`, so that the creation time is written the way the reader expects |
-| `GET /components/{purlOrCPE}` | the properties and relationships of a component, 404 if there is no component with this id |
+| `GET /components/{purlOrCPE}` | the properties and relationships of a component, 404 if there is no component with this id. The properties come from the data providers, see *Data providers* below |
 | `GET /vulnerabilities/{cveOrAdvisory}` | the properties of a vulnerability, 404 if there is no vulnerability with this id |
 | `GET /licenses/{licenseName}` | the properties of a license, 404 if there is no license with this short name |
+| `GET /services` | the data providers that are loaded, keyed by the id their properties are returned under |
 | `GET /components`, `GET /vulnerabilities`, `GET /licenses` | listings, parameters: `q` (substring filter), `offset`, `limit` |
 | `GET /componentlink/{purlOrCPE}` | the page the component is described on (`text/plain`), 404 if there is none (see *Links* below) |
 | `GET /vulnerabilitylink/{cveOrAdvisory}` | the record of the vulnerability (`text/plain`), 404 if there is none |
@@ -62,6 +63,55 @@ It can be loaded in three ways:
 Ids contain characters that also structure a URL, in particular the `/` in purls. They can be sent as-is
 (`/components/pkg:maven/org.apache.commons/commons-lang3@3.12.0`) or percent-encoded; the qualifiers of a
 purl can be sent as the query string, or the whole id can be passed as `?id=`.
+
+## Data providers
+
+The properties of a component, a vulnerability and a license are not read off the SBOM. Every data
+provider that is loaded is asked about the node, and the `properties` of the response holds what each of
+them answered, keyed by the id of the provider:
+
+```json
+{
+  "id": "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1",
+  "type": "component",
+  "name": "log4j-core",
+  "licenses": [ { "id": "Apache-2.0", "name": "Apache-2.0" } ],
+  "properties": {
+    "sbom":    { "purl": "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1", "type": "library" },
+    "depsdev": { "latestVersion": "2.25.2" },
+    "osv":     { "error": "the backend answered 503" }
+  }
+}
+```
+
+What the document itself records is the answer of the provider `sbom`, one provider among them:
+`io.sbomble.spi.sbom` has one implementation per kind of node, and all three report the id `sbom` and the
+name `SBOM`. The rest of the response -- the id, the name, the relationships and the counts -- comes from
+the model and is unchanged.
+
+A provider that does not know a node contributes nothing: an id can be a purl a backend has never seen,
+and a provider saying so is not an error. A provider that fails contributes a block carrying an `error`
+instead of properties, so that a client can show that the provider was asked and could not answer.
+Providers reach a network, so they are all asked at the same time and are then given
+`sbomble.provider-timeout` milliseconds; because they run at the same time, this bounds the response
+however many of them are slow.
+
+`GET /services` says which providers are loaded and what to call them:
+
+```json
+{ "sbom": { "name": "SBOM", "about": "…", "kinds": ["component", "license", "vulnerability"] } }
+```
+
+Providers are acquired through the java service loader, so a provider is added by putting a jar with an
+implementation of `io.sbomble.spi.ComponentDataProvider`, `LicenseDataProvider` or
+`VulnerabilityDataProvider`, and a `META-INF/services` entry for it, on the classpath. A provider is asked
+whether it is `available()` once, when the server starts: one that says it is not -- no API key, no access
+-- is not loaded and is not part of the server. One that passes and later fails is not dropped, what it
+says then is reported in its block.
+
+The `/tree` endpoint is deliberately not part of this: it is a view of the whole graph, and asking every
+provider about every node of it is not what that endpoint is for. `?properties=true` there is what the
+document records, flat, as before.
 
 ## Client
 
@@ -443,13 +493,26 @@ as `"expanded": false` (use `?expand=full` for the fully expanded tree, bounded 
 `sbomble.tree-max-nodes`). Components that are their own transitive dependency are reported as
 `"circular": true`.
 
+### Data providers
+
+`io.sbomble.spi` is the service provider interface, `io.sbomble.spi.Services` loads the implementations
+once and keeps the ones that were available. `io.sbomble.api.NodeProperties` asks them about a node and
+turns what they answer into the `properties` of a response.
+
+The providers of `io.sbomble.spi.sbom` answer from the document. The service loader constructs them, so
+they are not part of the object graph the server is wired from and cannot be given the model:
+`io.sbomble.model.CurrentSbom` is how they reach it -- `SbomService` publishes the index of the document
+it loaded, and they read it. It is the one global of the server, and it exists so that the SPI does not
+have to be widened for the sake of the providers that happen to run in this process.
+
 ### Logging
 
 slf4j with a logback configuration in `src/main/resources/logback.xml` (console appender), with one logger
 per part of the server: `io.sbomble.API` (REST calls, debug), `io.sbomble.SBOMParser` (parsing, info, also
 used by the format specific parsers), `io.sbomble.Indexer` (indexing, info) and
-`io.sbomble.MermaidGenerator` (rendering, info). Error handlers log at the
-error level, including stack traces.
+`io.sbomble.MermaidGenerator` (rendering, info), `io.sbomble.spi.Services` (which data providers were
+loaded, info) and `io.sbomble.api.NodeProperties` (a provider that failed or timed out, warn). Error
+handlers log at the error level, including stack traces.
 
 ## Tests
 
@@ -462,7 +525,9 @@ JUnit 5, with separate tests for the main parts (`APITest`, `SBOMParserTest`, `I
 `DomainModelTest` for the deduplication rules, `MetadataTest` for the metadata of every SBOM in
 `src/test/resources`, `LinkResolverTest` for the urls found for the nodes of every one of them,
 `LicensesTest` for the way license fields are read, `ScopesTest` for the rules that decide which
-components are test dependencies, and `IdsTest` for the rules that assign ids. The
+components are test dependencies, `IdsTest` for the rules that assign ids, `NodePropertiesTest` for the
+way the providers are asked and what happens when one of them does not answer, and
+`SbomDataProviderTest` for the providers that answer from the document. The
 SBOMs used by the tests, where they come from and how they were validated are described in
 `src/test/resources/testdata.md`.
 
