@@ -586,6 +586,13 @@ mvn install:install-file \
 // build plugin  
 cd example-plugin  
 mvn package
+
+// then copy the build jar from example/build/plugin into the ext folder
+cp target/*.jar ../ext
+
+// run sbomble with plugin(s)
+cd ..
+java -Dloader.path=ext -jar target/sbomble.jar example-sboms/daleq.json
 ```
 
 
