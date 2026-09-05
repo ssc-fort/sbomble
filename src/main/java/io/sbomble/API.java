@@ -65,14 +65,16 @@ public class API {
 
     private final SbomService service;
     private final SbombleProperties properties;
+    private final Services services;
     private final MermaidGenerator mermaidGenerator = new MermaidGenerator();
     private final LinkResolver links = new LinkResolver();
     private final NodeProperties nodeProperties;
 
-    public API(SbomService service, SbombleProperties properties) {
+    public API(SbomService service, SbombleProperties properties, Services services) {
         this.service = service;
         this.properties = properties;
-        this.nodeProperties = new NodeProperties(properties.getProviderTimeout());
+        this.services = services;
+        this.nodeProperties = new NodeProperties(services, properties.getProviderTimeout());
     }
 
     // ---------------------------------------------------------------- dependency tree
@@ -400,7 +402,7 @@ public class API {
         // the providers are grouped by the id they report: a provider a client sees under one id can be
         // several implementation classes, one per kind of node, see Nodes.service
         Map<String,List<DataProvider>> byId = new LinkedHashMap<>();
-        for (DataProvider provider : Services.dataProviders()) {
+        for (DataProvider provider : services.dataProviders()) {
             byId.computeIfAbsent(provider.id(), key -> new ArrayList<>()).add(provider);
         }
         Map<String,Object> result = new LinkedHashMap<>();
@@ -433,7 +435,7 @@ public class API {
                         first.getClass().getName(), provider.getClass().getName(), first.id(),
                         first.getClass().getName());
             }
-            for (String kind : Services.kinds(provider)) {
+            for (String kind : services.kinds(provider)) {
                 if (!kinds.contains(kind)) {
                     kinds.add(kind);
                 }

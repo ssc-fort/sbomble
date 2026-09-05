@@ -50,14 +50,17 @@ public class NodeProperties {
     /** The key an error is reported under in the block of a provider that could not answer. */
     public static final String ERROR = "error";
 
+    private final Services services;
     private final long timeout;
     private final ExecutorService executor;
 
     /**
+     * @param services the services in use, see {@link Services}
      * @param timeout how long a single provider is given to answer, in milliseconds. A value of zero or
      *                less means that a provider is given as long as it takes.
      */
-    public NodeProperties(long timeout) {
+    public NodeProperties(Services services, long timeout) {
+        this.services = services;
         this.timeout = timeout;
         this.executor = Executors.newCachedThreadPool(new ThreadFactory() {
             private final AtomicInteger count = new AtomicInteger();
@@ -73,17 +76,17 @@ public class NodeProperties {
 
     /** The properties of the component with this id, by provider. */
     public Map<String,Object> forComponent(String id) {
-        return collect(Services.componentDataProviders(), id);
+        return collect(services.componentDataProviders(), id);
     }
 
     /** The properties of the license with this id, by provider. */
     public Map<String,Object> forLicense(String id) {
-        return collect(Services.licenseDataProviders(), id);
+        return collect(services.licenseDataProviders(), id);
     }
 
     /** The properties of the vulnerability with this id, by provider. */
     public Map<String,Object> forVulnerability(String id) {
-        return collect(Services.vulnerabilityDataProviders(), id);
+        return collect(services.vulnerabilityDataProviders(), id);
     }
 
     /**

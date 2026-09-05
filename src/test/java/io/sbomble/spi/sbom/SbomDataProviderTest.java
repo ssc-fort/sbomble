@@ -5,29 +5,30 @@ package io.sbomble.spi.sbom;
 
 import io.sbomble.Indexer;
 import io.sbomble.TestResources;
-import io.sbomble.model.CurrentSbom;
 import io.sbomble.model.DomainModel;
+import io.sbomble.model.Index;
 import io.sbomble.spi.ComponentDataProvider;
-import io.sbomble.spi.DataProvider;
 import io.sbomble.spi.LicenseDataProvider;
-import io.sbomble.spi.Services;
 import io.sbomble.spi.VulnerabilityDataProvider;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
+import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests for the data providers that answer from the SBOM document that is loaded: that they are found by
- * the service loader, that they answer with what the document records, and that they say they do not know
- * a node the document does not have.
+ * Tests for the data providers that answer from the SBOM document that is loaded: that they answer with
+ * what the document records, that they answer about whichever document is loaded now, and that they say
+ * they do not know a node the document does not have.
+ *
+ * <p>These are the services the server ships with, so they are given the model when they are built --
+ * there is no global to set up and nothing to tear down, and a test can hand them whatever model it
+ * wants. An extension is given {@link io.sbomble.spi.Context} instead and sees no model at all.</p>
  *
  * @author jens dietrich
  */
@@ -35,32 +36,19 @@ public class SbomDataProviderTest {
 
     private static final String COMMONS_LANG3 = "pkg:maven/org.apache.commons/commons-lang3@3.12.0";
 
+    /** What the server passes: the index of the document that is loaded, asked for when it is needed. */
+    private Supplier<Index> loaded;
+
     @BeforeEach
     public void loadSbom() throws Exception {
         DomainModel model = TestResources.model(TestResources.DUPLICATES_CYCLONEDX_JSON);
-        CurrentSbom.set(new Indexer().index(model));
+        Index index = new Indexer().index(model);
+        loaded = () -> index;
     }
 
-    @AfterEach
-    public void clear() {
-        CurrentSbom.set(null);
-    }
-
-    /** The providers are registered in META-INF/services, so the service loader finds them. */
-    @Test
-    public void testProvidersAreLoaded() {
-        assertTrue(contains(Services.componentDataProviders(), SbomComponentDataProvider.class));
-        assertTrue(contains(Services.licenseDataProviders(), SbomLicenseDataProvider.class));
-        assertTrue(contains(Services.vulnerabilityDataProviders(), SbomVulnerabilityDataProvider.class));
-    }
-
-    private boolean contains(Iterable<? extends DataProvider> providers, Class<?> type) {
-        for (DataProvider provider : providers) {
-            if (type.isInstance(provider)) {
-                return true;
-            }
-        }
-        return false;
+    private static Supplier<Index> empty() {
+        Index index = new Indexer().index(new DomainModel());
+        return () -> index;
     }
 
     /**
@@ -69,9 +57,10 @@ public class SbomDataProviderTest {
      */
     @Test
     public void testTheyAreOneProvider() {
-        DataProvider[] providers = { new SbomComponentDataProvider(), new SbomLicenseDataProvider(),
-                new SbomVulnerabilityDataProvider() };
-        for (DataProvider provider : providers) {
+        io.sbomble.spi.DataProvider[] providers = {
+                new SbomComponentDataProvider(loaded), new SbomLicenseDataProvider(loaded),
+                new SbomVulnerabilityDataProvider(loaded) };
+        for (io.sbomble.spi.DataProvider provider : providers) {
             assertEquals("sbom", provider.id());
             assertEquals("SBOM", provider.name());
             assertEquals(providers[0].about(), provider.about());
@@ -84,7 +73,7 @@ public class SbomDataProviderTest {
      */
     @Test
     public void testComponentIsWhatTheDocumentSays() {
-        Map<String,Object> data = new SbomComponentDataProvider().data(COMMONS_LANG3);
+        Map<String,Object> data = new SbomComponentDataProvider(loaded).data(COMMONS_LANG3);
         assertEquals("commons-lang3", data.get("name"));
         assertEquals("3.12.0", data.get("version"));
         assertEquals("lib-a", data.get("bom-ref"));
@@ -99,7 +88,7 @@ public class SbomDataProviderTest {
      */
     @Test
     public void testNothingDerivedIsAnswered() {
-        Map<String,Object> data = new SbomComponentDataProvider().data(COMMONS_LANG3);
+        Map<String,Object> data = new SbomComponentDataProvider(loaded).data(COMMONS_LANG3);
         assertNull(data.get("dependents"), "who depends on a component is not in the document");
         assertNull(data.get("pseudoId"), "whether the id was generated says nothing about the component");
     }
@@ -107,7 +96,7 @@ public class SbomDataProviderTest {
     /** A license is answered by its short name, the id the license API uses. */
     @Test
     public void testLicenseIsWhatTheDocumentSays() {
-        Map<String,Object> data = new SbomLicenseDataProvider().data("Apache-2.0");
+        Map<String,Object> data = new SbomLicenseDataProvider(loaded).data("Apache-2.0");
         assertNotNull(data);
         assertNotNull(data.get("components"));
         // the id of the entry, as the document wrote it
@@ -117,17 +106,31 @@ public class SbomDataProviderTest {
         assertNull(data.get("name"));
     }
 
+    /**
+     * A provider answers about the document that is loaded when it is asked, not the one that was loaded
+     * when it was built. The server hands it the index of the model rather than the model itself for
+     * exactly this reason: importing a document builds a new index.
+     */
+    @Test
+    public void testItFollowsTheDocumentThatIsLoaded() throws Exception {
+        Index[] current = { new Indexer().index(new DomainModel()) };
+        ComponentDataProvider provider = new SbomComponentDataProvider(() -> current[0]);
+        assertThrows(IllegalArgumentException.class, () -> provider.data(COMMONS_LANG3));
+        current[0] = new Indexer().index(TestResources.model(TestResources.DUPLICATES_CYCLONEDX_JSON));
+        assertEquals("commons-lang3", provider.data(COMMONS_LANG3).get("name"));
+    }
+
     /** An id the document does not have is not an error of the provider, it is a node it does not know. */
     @Test
     public void testUnknownIdIsRejected() {
-        ComponentDataProvider provider = new SbomComponentDataProvider();
+        ComponentDataProvider provider = new SbomComponentDataProvider(loaded);
         assertThrows(IllegalArgumentException.class,
                 () -> provider.data("pkg:maven/org.does.not/exist@1.0"));
     }
 
     @Test
     public void testEmptyIdIsRejected() {
-        LicenseDataProvider provider = new SbomLicenseDataProvider();
+        LicenseDataProvider provider = new SbomLicenseDataProvider(loaded);
         assertThrows(IllegalArgumentException.class, () -> provider.data(" "));
         assertThrows(IllegalArgumentException.class, () -> provider.data(null));
     }
@@ -135,16 +138,15 @@ public class SbomDataProviderTest {
     /** With no document loaded there is no node to answer about, and that is not a failure either. */
     @Test
     public void testNoSbomLoaded() {
-        CurrentSbom.set(null);
-        VulnerabilityDataProvider provider = new SbomVulnerabilityDataProvider();
+        VulnerabilityDataProvider provider = new SbomVulnerabilityDataProvider(empty());
         assertThrows(IllegalArgumentException.class, () -> provider.data("CVE-2021-44228"));
     }
 
     /** The providers need nothing but the document, so they are always available. */
     @Test
     public void testAlwaysAvailable() throws Exception {
-        new SbomComponentDataProvider().available();
-        new SbomLicenseDataProvider().available();
-        new SbomVulnerabilityDataProvider().available();
+        new SbomComponentDataProvider(loaded).available();
+        new SbomLicenseDataProvider(loaded).available();
+        new SbomVulnerabilityDataProvider(loaded).available();
     }
 }

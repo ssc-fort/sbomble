@@ -3,7 +3,6 @@
  */
 package io.sbomble;
 
-import io.sbomble.model.CurrentSbom;
 import io.sbomble.model.DomainModel;
 import io.sbomble.model.Index;
 import io.sbomble.model.Sbom;
@@ -28,6 +27,10 @@ import java.nio.file.Path;
  * <p>A document that cannot be parsed does not affect the SBOM that is currently loaded, the model is only
  * replaced once the import has succeeded.</p>
  *
+ * <p>The providers of <code>io.sbomble.spi.sbom</code> answer from the model this service owns; they are
+ * given <code>this::getIndex</code> when the server builds them, so they always read the document that is
+ * loaded now rather than the one that was loaded when they were built.</p>
+ *
  * <p>The bytes of the document are kept alongside the model, exactly as they arrived, so that the server
  * can hand back the document it was given, see {@link #getDocument()}. The model is what was made of the
  * document and cannot be turned back into it: a parser normalises, drops what it does not represent, and
@@ -48,10 +51,6 @@ public class SbomService {
     private DomainModel model = new DomainModel();
     private Index index = indexer.index(model);
     private byte[] document = null;
-
-    public SbomService() {
-        CurrentSbom.set(index);
-    }
 
     /** Imports an SBOM from a file, replacing the SBOM that was loaded before. */
     public synchronized Sbom load(Path file) throws SBOMParseException {
@@ -88,9 +87,6 @@ public class SbomService {
         model = imported;
         index = indexer.index(imported);
         document = content;
-        // the data providers of io.sbomble.spi.sbom answer from the document, and the service loader
-        // constructs them, so this is how they are told which document is loaded, see CurrentSbom
-        CurrentSbom.set(index);
     }
 
     /**

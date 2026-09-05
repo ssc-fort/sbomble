@@ -6,6 +6,7 @@ package io.sbomble.spi.sbom;
 import io.sbomble.api.Nodes;
 import io.sbomble.model.Component;
 import io.sbomble.model.Index;
+import java.util.function.Supplier;
 import io.sbomble.model.License;
 import io.sbomble.model.Node;
 import io.sbomble.spi.LicenseDataProvider;
@@ -27,6 +28,10 @@ import java.util.Set;
  * @author jens dietrich
  */
 public class SbomLicenseDataProvider extends SbomDataProvider implements LicenseDataProvider {
+
+    public SbomLicenseDataProvider(Supplier<Index> index) {
+        super(index);
+    }
 
     @Override
     Node node(Index index, String id) {
