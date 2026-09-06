@@ -35,6 +35,12 @@ public class SbombleProperties {
      */
     private long providerTimeout = 3000;
 
+    /**
+     * Where a service may write, e.g. to cache what it fetched. Each service gets a directory of its own
+     * under this one, named after its id, and only if it asks for it -- see io.sbomble.spi.Context.
+     */
+    private String workingDirectory = System.getProperty("java.io.tmpdir", ".") + "/sbomble";
+
     /** The origins a browser based client may be served from, "*" allows any origin. */
     private List<String> corsAllowedOrigins = new ArrayList<>(Collections.singletonList("*"));
 
@@ -68,6 +74,14 @@ public class SbombleProperties {
 
     public void setProviderTimeout(long providerTimeout) {
         this.providerTimeout = providerTimeout;
+    }
+
+    public String getWorkingDirectory() {
+        return workingDirectory;
+    }
+
+    public void setWorkingDirectory(String workingDirectory) {
+        this.workingDirectory = workingDirectory;
     }
 
     public List<String> getCorsAllowedOrigins() {

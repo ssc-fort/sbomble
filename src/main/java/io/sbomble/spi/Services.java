@@ -1,3 +1,6 @@
+/*
+ * Copyright Jens Dietrich 2026.
+ */
 package io.sbomble.spi;
 
 import org.slf4j.Logger;
@@ -5,17 +8,28 @@ import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
+import java.util.ServiceConfigurationError;
 import java.util.ServiceLoader;
+import java.util.function.Function;
 
 /**
- * Central class to initialise and query services.
+ * The services this server has: the ones it ships with, and the ones it found.
  *
- * <p>Services are acquired through the java service loader, once, when this class is initialised. A
- * service is only kept if it says it is available at that point: a provider that has no API key or that
- * the user has no access to is dropped here and is not part of the server. A service that passes and
- * later fails is not dropped -- what it says then is reported where it was used, see
- * <code>io.sbomble.api.NodeProperties</code>.</p>
+ * <p>Services that are not part of the server are acquired through the java service loader, so a service
+ * is added by putting a jar with an implementation of one of the data provider interfaces, and a
+ * <code>META-INF/services</code> entry naming it, on the classpath -- see the <em>Extensions</em> section
+ * of the README for the directory the server reads them from. The services the server ships with are not
+ * found that way: they are part of it, and are handed to {@link #load} by the server.</p>
+ *
+ * <p>A service is prepared with {@link Service#init(Context)} and then asked whether it is
+ * {@link Service#available()}. It is kept only if both succeed. Everything that can go wrong doing that
+ * is contained here, per service: a jar whose service file names a class it does not contain, a class
+ * that cannot be instantiated, an implementation that throws from its constructor or from init. One bad
+ * jar in the extensions directory costs its own services and nothing else -- which is the whole point of
+ * doing this eagerly, at startup, where the log says what happened, rather than on the first request
+ * where a reader would meet it as a failure.</p>
  *
  * @author jens dietrich
  */
@@ -23,63 +37,188 @@ public final class Services {
 
     public static final Logger LOGGER = LoggerFactory.getLogger(Services.class);
 
-    private static final List<LicenseDataProvider> LICENSE_DATA_PROVIDERS =
-            load(LicenseDataProvider.class, "license");
+    /** How many services may fail to load before the search for more of them is abandoned. */
+    private static final int MAX_FAILURES = 100;
 
-    private static final List<ComponentDataProvider> COMPONENT_DATA_PROVIDERS =
-            load(ComponentDataProvider.class, "component");
+    private final List<ComponentDataProvider> componentDataProviders;
+    private final List<LicenseDataProvider> licenseDataProviders;
+    private final List<VulnerabilityDataProvider> vulnerabilityDataProviders;
 
-    private static final List<VulnerabilityDataProvider> VULNERABILITY_DATA_PROVIDERS =
-            load(VulnerabilityDataProvider.class, "vulnerability");
-
-    private Services() {}
-
-    /** The component data providers that are loaded and were available, in the order they were found. */
-    public static List<ComponentDataProvider> componentDataProviders() {
-        return COMPONENT_DATA_PROVIDERS;
+    private Services(List<ComponentDataProvider> componentDataProviders,
+                     List<LicenseDataProvider> licenseDataProviders,
+                     List<VulnerabilityDataProvider> vulnerabilityDataProviders) {
+        this.componentDataProviders = Collections.unmodifiableList(componentDataProviders);
+        this.licenseDataProviders = Collections.unmodifiableList(licenseDataProviders);
+        this.vulnerabilityDataProviders = Collections.unmodifiableList(vulnerabilityDataProviders);
     }
 
-    /** The license data providers that are loaded and were available. */
-    public static List<LicenseDataProvider> licenseDataProviders() {
-        return LICENSE_DATA_PROVIDERS;
+    /**
+     * Loads the services: the ones given, then the ones the service loader finds, each of them prepared
+     * and asked whether it is available.
+     *
+     * @param contexts what a service is given in {@link Service#init(Context)}, by the id of the service
+     * @param builtIn the services the server ships with, already constructed. They go first, so a
+     *                document is described before anything an extension has to say about it.
+     */
+    public static Services load(Function<String,Context> contexts, List<? extends Service> builtIn) {
+        List<ComponentDataProvider> components = new ArrayList<>();
+        List<LicenseDataProvider> licenses = new ArrayList<>();
+        List<VulnerabilityDataProvider> vulnerabilities = new ArrayList<>();
+        for (Service service : builtIn) {
+            if (start(service, contexts)) {
+                sort(service, components, licenses, vulnerabilities);
+            }
+        }
+        for (Service service : discover(ComponentDataProvider.class)) {
+            if (start(service, contexts)) {
+                components.add((ComponentDataProvider) service);
+            }
+        }
+        for (Service service : discover(LicenseDataProvider.class)) {
+            if (start(service, contexts)) {
+                licenses.add((LicenseDataProvider) service);
+            }
+        }
+        for (Service service : discover(VulnerabilityDataProvider.class)) {
+            if (start(service, contexts)) {
+                vulnerabilities.add((VulnerabilityDataProvider) service);
+            }
+        }
+        LOGGER.info("{} component, {} license and {} vulnerability data providers are in use",
+                Integer.valueOf(components.size()), Integer.valueOf(licenses.size()),
+                Integer.valueOf(vulnerabilities.size()));
+        return new Services(components, licenses, vulnerabilities);
     }
 
-    /** The vulnerability data providers that are loaded and were available. */
-    public static List<VulnerabilityDataProvider> vulnerabilityDataProviders() {
-        return VULNERABILITY_DATA_PROVIDERS;
+    /** A service the server ships with can answer about more than one kind of node. */
+    private static void sort(Service service, List<ComponentDataProvider> components,
+                             List<LicenseDataProvider> licenses,
+                             List<VulnerabilityDataProvider> vulnerabilities) {
+        if (service instanceof ComponentDataProvider) {
+            components.add((ComponentDataProvider) service);
+        }
+        if (service instanceof LicenseDataProvider) {
+            licenses.add((LicenseDataProvider) service);
+        }
+        if (service instanceof VulnerabilityDataProvider) {
+            vulnerabilities.add((VulnerabilityDataProvider) service);
+        }
+    }
+
+    /**
+     * The implementations of an interface the service loader finds, skipping the ones it cannot deliver.
+     *
+     * <p>The iterator is what fails: it throws a {@link ServiceConfigurationError} when a service file
+     * names a class that is not there, or names one that cannot be instantiated. That is what a stale or
+     * half built jar in the extensions directory looks like, so it is caught for each service in turn --
+     * and the iteration continues, because the next entry may be fine.</p>
+     */
+    private static <T extends Service> List<T> discover(Class<T> type) {
+        List<T> found = new ArrayList<>();
+        Iterator<T> services = ServiceLoader.load(type).iterator();
+        // the iterator consumes the entry it failed on, so failing is not the same as not advancing --
+        // but this loop is the one place a bad jar could hang the server, so it is bounded rather than
+        // trusting that
+        int failures = 0;
+        while (failures <= MAX_FAILURES) {
+            try {
+                if (!services.hasNext()) {
+                    return found;
+                }
+                found.add(services.next());
+            }
+            catch (ServiceConfigurationError x) {
+                failures++;
+                LOGGER.error("a " + type.getSimpleName() + " could not be loaded and is not available, "
+                        + "the jar it is declared in may be incomplete or built against another version "
+                        + "of sbomble", x);
+                // and on to the next one: one broken declaration is not the end of the list
+            }
+            catch (RuntimeException | LinkageError x) {
+                failures++;
+                LOGGER.error("a " + type.getSimpleName() + " failed while being constructed and is not "
+                        + "available", x);
+            }
+        }
+        LOGGER.error("giving up on looking for implementations of {} after {} failures", type.getName(),
+                Integer.valueOf(MAX_FAILURES));
+        return found;
+    }
+
+    /** Prepares a service and asks whether it is available. False if it is not to be used. */
+    private static boolean start(Service service, Function<String,Context> contexts) {
+        String id;
+        try {
+            id = service.id();
+        }
+        catch (RuntimeException x) {
+            LOGGER.error("a service of " + service.getClass().getName() + " could not even say what its "
+                    + "id is and is not available", x);
+            return false;
+        }
+        try {
+            service.init(contexts.apply(id));
+            service.available();
+            LOGGER.info("service {} ({}) is available: {}", id, service.getClass().getName(),
+                    service.name());
+            return true;
+        }
+        catch (ServiceUnavailableException x) {
+            LOGGER.warn("service {} ({}) is unavailable and will not be used: {}", id,
+                    service.getClass().getName(), x.getMessage());
+        }
+        catch (RuntimeException | LinkageError x) {
+            LOGGER.error("service " + id + " (" + service.getClass().getName() + ") failed while it was "
+                    + "being prepared and will not be used", x);
+        }
+        return false;
+    }
+
+    /** The component data providers that are in use, in the order they are asked. */
+    public List<ComponentDataProvider> componentDataProviders() {
+        return componentDataProviders;
+    }
+
+    /** The license data providers that are in use. */
+    public List<LicenseDataProvider> licenseDataProviders() {
+        return licenseDataProviders;
+    }
+
+    /** The vulnerability data providers that are in use. */
+    public List<VulnerabilityDataProvider> vulnerabilityDataProviders() {
+        return vulnerabilityDataProviders;
     }
 
     /**
      * The kind of node a data provider answers about: <code>component</code>, <code>license</code> or
-     * <code>vulnerability</code>. This is what the provider is registered as, so a class that implements
-     * more than one of the interfaces is reported for each of them.
+     * <code>vulnerability</code>. A provider that answers about more than one is reported for each.
      */
-    public static List<String> kinds(DataProvider provider) {
+    public List<String> kinds(DataProvider provider) {
         List<String> kinds = new ArrayList<>();
-        if (COMPONENT_DATA_PROVIDERS.contains(provider)) {
+        if (componentDataProviders.contains(provider)) {
             kinds.add("component");
         }
-        if (LICENSE_DATA_PROVIDERS.contains(provider)) {
+        if (licenseDataProviders.contains(provider)) {
             kinds.add("license");
         }
-        if (VULNERABILITY_DATA_PROVIDERS.contains(provider)) {
+        if (vulnerabilityDataProviders.contains(provider)) {
             kinds.add("vulnerability");
         }
         return kinds;
     }
 
-    /** All data providers that are loaded, each of them once. */
-    public static List<DataProvider> dataProviders() {
+    /** All data providers that are in use, each of them once. */
+    public List<DataProvider> dataProviders() {
         List<DataProvider> all = new ArrayList<>();
-        for (DataProvider provider : COMPONENT_DATA_PROVIDERS) {
+        for (DataProvider provider : componentDataProviders) {
             all.add(provider);
         }
-        for (DataProvider provider : LICENSE_DATA_PROVIDERS) {
+        for (DataProvider provider : licenseDataProviders) {
             if (!all.contains(provider)) {
                 all.add(provider);
             }
         }
-        for (DataProvider provider : VULNERABILITY_DATA_PROVIDERS) {
+        for (DataProvider provider : vulnerabilityDataProviders) {
             if (!all.contains(provider)) {
                 all.add(provider);
             }
@@ -87,30 +226,19 @@ public final class Services {
         return Collections.unmodifiableList(all);
     }
 
-    private static <T extends Service> List<T> load(Class<T> type, String kind) {
-        List<T> services = new ArrayList<>();
-        for (T service : ServiceLoader.load(type)) {
-            if (isAvailable(service)) {
-                LOGGER.info("{} data provider loaded: {} ({})", kind, service.id(),
-                        service.getClass().getName());
-                services.add(service);
+    /**
+     * Releases what the services hold, when the server shuts down. A service that throws is logged and
+     * the rest are still closed.
+     */
+    public void close() {
+        for (DataProvider provider : dataProviders()) {
+            try {
+                provider.close();
             }
-        }
-        if (services.isEmpty()) {
-            LOGGER.warn("no {} data provider is available", kind);
-        }
-        return Collections.unmodifiableList(services);
-    }
-
-    private static boolean isAvailable(Service service) {
-        try {
-            service.available();
-            return true;
-        }
-        catch (ServiceUnavailableException e) {
-            LOGGER.warn("service " + service.id() + " is unavailable and will not be used: "
-                    + e.getMessage());
-            return false;
+            catch (RuntimeException | LinkageError x) {
+                LOGGER.error("service " + provider.getClass().getName() + " failed while it was being "
+                        + "closed", x);
+            }
         }
     }
 }

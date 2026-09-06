@@ -6,6 +6,7 @@ package io.sbomble.api;
 import io.sbomble.spi.ComponentDataProvider;
 import io.sbomble.spi.DataProvider;
 import io.sbomble.spi.ServiceUnavailableException;
+import io.sbomble.spi.Services;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -89,6 +90,14 @@ public class NodePropertiesTest {
         }
     }
 
+    /**
+     * A registry with nothing in it. These tests drive the collecting with providers of their own rather
+     * than with the ones a server would have loaded, so the registry is only there to be handed over.
+     */
+    private static Services none() {
+        return Services.load(id -> null, List.of());
+    }
+
     private static Map<String,Object> properties(String... keysAndValues) {
         Map<String,Object> map = new LinkedHashMap<>();
         for (int i = 0; i < keysAndValues.length; i = i + 2) {
@@ -103,7 +112,7 @@ public class NodePropertiesTest {
         List<DataProvider> providers = List.of(
                 new Answers("one", properties("a", "1")),
                 new Answers("two", properties("b", "2")));
-        Map<String,Object> collected = new NodeProperties(3000).collect(providers, "any");
+        Map<String,Object> collected = new NodeProperties(none(), 3000).collect(providers, "any");
         assertEquals(List.of("one", "two"), new ArrayList<>(collected.keySet()));
         assertEquals(properties("a", "1"), collected.get("one"));
         assertEquals(properties("b", "2"), collected.get("two"));
@@ -118,7 +127,7 @@ public class NodePropertiesTest {
         List<DataProvider> providers = List.of(
                 new Throws("unknown", new IllegalArgumentException("no such component")),
                 new Answers("known", properties("a", "1")));
-        Map<String,Object> collected = new NodeProperties(3000).collect(providers, "any");
+        Map<String,Object> collected = new NodeProperties(none(), 3000).collect(providers, "any");
         assertFalse(collected.containsKey("unknown"));
         assertTrue(collected.containsKey("known"));
     }
@@ -127,7 +136,7 @@ public class NodePropertiesTest {
     @Test
     public void testProviderWithNoPropertiesIsLeftOut() {
         List<DataProvider> providers = List.of(new Answers("empty", properties()));
-        assertTrue(new NodeProperties(3000).collect(providers, "any").isEmpty());
+        assertTrue(new NodeProperties(none(), 3000).collect(providers, "any").isEmpty());
     }
 
     /**
@@ -139,7 +148,7 @@ public class NodePropertiesTest {
         List<DataProvider> providers = List.of(
                 new Throws("down", new ServiceUnavailableException("the backend answered 503")),
                 new Answers("up", properties("a", "1")));
-        Map<String,Object> collected = new NodeProperties(3000).collect(providers, "any");
+        Map<String,Object> collected = new NodeProperties(none(), 3000).collect(providers, "any");
         assertEquals(Map.of(NodeProperties.ERROR, "the backend answered 503"), collected.get("down"));
         // the provider that answered is not affected by the one that did not
         assertEquals(properties("a", "1"), collected.get("up"));
@@ -150,7 +159,7 @@ public class NodePropertiesTest {
     public void testProviderThatThrowsUnexpectedlyContributesAnError() {
         List<DataProvider> providers = List.of(
                 new Throws("broken", new IllegalStateException("no connection pool")));
-        Map<String,Object> collected = new NodeProperties(3000).collect(providers, "any");
+        Map<String,Object> collected = new NodeProperties(none(), 3000).collect(providers, "any");
         assertEquals(Map.of(NodeProperties.ERROR, "no connection pool"), collected.get("broken"));
     }
 
@@ -159,7 +168,7 @@ public class NodePropertiesTest {
     public void testProviderThatOverrunsTimesOut() {
         List<DataProvider> providers = List.of(new Slow("slow", 10000), new Answers("fast",
                 properties("a", "1")));
-        Map<String,Object> collected = new NodeProperties(200).collect(providers, "any");
+        Map<String,Object> collected = new NodeProperties(none(), 200).collect(providers, "any");
         assertTrue(String.valueOf(((Map<?,?>) collected.get("slow")).get(NodeProperties.ERROR))
                 .contains("200ms"));
         assertEquals(properties("a", "1"), collected.get("fast"));
@@ -174,7 +183,7 @@ public class NodePropertiesTest {
         List<DataProvider> providers = List.of(new Slow("a", 10000), new Slow("b", 10000),
                 new Slow("c", 10000));
         long started = System.currentTimeMillis();
-        Map<String,Object> collected = new NodeProperties(400).collect(providers, "any");
+        Map<String,Object> collected = new NodeProperties(none(), 400).collect(providers, "any");
         long took = System.currentTimeMillis() - started;
         assertEquals(3, collected.size());
         assertTrue(took < 2000, "three providers that time out took " + took + "ms, the timeout is 400ms");
@@ -194,7 +203,7 @@ public class NodePropertiesTest {
                 return Map.of("a", "1");
             }
         };
-        new NodeProperties(3000).collect(List.of(counting), "any");
+        new NodeProperties(none(), 3000).collect(List.of(counting), "any");
         assertEquals(1, calls.get());
     }
 }

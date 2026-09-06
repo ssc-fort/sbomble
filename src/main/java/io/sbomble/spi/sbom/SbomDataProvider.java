@@ -3,13 +3,14 @@
  */
 package io.sbomble.spi.sbom;
 
-import io.sbomble.model.CurrentSbom;
 import io.sbomble.model.Index;
 import io.sbomble.model.Node;
 import io.sbomble.spi.DataProvider;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
+import java.util.function.Supplier;
 
 /**
  * Common super type of the data providers that answer from the SBOM document that is loaded.
@@ -30,6 +31,12 @@ import java.util.Map;
  * <p>They are always available: they need nothing but the document, and say they do not know a node
  * while no document is loaded.</p>
  *
+ * <p>These are not extensions and are not found by the service loader. They are part of the server, so
+ * the server constructs them and gives them the model directly -- which is why they are the one kind of
+ * service that sees more than {@link io.sbomble.spi.Context} offers. An extension gets the document and
+ * its own settings, and nothing of the domain model; that is what lets an extension be built against the
+ * SPI alone.</p>
+ *
  * @author jens dietrich
  */
 abstract class SbomDataProvider implements DataProvider {
@@ -39,6 +46,17 @@ abstract class SbomDataProvider implements DataProvider {
 
     /** The name all providers of this package report, used as the header of their block in a UI. */
     static final String NAME = "SBOM";
+
+    /**
+     * The index of the SBOM that is loaded, asked for when it is needed rather than kept: the server
+     * builds a new index for every document it imports, and a provider answers about whichever one is
+     * loaded when it is asked.
+     */
+    private final Supplier<Index> index;
+
+    SbomDataProvider(Supplier<Index> index) {
+        this.index = Objects.requireNonNull(index, "a provider needs the model to answer from");
+    }
 
     @Override
     public final String id() {
@@ -71,8 +89,8 @@ abstract class SbomDataProvider implements DataProvider {
         if (id == null || id.trim().isEmpty()) {
             throw new IllegalArgumentException("the id of a node must not be empty");
         }
-        Index index = CurrentSbom.get();
-        Node node = node(index, id);
+        Index current = this.index.get();
+        Node node = node(current, id);
         if (node == null) {
             // the document does not have this node -- it may still be one another provider knows
             throw new IllegalArgumentException("the SBOM that is loaded has no node with the id " + id);
@@ -80,7 +98,7 @@ abstract class SbomDataProvider implements DataProvider {
         // the fields the document records for the node first, in the order the document has them, and
         // then the relationships it puts the node in
         Map<String,Object> data = new LinkedHashMap<>(node.getProperties());
-        relationships(index, node, data);
+        relationships(current, node, data);
         return data;
     }
 

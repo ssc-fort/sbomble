@@ -70,6 +70,13 @@
         <artifactId>spring-boot-maven-plugin</artifactId>
         <configuration>
           <mainClass>io.sbomble.Sbomble</mainClass>
+          <!--
+            ZIP rather than the default JAR: it makes PropertiesLauncher the launcher of the executable
+            jar, which is what understands loader.path and therefore what lets plugins be dropped into a
+            directory beside the jar rather than built into it. See the Extensions section of the README.
+            The jar is still started with java -jar sbomble.jar.
+          -->
+          <layout>ZIP</layout>
         </configuration>
         <executions>
           <execution>

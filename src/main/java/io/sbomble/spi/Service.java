@@ -7,6 +7,30 @@ package io.sbomble.spi;
 public interface Service {
 
     /**
+     * Prepares this service for use. Called once, before {@link #available()} and before the service is
+     * asked anything, with a context that belongs to this service alone.
+     *
+     * <p>This is where a service reads its settings, opens what it needs, and keeps the context for
+     * later -- a service is constructed by the java service loader, so this is the only thing it is
+     * given. A service that needs nothing does not have to implement it.</p>
+     *
+     * <p>A service that throws here is not loaded, and the server reports why. Throw rather than leave
+     * the service half built: everything after this call assumes it worked.</p>
+     *
+     * @param context what the server offers this service, see {@link Context}
+     * @throws ServiceUnavailableException if the service cannot be prepared, e.g. it is not configured
+     */
+    default void init(Context context) throws ServiceUnavailableException {}
+
+    /**
+     * Releases what this service holds. Called once, when the server shuts down, and only on a service
+     * that was initialised. A service that holds nothing -- no client, no thread, no open file -- does
+     * not have to implement it. It is not called on a service that failed to initialise, and anything it
+     * throws is logged and otherwise ignored: shutdown carries on.
+     */
+    default void close() {}
+
+    /**
      * Check service for availability *before* actually using it.
      * The service can still become unavailable later while using it, so data also throws the exception.
      * @throws ServiceUnavailableException if the service is not available

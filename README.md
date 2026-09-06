@@ -570,3 +570,29 @@ SBOMs used by the tests, where they come from and how they were validated are de
   needs an explicit compare API with its own semantics, not a shared model, for the reason given under
   *Domain model* above.
 - SPDX 3.x, and the SPDX tag-value serialisation.
+
+## Plugin Development
+
+There is an example plugin in `example-plugin/` .  
+o build this, first install the current version of _sbomble_ to be used as a dependency by the plugin:
+
+```
+// install sbomble to be used as dependency by the plugin
+mvn install:install-file \
+  -Dfile=target/sbomble.jar.original \
+  -DpomFile=pom.xml \
+  -Dpackaging=jar
+  
+// build plugin  
+cd example-plugin  
+mvn package
+
+// then copy the build jar from example/build/plugin into the ext folder
+cp target/*.jar ../ext
+
+// run sbomble with plugin(s)
+cd ..
+java -Dloader.path=ext -jar target/sbomble.jar example-sboms/daleq.json
+```
+
+
