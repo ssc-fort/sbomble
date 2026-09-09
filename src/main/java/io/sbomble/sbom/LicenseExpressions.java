@@ -8,6 +8,7 @@ import io.sbomble.model.LicenseDictionary;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 /**
@@ -18,17 +19,24 @@ import java.util.regex.Pattern;
  * <p>Exceptions stay with the license they belong to, i.e. <code>GPL-2.0-only WITH
  * Classpath-exception-2.0</code> is one license.</p>
  *
+ * <p>An expression that conforms to the SPDX grammar is read by {@link SpdxExpressions}, which delegates
+ * to the reference implementation rather than to rules of ours. The grammar is normative and CycloneDX
+ * defers to it, so where a document is right, the specification decides what it says.</p>
+ *
  * <p>The field often does not hold an expression at all. Tools write the name a project gave its license
- * into it, and those names contain the words and the punctuation that the SPDX grammar uses as operators,
- * so a name that is read as an expression falls apart into pieces that are not licenses. Three rules
- * prevent that, and every one of them comes from a document in <code>example-sboms</code>:</p>
+ * into it, and the grammar admits only the short-form identifiers of the SPDX license list as operands, so
+ * such a value is not an expression and the reference implementation rejects it -- correctly. It still has
+ * to be read, because it is what the documents say: those names contain the words and the punctuation that
+ * the SPDX grammar uses as operators, so a name that is read as an expression falls apart into pieces that
+ * are not licenses. Three rules prevent that, and every one of them comes from a document in
+ * <code>example-sboms</code>:</p>
  *
  * <ul>
  * <li><b>Only the upper case operators separate licenses.</b> The SPDX grammar writes <code>AND</code>
  *     and <code>OR</code> in upper case, so <code>BSD 3-Clause "New" or "Revised" License</code> is one
  *     license -- the lower case "or" is part of the name the license is published under. An expression
  *     that is written in lower case throughout is still read as one, as long as its operands are single
- *     words (<code>mit or apache-2.0</code>).</li>
+ *     words (<code>mit or apache-2.0</code>), which is what SPDX 3.0.1 permits.</li>
  * <li><b>A version is not a license.</b> <code>The Apache License, Version 2.0</code> arrives as
  *     <code>The Apache License OR  Version 2.0</code>, because the comma of the name was written as an
  *     operator somewhere upstream. "Version 2.0" says which version of the license before it is meant, so
@@ -69,6 +77,12 @@ public final class LicenseExpressions {
         if (value.isEmpty() || isNoAssertion(value)) {
             return licenses;
         }
+        // what the specification says, where the document says something the specification recognises
+        Optional<List<String>> conforming = SpdxExpressions.licenses(value);
+        if (conforming.isPresent()) {
+            return conforming.get();
+        }
+        // and what the document says otherwise, which is usually the name of a license
         String[] operands;
         if (OPERATORS.matcher(value).find()) {
             // parentheses group the operands of an expression, they are not part of a license
@@ -98,6 +112,19 @@ public final class LicenseExpressions {
             }
         }
         return licenses;
+    }
+
+    /**
+     * True if the value of a license field is an SPDX license expression, i.e. if it conforms to the
+     * grammar the SPDX specification defines and CycloneDX requires. A value that is not one is still
+     * read, as the name of a license -- see {@link #split(String)}.
+     */
+    public static boolean isSpdxLicenseExpression(String expression) {
+        if (expression == null) {
+            return false;
+        }
+        String value = LicenseDictionary.unwrap(expression);
+        return !value.isEmpty() && SpdxExpressions.conforms(value);
     }
 
     /**

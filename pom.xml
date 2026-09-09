@@ -22,6 +22,7 @@
   <properties>
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <spdx.library.version>2.0.4</spdx.library.version>
   </properties>
 
   <licenses>
@@ -44,6 +45,20 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-web</artifactId>
+    </dependency>
+
+    <!--
+      The reference implementation of the SPDX specification, used to read the license expressions of an
+      SBOM. The grammar is normative and CycloneDX defers to it, so an expression that conforms is read by
+      the implementation the specification's own authors maintain rather than by rules of ours.
+
+      It is used offline: see SpdxExpressions.OFFLINE_PROPERTY, which stops it downloading the license
+      list from spdx.org the first time it is asked about a license.
+    -->
+    <dependency>
+      <groupId>org.spdx</groupId>
+      <artifactId>java-spdx-library</artifactId>
+      <version>${spdx.library.version}</version>
     </dependency>
 
     <!-- parses package urls (purls), used to build the url of a component in its repository -->
