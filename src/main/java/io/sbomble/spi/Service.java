@@ -1,5 +1,8 @@
 package io.sbomble.spi;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * Abstract interface for pluggable services.
  * @author jens dietrich
@@ -56,6 +59,25 @@ public interface Service {
      */
     default String id() {
         return this.getClass().getName();
+    }
+
+
+    /**
+     * Allow plugins to use the central logging system through this factory.
+     * @param name
+     * @return
+     */
+    default Logger getLogger(String name) {
+        return LoggerFactory.getLogger(name);
+    }
+
+    /**
+     * Allow plugins to use the central logging system through this factory.
+     * @param clazz
+     * @return
+     */
+    default Logger getLogger(Class clazz) {
+        return LoggerFactory.getLogger(clazz);
     }
 
 }
