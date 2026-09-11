@@ -98,8 +98,11 @@ public class LicensesTest {
     public void testOnlyTheOperatorsOfTheGrammarSeparateLicenses() {
         assertEquals(Arrays.asList("BSD 3-Clause \"New\" or \"Revised\" License (BSD-3-Clause)"),
                 LicenseExpressions.split("(BSD 3-Clause \"New\" or \"Revised\" License (BSD-3-Clause))"));
-        // the splitter reports the operands as the document wrote them, the dictionary reads them
-        assertEquals(Arrays.asList("mit", "apache-2.0"), LicenseExpressions.split("mit or apache-2.0"));
+        // an expression written in lower case throughout conforms -- SPDX 3.0.1 matches the operators
+        // case sensitively but admits the lower case spelling -- so it is read by the reference
+        // implementation, which answers with the identifiers of the license list rather than with the
+        // spelling of the document
+        assertEquals(Arrays.asList("MIT", "Apache-2.0"), LicenseExpressions.split("mit or apache-2.0"));
         assertEquals(Arrays.asList("MIT", "Apache-2.0"), LicenseExpressions.split("MIT or Apache-2.0"));
         assertEquals("MIT", LicenseDictionary.shortName("mit"));
     }

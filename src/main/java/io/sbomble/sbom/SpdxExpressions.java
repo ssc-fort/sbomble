@@ -5,8 +5,6 @@ package io.sbomble.sbom;
 
 import io.sbomble.SBOMParser;
 import org.slf4j.Logger;
-import org.spdx.core.DefaultModelStore;
-import org.spdx.core.ModelCopyManager;
 import org.spdx.library.LicenseInfoFactory;
 import org.spdx.library.SpdxModelFactory;
 import org.spdx.library.model.v2.license.AnyLicenseInfo;
@@ -22,6 +20,7 @@ import org.spdx.storage.simple.InMemSpdxStore;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 /**
  * Reads an SPDX license expression with the reference implementation, <code>org.spdx</code>'s
@@ -56,13 +55,55 @@ public final class SpdxExpressions {
      */
     static final String OFFLINE_PROPERTY = "org.spdx.useJARLicenseInfoOnly";
 
-    /** The document the parsed expressions belong to. Nothing is written, the store is a scratch pad. */
+    /**
+     * The document the objects of a parsed expression belong to.
+     *
+     * <p>Reading an expression builds model objects, and the library puts them in a store. Every parse is
+     * given a store of its own rather than the library's default one: the default is global to the JVM,
+     * has to be initialised before anything asks the library a question, and would be shared with anything
+     * else here that used the library -- a plugin, say. A store per parse needs none of that, is a hash
+     * map, is not shared between threads, and is collected with the objects in it.</p>
+     */
     private static final String DOCUMENT_URI = "https://sbomble.io/spdx/license-expressions";
 
     /** An expression nests, so reading it recurses. No real expression comes close to this. */
     private static final int MAX_DEPTH = 64;
 
+    /**
+     * A license a document defines itself, which the license list cannot be asked about:
+     * <code>license-ref = ["DocumentRef-"(idstring)":"]"LicenseRef-"(idstring)</code>, with
+     * <code>idstring = 1*(ALPHA / DIGIT / "-" / "." )</code>.
+     */
+    private static final Pattern LICENSE_REF =
+            Pattern.compile("(DocumentRef-[A-Za-z0-9.\\-]+:)?LicenseRef-[A-Za-z0-9.\\-]+");
+
+    /**
+     * Thrown where the library answered with something that is not part of the license expression
+     * grammar. It does not always reject a value that is not an expression: asked about
+     * <code>The Apache License OR  Version 2.0</code> it answers with one object that stands for the
+     * whole string rather than with a disjunction of two licenses. Taking that at face value would report
+     * the unsplit expression as the name of a license, so it counts as "cannot read this" and the value is
+     * read as a name instead.
+     */
+    private static final class NotAnExpression extends Exception {
+
+        private static final long serialVersionUID = 1L;
+
+        NotAnExpression(String message) {
+            super(message);
+        }
+    }
+
     private SpdxExpressions() {}
+
+    /**
+     * Reads an expression into the model objects it is made of, in a store of this parse's own. The copy
+     * manager is optional and nothing is copied between stores here, so none is passed.
+     */
+    private static AnyLicenseInfo parse(String expression) throws Exception {
+        return LicenseInfoFactory.parseSPDXLicenseStringCompatV2(
+                expression, new InMemSpdxStore(), DOCUMENT_URI, null);
+    }
 
     /**
      * Prepares the library once, on first use. It is a holder class so that this happens under the class
@@ -80,17 +121,12 @@ public final class SpdxExpressions {
                 if (System.getProperty(OFFLINE_PROPERTY) == null) {
                     System.setProperty(OFFLINE_PROPERTY, "true");
                 }
+                // registers the model classes; the default store is deliberately not initialised, see
+                // DOCUMENT_URI
                 SpdxModelFactory.init();
-                try {
-                    DefaultModelStore.initialize(new InMemSpdxStore(), DOCUMENT_URI, new ModelCopyManager());
-                } catch (RuntimeException alreadyInitialised) {
-                    // something else in this JVM got there first, which is fine: the store is only a
-                    // scratch pad for the objects a parsed expression is made of
-                    LOGGER.debug("the default SPDX model store was already initialised", alreadyInitialised);
-                }
                 // a parse that works proves the license list is readable, which is what the offline
                 // setting above is about
-                LicenseInfoFactory.parseSPDXLicenseStringCompatV2("Apache-2.0");
+                parse("Apache-2.0");
                 LOGGER.info("reading SPDX license expressions with java-spdx-library, license list {}",
                         LicenseInfoFactory.getLicenseListVersion());
                 return true;
@@ -117,7 +153,7 @@ public final class SpdxExpressions {
         }
         AnyLicenseInfo parsed;
         try {
-            parsed = LicenseInfoFactory.parseSPDXLicenseStringCompatV2(expression.trim());
+            parsed = parse(expression.trim());
         } catch (Exception notAnExpression) {
             // the common case: the field holds the name of a license rather than an expression
             LOGGER.debug("not an SPDX license expression: {} ({})", expression, notAnExpression.toString());
@@ -129,6 +165,10 @@ public final class SpdxExpressions {
         List<String> licenses = new ArrayList<>();
         try {
             flatten(parsed, licenses, 0);
+        } catch (NotAnExpression notAnExpression) {
+            // the library answered, but with something the grammar does not have -- the other common case
+            LOGGER.debug("not an SPDX license expression: {} ({})", expression, notAnExpression.getMessage());
+            return Optional.empty();
         } catch (Exception cannotRead) {
             LOGGER.debug("cannot read the parsed expression {}", expression, cannotRead);
             return Optional.empty();
@@ -178,7 +218,16 @@ public final class SpdxExpressions {
         }
         if (node instanceof SimpleLicensingInfo) {
             // a listed license, or a LicenseRef- the document defines
-            return ((SimpleLicensingInfo) node).getLicenseId();
+            String id = ((SimpleLicensingInfo) node).getLicenseId();
+            // The operands of the grammar are the short-form identifiers of the license list, plus the
+            // LicenseRef- of a license a document defines itself. Anything else is a piece of text the
+            // library kept rather than an identifier it recognised, and the license list is what knows
+            // the difference -- "v2" is spelled like an identifier and is not one.
+            if (id == null
+                    || !(LicenseInfoFactory.isSpdxListedLicenseId(id) || LICENSE_REF.matcher(id).matches())) {
+                throw new NotAnExpression("not an SPDX license identifier: " + id);
+            }
+            return id;
         }
         if (node instanceof OrLaterOperator) {
             SimpleLicensingInfo license = ((OrLaterOperator) node).getLicense();
@@ -193,8 +242,9 @@ public final class SpdxExpressions {
             LicenseException exception = with.getException();
             return exception == null ? license : license + " WITH " + exception.getLicenseExceptionId();
         }
-        // nothing else is part of the grammar; whatever it is, it is written as the library writes it
-        String written = node.toString();
-        return LicenseExpressions.namesALicense(written) ? written : null;
+        // Nothing else is part of the grammar. The library answers with an object of its own where a
+        // value is not an expression, and that object stands for the whole string -- see NotAnExpression.
+        throw new NotAnExpression(node.getClass().getName() + " is not part of the license expression "
+                + "grammar: " + node);
     }
 }
