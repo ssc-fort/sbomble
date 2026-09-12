@@ -19,6 +19,57 @@ schedule and under its own licence, and it is never merged into `sbomble.jar`.
 
 ## Build and install
 
+The plugin compiles against **`io.github.jensdietrich:sbomble-spi`** -- `io.sbomble.spi` and the
+`io.sbomble.model` types its methods speak in -- with scope `provided`. That one dependency has to be
+resolvable before `mvn package` will get anywhere; nothing else is needed, and in particular the server
+itself is *not* a dependency of a plugin.
+
+### Satisfying the dependency
+
+**From a local build of sbomble.** The simplest route, and the only one that works for a version that has
+not been released yet:
+
+```
+cd ..            # the root of the sbomble repository
+mvn install      # installs sbomble-spi (and sbomble-server) into ~/.m2
+```
+
+`mvn install` at the root installs both modules. `mvn -pl spi install` installs only `sbomble-spi`, which
+is all a plugin needs and is quicker.
+
+**From GitHub Packages.** For a plugin kept outside this repository there is no sbomble checkout to build,
+and the released artifact is resolved from the repository declared in `pom.xml`:
+
+```xml
+<repository>
+  <id>github</id>
+  <url>https://maven.pkg.github.com/ssc-fort/sbomble</url>
+</repository>
+```
+
+GitHub Packages requires authentication even for a public package, so add a matching `<server>` to
+`~/.m2/settings.xml` with a personal access token that has the `read:packages` scope:
+
+```xml
+<settings>
+  <servers>
+    <server>
+      <id>github</id>
+      <username>your-github-username</username>
+      <password>ghp_your_token_with_read_packages</password>
+    </server>
+  </servers>
+</settings>
+```
+
+The `<id>` must be `github`, matching the `<id>` of the repository in `pom.xml`. Without this, resolution
+fails with a 401 and Maven reports the artifact as missing.
+
+Set `sbomble.spi.version` in `pom.xml` to the version of the server the plugin is to run in. The SPI is
+what the two agree on, so a plugin built against `sbomble-spi` 0.0.7 belongs in a `sbomble-server` 0.0.7.
+
+### Building
+
 ```
 cd example-plugin
 mvn package
@@ -65,8 +116,8 @@ Copy this project, then:
    `osv`, `depsdev`, `mycorp-inventory`. Two services of the same kind must not share one.
 2. Put your classes in **your own package**, not in `io.sbomble.*`. Everything in the extensions
    directory shares one class loader with the server.
-3. Keep the sbomble dependency `provided`. The server brings the SPI; a plugin that bundled its own copy
-   would implement interfaces the server does not recognise.
+3. Keep the `sbomble-spi` dependency `provided`. The server brings the SPI with it; a plugin that
+   bundled its own copy would implement interfaces the server does not recognise.
 4. Do not repackage as an executable jar. A plugin is a plain jar with classes and a `META-INF/services`
    entry.
 5. If you need libraries the server also uses, shade them under a relocated package. See the note in
