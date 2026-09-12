@@ -21,17 +21,39 @@ in `server/src/main/resources/application.properties`.
 ### Modules
 
 ```
+.         io.github.jensdietrich:sbomble-parent -- the aggregator, packaging pom. Builds nothing of its
+          own; `mvn package` and `mvn install` here build both modules below.
 spi/      io.github.jensdietrich:sbomble-spi -- io.sbomble.spi and the io.sbomble.model types its
           methods speak in. A plain library, slf4j its only dependency, knows nothing of the server.
           This is what a plugin is built against.
-server/   io.github.jensdietrich:sbomble -- the server, packaged as the executable jar. Depends on
-          sbomble-spi, and holds io.sbomble.spi.sbom, the providers that answer from the document,
-          which are implementations of the interface rather than part of it.
+server/   io.github.jensdietrich:sbomble-server -- the server. Depends on sbomble-spi, and holds
+          io.sbomble.spi.sbom, the providers that answer from the document, which are implementations
+          of the interface rather than part of it.
 ```
 
 Both are released together from the root aggregator. The split is what makes the interface usable as a
 compile dependency: an executable jar keeps its classes under `BOOT-INF/classes`, where a compiler cannot
 find them, so the server could never be the artifact a plugin is written against.
+
+#### Artifact names and file names
+
+The server is published as **`sbomble-server`**, not `sbomble`. The coordinates name a component and
+there are now three of them, so `sbomble-server-0.0.7.jar` in a repository says which one it is where a
+bare `sbomble-0.0.7.jar` would not -- and until 0.0.6 the artifact under that name was the executable jar,
+which is not usable as a dependency at all.
+
+The *file* the build produces keeps the short name: `mvn package` writes `server/target/sbomble.jar`, and
+that is what `java -jar` is pointed at. So:
+
+| | |
+|---|---|
+| `server/target/sbomble.jar` | the executable jar, what you run |
+| `sbomble-server-<version>.jar` | the same jar installed in `~/.m2` or published to GitHub Packages |
+| `sbomble-spi-<version>.jar` | the interface, what a plugin compiles against |
+
+A module's output goes to `<module>/target/`, so the path is `server/target/`, not `target/server/`.
+There is no jar at the top of the tree any more; a stale `target/` there is left over from before the
+split and can be deleted.
 
 
 ### The two states

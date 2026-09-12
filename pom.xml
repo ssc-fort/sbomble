@@ -25,12 +25,15 @@
     - sbomble-spi is what a plugin is written against: the service provider interface and the domain
       model its methods speak in. It is a plain library, has slf4j as its only dependency, and knows
       nothing about the server.
-    - sbomble is the server. It depends on sbomble-spi and is packaged by spring-boot-maven-plugin into
-      an executable jar, in which every class sits under BOOT-INF/classes. That is what an executable jar
-      is, and it is also why the server cannot be the artifact a plugin compiles against: the packages are
-      not visible to a compiler. Before the split this was worked around by installing
+    - sbomble-server is the server. It depends on sbomble-spi and is packaged by spring-boot-maven-plugin
+      into an executable jar, in which every class sits under BOOT-INF/classes. That is what an executable
+      jar is, and it is also why the server cannot be the artifact a plugin compiles against: the packages
+      are not visible to a compiler. Before the split this was worked around by installing
       target/sbomble.jar.original by hand; now a plugin depends on sbomble-spi and there is nothing to
       work around.
+
+    The server is sbomble-server rather than sbomble because coordinates name a component: the file it
+    produces is still server/target/sbomble.jar, which is what a user runs.
   -->
   <modules>
     <module>spi</module>

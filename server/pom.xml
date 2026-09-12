@@ -10,7 +10,12 @@
     <version>0.0.7</version>
   </parent>
 
-  <artifactId>sbomble</artifactId>
+  <!--
+    sbomble-server, not sbomble: the coordinates name the component, and there are two of them now.
+    The executable jar it produces is still server/target/sbomble.jar (see finalName below) - that is
+    what a user runs, and it has no version or component in its name to get wrong.
+  -->
+  <artifactId>sbomble-server</artifactId>
   <packaging>jar</packaging>
 
   <name>sbomble</name>
@@ -68,7 +73,11 @@
   </dependencies>
 
   <build>
-    <!-- mvn package produces server/target/sbomble.jar -->
+    <!--
+      mvn package produces server/target/sbomble.jar. The artifact installed and deployed under these
+      coordinates is sbomble-server-<version>.jar; the file in target/ keeps the short name because it is
+      the one a user types after java -jar.
+    -->
     <finalName>sbomble</finalName>
     <plugins>
       <plugin>
