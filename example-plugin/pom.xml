@@ -51,7 +51,7 @@
   <dependencies>
     <!--
       The service provider interface a plugin implements: io.sbomble.spi, and the io.sbomble.model types
-      its methods speak in. A plugin is built against the interface alone -- not against the server, which
+      its methods speak in. A plugin is built against the interface alone, not against the server, which
       is packaged as an executable jar and whose packages a compiler cannot see.
 
       PROVIDED, always. The server brings the SPI with it, and a plugin that bundled its own copy would

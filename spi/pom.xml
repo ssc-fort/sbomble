@@ -18,8 +18,8 @@
 
   <!--
     What a plugin compiles against, and nothing else: io.sbomble.spi and the io.sbomble.model types its
-    methods take and return. Nothing here knows about http, about Spring, or about how an SBOM is parsed
-    -- a provider is handed a model and answers with one.
+    methods take and return. Nothing here knows about http, about Spring, or about how an SBOM is parsed:
+    a provider is handed a model and answers with one.
 
     It is deliberately thin. slf4j is the only dependency, and it is an api: an implementation is
     whatever the process the plugin is loaded into brings, which for the server is logback.
