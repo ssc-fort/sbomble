@@ -15,18 +15,18 @@
 
   <groupId>io.github.jensdietrich</groupId>
   <artifactId>sbomble-example-plugin</artifactId>
-  <version>0.0.1</version>
+  <version>0.0.2</version>
   <packaging>jar</packaging>
 
   <name>sbomble example plugin</name>
-  <description>An example of an sbomble plugin: three data providers that answer with made up data</description>
+  <description>An example of a sbomble plugin: three data providers that answer with made up data</description>
 
-  <!--
-    An extension has a licence of its own. This one is under the licence sbomble is under, but that is a
-    choice and not a requirement: a plugin is a separate artifact and is never merged into sbomble.jar,
-    so its terms are its own. Read the Extensions section of the sbomble README before bundling a plugin
-    whose licence is not compatible with the rest of a distribution.
-  -->
+  <properties>
+    <maven.compiler.release>17</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <sbomble.spi.version>0.0.7</sbomble.spi.version>
+  </properties>
+
   <licenses>
     <license>
       <name>Apache License, Version 2.0</name>
@@ -34,13 +34,7 @@
     </license>
   </licenses>
 
-  <properties>
-    <maven.compiler.release>17</maven.compiler.release>
-    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <sbomble.version>0.0.4</sbomble.version>
-  </properties>
-
-  <!-- where sbomble itself is published, so that the SPI can be resolved -->
+  <!-- where sbomble-spi is published -->
   <repositories>
     <repository>
       <id>github</id>
@@ -50,20 +44,18 @@
 
   <dependencies>
     <!--
-      The service provider interface a plugin implements: io.sbomble.spi.
+      The service provider interface a plugin implements: io.sbomble.spi, and the io.sbomble.model types
+      its methods speak in. A plugin is built against the interface alone, not against the server, which
+      is packaged as an executable jar and whose packages a compiler cannot see.
 
       PROVIDED, always. The server brings the SPI with it, and a plugin that bundled its own copy would
       implement interfaces the server does not recognise. It is also why nothing of sbomble ends up in the
       plugin jar.
-
-      This depends on the whole server today, because the SPI ships inside it. Once the SPI is released as
-      an artifact of its own, this is the one line that changes (to sbomble-spi), and a plugin stops
-      being built against the server at all. Nothing else in this project depends on that.
     -->
     <dependency>
       <groupId>io.github.jensdietrich</groupId>
-      <artifactId>sbomble</artifactId>
-      <version>${sbomble.version}</version>
+      <artifactId>sbomble-spi</artifactId>
+      <version>${sbomble.spi.version}</version>
       <scope>provided</scope>
     </dependency>
   </dependencies>

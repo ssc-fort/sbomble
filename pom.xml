@@ -5,12 +5,12 @@
   <modelVersion>4.0.0</modelVersion>
 
   <groupId>io.github.jensdietrich</groupId>
-  <artifactId>sbomble</artifactId>
-  <version>0.0.6</version>
-  <packaging>jar</packaging>
+  <artifactId>sbomble-parent</artifactId>
+  <version>0.0.7</version>
+  <packaging>pom</packaging>
 
-  <name>sbomble</name>
-  <description>A web based tool to view and analyse SBOMs</description>
+  <name>sbomble parent</name>
+  <description>Aggregator for the sbomble service provider interface and the sbomble server</description>
 
   <parent>
     <groupId>org.springframework.boot</groupId>
@@ -19,10 +19,30 @@
     <relativePath/>
   </parent>
 
+  <!--
+    Two artifacts, released together:
+
+    - sbomble-spi is what a plugin is written against: the service provider interface and the domain
+      model its methods speak in. It is a plain library, has slf4j as its only dependency, and knows
+      nothing about the server.
+    - sbomble-server is the server. It depends on sbomble-spi and is packaged by spring-boot-maven-plugin
+      into an executable jar, in which every class sits under BOOT-INF/classes. That is what an executable
+      jar is, and it is also why the server cannot be the artifact a plugin compiles against: the packages
+      are not visible to a compiler. Before the split this was worked around by installing
+      target/sbomble.jar.original by hand; now a plugin depends on sbomble-spi and there is nothing to
+      work around.
+
+    The server is sbomble-server rather than sbomble because coordinates name a component: the file it
+    produces is still server/target/sbomble.jar, which is what a user runs.
+  -->
+  <modules>
+    <module>spi</module>
+    <module>server</module>
+  </modules>
+
   <properties>
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <spdx.library.version>2.0.4</spdx.library.version>
   </properties>
 
   <licenses>
@@ -40,68 +60,4 @@
     </repository>
   </distributionManagement>
 
-  <dependencies>
-    <!-- REST API, embedded tomcat, jackson, slf4j + logback (via spring-boot-starter-logging) -->
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-web</artifactId>
-    </dependency>
-
-    <!--
-      The reference implementation of the SPDX specification, used to read the license expressions of an
-      SBOM. The grammar is normative and CycloneDX defers to it, so an expression that conforms is read by
-      the implementation the specification's own authors maintain rather than by rules of ours.
-
-      It is used offline: see SpdxExpressions.OFFLINE_PROPERTY, which stops it downloading the license
-      list from spdx.org the first time it is asked about a license.
-    -->
-    <dependency>
-      <groupId>org.spdx</groupId>
-      <artifactId>java-spdx-library</artifactId>
-      <version>${spdx.library.version}</version>
-    </dependency>
-
-    <!-- parses package urls (purls), used to build the url of a component in its repository -->
-    <dependency>
-      <groupId>com.github.package-url</groupId>
-      <artifactId>packageurl-java</artifactId>
-      <version>1.5.0</version>
-    </dependency>
-
-    <!-- junit5, assertj, spring-test -->
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-test</artifactId>
-      <scope>test</scope>
-    </dependency>
-  </dependencies>
-
-  <build>
-    <!-- mvn package produces target/sbomble.jar -->
-    <finalName>sbomble</finalName>
-    <plugins>
-      <plugin>
-        <groupId>org.springframework.boot</groupId>
-        <artifactId>spring-boot-maven-plugin</artifactId>
-        <configuration>
-          <mainClass>io.sbomble.Sbomble</mainClass>
-          <!--
-            ZIP rather than the default JAR: it makes PropertiesLauncher the launcher of the executable
-            jar, which is what understands loader.path and therefore what lets plugins be dropped into a
-            directory beside the jar rather than built into it. See the Extensions section of the README.
-            The jar is still started with java -jar sbomble.jar.
-          -->
-          <layout>ZIP</layout>
-        </configuration>
-        <executions>
-          <execution>
-            <goals>
-              <!-- builds an executable jar including all dependencies -->
-              <goal>repackage</goal>
-            </goals>
-          </execution>
-        </executions>
-      </plugin>
-    </plugins>
-  </build>
 </project>
