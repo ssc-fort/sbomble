@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>io.github.jensdietrich</groupId>
+    <artifactId>sbomble-parent</artifactId>
+    <version>0.0.7</version>
+  </parent>
+
+  <artifactId>sbomble-spi</artifactId>
+  <packaging>jar</packaging>
+
+  <name>sbomble spi</name>
+  <description>The service provider interface a sbomble plugin implements, and the domain model it speaks in</description>
+
+  <!--
+    What a plugin compiles against, and nothing else: io.sbomble.spi and the io.sbomble.model types its
+    methods take and return. Nothing here knows about http, about Spring, or about how an SBOM is parsed
+    -- a provider is handed a model and answers with one.
+
+    It is deliberately thin. slf4j is the only dependency, and it is an api: an implementation is
+    whatever the process the plugin is loaded into brings, which for the server is logback.
+
+    io.sbomble.spi.sbom is NOT here. Those are the providers the server answers from the document with,
+    which is to say implementations of this interface rather than part of it, and they live with the
+    server.
+  -->
+  <dependencies>
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-api</artifactId>
+    </dependency>
+
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+</project>

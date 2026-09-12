@@ -7,16 +7,32 @@ domain model, and a web client that renders the model as a mermaid dependency gr
 
 ```
 mvn package
-java -jar target/sbomble.jar [sbom-file]
+java -jar server/target/sbomble.jar [sbom-file]
 ```
 
 Then open the client:
 
 **http://localhost:8080/**
 
-`mvn package` builds `target/sbomble.jar`, an executable jar that contains all dependencies and the
+`mvn package` builds `server/target/sbomble.jar`, an executable jar that contains all dependencies and the
 client. The server runs on `localhost:8080` by default, the port and the application name are configured
-in `src/main/resources/application.properties`.
+in `server/src/main/resources/application.properties`.
+
+### Modules
+
+```
+spi/      io.github.jensdietrich:sbomble-spi -- io.sbomble.spi and the io.sbomble.model types its
+          methods speak in. A plain library, slf4j its only dependency, knows nothing of the server.
+          This is what a plugin is built against.
+server/   io.github.jensdietrich:sbomble -- the server, packaged as the executable jar. Depends on
+          sbomble-spi, and holds io.sbomble.spi.sbom, the providers that answer from the document,
+          which are implementations of the interface rather than part of it.
+```
+
+Both are released together from the root aggregator. The split is what makes the interface usable as a
+compile dependency: an executable jar keeps its classes under `BOOT-INF/classes`, where a compiler cannot
+find them, so the server could never be the artifact a plugin is written against.
+
 
 ### The two states
 
@@ -195,7 +211,7 @@ domain model into a mermaid figure happens on the server (`io.sbomble.MermaidGen
 There is deliberately no details table -- component, vulnerability and license details are available from
 the API and will be presented differently.
 
-`src/main/resources/static/mermaid.min.js` is mermaid 11.17.2, the unmodified `dist/mermaid.min.js` from
+`server/src/main/resources/static/mermaid.min.js` is mermaid 11.17.2, the unmodified `dist/mermaid.min.js` from
 the [mermaid npm package](https://www.npmjs.com/package/mermaid) (MIT). It is vendored so that the client
 works without internet access.
 
@@ -315,7 +331,7 @@ program rather than being part of what ships. It is false until one of three rul
    a maven scope is, and neither cdxgen nor trivy writes one, which is why the junit stack of
    `example-sboms/daleq.json` and `example-sboms/yamf.json` used to be drawn as runtime dependencies. A
    component whose id -- its purl or its CPE -- matches one of the regular expressions in
-   `src/main/resources/masterdata/test-frameworks.regex` is a test dependency. That file is master data:
+   `spi/src/main/resources/masterdata/test-frameworks.regex` is a test dependency. That file is master data:
    one pattern per line, a comment above each saying what it is for, matched case insensitively, and a
    line that does not compile is logged and skipped rather than failing the import. Entries can be added
    and removed there without touching any code.
@@ -376,7 +392,7 @@ one of its ten CVEs -- and a query over an ecosystem is not the record of anythi
 - a **CVE** addresses a record of the National Vulnerability Database
   (`https://nvd.nist.gov/vuln/detail/CVE-2021-44228`), a **GHSA id** a record of the GitHub advisory
   database. Ids of other schemes have no pattern and return 404.
-- a **license short name** is looked up in `src/main/resources/masterdata/licenses.properties`, which associates the
+- a **license short name** is looked up in `server/src/main/resources/masterdata/licenses.properties`, which associates the
   short names sbomble uses as license ids (see `LicenseDictionary`) with the page the license is defined
   on -- `Apache-2.0 = https://www.apache.org/licenses/LICENSE-2.0`. The page of the body that stewards the
   license is used where there is one (apache.org, gnu.org, mozilla.org, eclipse.org, ...), the page of the
@@ -411,7 +427,7 @@ The conventions follow the cdx-spike prototype:
   how the client knows which API to ask for a node's details; a copy carries the id of the component it is
   a copy of. The icon goes in front of the line that names the node, so a copy shows
   `<<copy N/M>>` on its own line and the icon beside the name below it. The icons are SVGs served with the
-  client from `src/main/resources/static/icons`, referenced from the label by a relative path and sized in
+  client from `server/src/main/resources/static/icons`, referenced from the label by a relative path and sized in
   `em`, so they grow with the font of the figure.
 - Vulnerabilities are round nodes, and they hang off **components only, never off duplicated components**.
   A vulnerability affects a component, so it is drawn once, under the first node of that component that is
@@ -505,7 +521,7 @@ article (`The BSD License`). A license it does not know keeps the name it is wri
 resolved to an SPDX id) are reported as they are written rather than forced into something.
 
 `LicensesTest` holds the regressions: every string above, the licenses of daleq, and an invariant over
-every document in `src/test/resources` -- what is imported names a license.
+every document in `server/src/test/resources` -- what is imported names a license.
 
 ### Indexing
 
@@ -524,7 +540,8 @@ as `"expanded": false` (use `?expand=full` for the fully expanded tree, bounded 
 
 ### Data providers
 
-`io.sbomble.spi` is the service provider interface, `io.sbomble.spi.Services` loads the implementations
+`io.sbomble.spi` is the service provider interface, released as `sbomble-spi` (see *Modules* above).
+`io.sbomble.spi.Services` loads the implementations
 once and keeps the ones that were available. `io.sbomble.api.NodeProperties` asks them about a node and
 turns what they answer into the `properties` of a response.
 
@@ -539,7 +556,7 @@ have to be widened for the sake of the providers that happen to run in this proc
 
 ### Logging
 
-slf4j with a logback configuration in `src/main/resources/logback.xml` (console appender), with one logger
+slf4j with a logback configuration in `server/src/main/resources/logback.xml` (console appender), with one logger
 per part of the server: `io.sbomble.API` (REST calls, debug), `io.sbomble.SbomService` (which document was
 loaded and when it was let go of, info), `io.sbomble.SBOMParser` (parsing, info, also
 used by the format specific parsers), `io.sbomble.Indexer` (indexing, info) and
@@ -556,13 +573,13 @@ mvn test
 JUnit 5, with separate tests for the main parts (`APITest`, `SBOMParserTest`, `IndexerTest`,
 `MermaidGeneratorTest`) and for each SBOM format (`CycloneDXParserTest`, `SpdxParserTest`), plus
 `DomainModelTest` for the deduplication rules, `MetadataTest` for the metadata of every SBOM in
-`src/test/resources`, `LinkResolverTest` for the urls found for the nodes of every one of them,
+`server/src/test/resources`, `LinkResolverTest` for the urls found for the nodes of every one of them,
 `LicensesTest` for the way license fields are read, `ScopesTest` for the rules that decide which
 components are test dependencies, `IdsTest` for the rules that assign ids, `NodePropertiesTest` for the
 way the providers are asked and what happens when one of them does not answer, and
 `SbomDataProviderTest` for the providers that answer from the document. The
 SBOMs used by the tests, where they come from and how they were validated are described in
-`src/test/resources/testdata.md`.
+`server/src/test/resources/testdata.md`.
 
 ## Not done yet
 
@@ -573,26 +590,28 @@ SBOMs used by the tests, where they come from and how they were validated are de
 
 ## Plugin Development
 
-There is an example plugin in `example-plugin/` .  
-o build this, first install the current version of _sbomble_ to be used as a dependency by the plugin:
+There is an example plugin in `example-plugin/`. A plugin is built against `sbomble-spi`, the artifact
+that holds `io.sbomble.spi` and the `io.sbomble.model` types its methods speak in. It is never built
+against the server: `server/target/sbomble.jar` is an executable jar, every class in it sits under
+`BOOT-INF/classes`, and a compiler cannot see those packages.
 
 ```
-// install sbomble to be used as dependency by the plugin
-mvn install:install-file \
-  -Dfile=target/sbomble.jar.original \
-  -DpomFile=pom.xml \
-  -Dpackaging=jar
-  
-// build plugin  
-cd example-plugin  
+// install sbomble-spi, so that the plugin can resolve it
+mvn install
+
+// build plugin
+cd example-plugin
 mvn package
 
-// then copy the build jar from example/build/plugin into the ext folder
+// then copy the built jar into the ext folder
 cp target/*.jar ../ext
 
 // run sbomble with plugin(s)
 cd ..
-java -Dloader.path=ext -jar target/sbomble.jar example-sboms/daleq.json
+java -Dloader.path=ext -jar server/target/sbomble.jar example-sboms/daleq.json
 ```
 
-
+`mvn install` at the root installs both artifacts; a plugin developed outside this repository resolves
+`sbomble-spi` from GitHub Packages instead and needs no local build of sbomble at all. The scope of the
+dependency is `provided`: the server brings the interface with it, and a plugin that bundled its own copy
+would implement interfaces the server does not recognise.
