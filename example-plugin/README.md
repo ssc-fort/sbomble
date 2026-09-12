@@ -35,35 +35,7 @@ mvn install      # installs sbomble-spi (and sbomble-server) into ~/.m2
 ```
 
 `mvn install` at the root installs both modules. `mvn -pl spi install` installs only `sbomble-spi`, which
-is all a plugin needs and is quicker.
-
-**From GitHub Packages.** For a plugin kept outside this repository there is no sbomble checkout to build,
-and the released artifact is resolved from the repository declared in `pom.xml`:
-
-```xml
-<repository>
-  <id>github</id>
-  <url>https://maven.pkg.github.com/ssc-fort/sbomble</url>
-</repository>
-```
-
-GitHub Packages requires authentication even for a public package, so add a matching `<server>` to
-`~/.m2/settings.xml` with a personal access token that has the `read:packages` scope:
-
-```xml
-<settings>
-  <servers>
-    <server>
-      <id>github</id>
-      <username>your-github-username</username>
-      <password>ghp_your_token_with_read_packages</password>
-    </server>
-  </servers>
-</settings>
-```
-
-The `<id>` must be `github`, matching the `<id>` of the repository in `pom.xml`. Without this, resolution
-fails with a 401 and Maven reports the artifact as missing.
+is all a plugin needs.
 
 Set `sbomble.spi.version` in `pom.xml` to the version of the server the plugin is to run in. The SPI is
 what the two agree on, so a plugin built against `sbomble-spi` 0.0.7 belongs in a `sbomble-server` 0.0.7.

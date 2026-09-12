@@ -15,30 +15,24 @@
 
   <groupId>io.github.jensdietrich</groupId>
   <artifactId>sbomble-example-plugin</artifactId>
-  <version>0.0.1</version>
+  <version>0.0.2</version>
   <packaging>jar</packaging>
 
   <name>sbomble example plugin</name>
-  <description>An example of an sbomble plugin: three data providers that answer with made up data</description>
-
-  <!--
-    An extension has a licence of its own. This one is under the licence sbomble is under, but that is a
-    choice and not a requirement: a plugin is a separate artifact and is never merged into sbomble.jar,
-    so its terms are its own. Read the Extensions section of the sbomble README before bundling a plugin
-    whose licence is not compatible with the rest of a distribution.
-  -->
-  <licenses>
-    <license>
-      <name>Apache License, Version 2.0</name>
-      <url>https://www.apache.org/licenses/LICENSE-2.0</url>
-    </license>
-  </licenses>
+  <description>An example of a sbomble plugin: three data providers that answer with made up data</description>
 
   <properties>
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <sbomble.spi.version>0.0.7</sbomble.spi.version>
   </properties>
+
+  <licenses>
+    <license>
+      <name>Apache License, Version 2.0</name>
+      <url>https://www.apache.org/licenses/LICENSE-2.0</url>
+    </license>
+  </licenses>
 
   <!-- where sbomble-spi is published -->
   <repositories>
