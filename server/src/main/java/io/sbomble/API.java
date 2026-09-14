@@ -12,6 +12,7 @@ import io.sbomble.api.TreeBuilder;
 import io.sbomble.model.Component;
 import io.sbomble.model.Index;
 import io.sbomble.model.License;
+import io.sbomble.model.Location;
 import io.sbomble.model.Sbom;
 import io.sbomble.model.Vulnerability;
 import io.sbomble.sbom.SBOMParseException;
@@ -48,7 +49,8 @@ import java.util.Map;
  * empty. Endpoints that need an SBOM answer with 404 and <code>"state": "empty"</code> while the server is
  * empty; the listing endpoints are well defined in both states and simply return nothing.</p>
  *
- * <p>The document itself is served by <code>GET /raw</code>; everything else the server answers is a
+ * <p>The document itself is served by <code>GET /raw</code>, and by <code>GET /source</code> as a page
+ * that can be read, with the lines a node was defined on marked; everything else the server answers is a
  * view of the model that was built from it.</p>
  *
  * <p>Ids (purls, CPEs, CVE and advisory ids, license short names) are taken from the path, they can be
@@ -67,6 +69,7 @@ public class API {
     private final SbombleProperties properties;
     private final Services services;
     private final MermaidGenerator mermaidGenerator = new MermaidGenerator();
+    private final SourceRenderer sourceRenderer = new SourceRenderer();
     private final LinkResolver links = new LinkResolver();
     private final NodeProperties nodeProperties;
 
@@ -343,6 +346,62 @@ public class API {
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         "inline; filename=\"" + fileName(service.getSbom().getSource()) + "\"")
                 .body(document);
+    }
+
+    /**
+     * The source view API: returns the SBOM document that is loaded as a page that can be read -- the
+     * same bytes <code>GET /raw</code> serves, laid out line by line and numbered, with the lines given
+     * as <code>lines</code> marked.
+     *
+     * <p><code>lines</code> is a range of lines (<code>12-30</code>), a single line (<code>12</code>), or
+     * a comma separated list of either (<code>12-30,45</code>) -- the form the locations of a node are
+     * written in, see {@link Location}. A part of the parameter that does not denote a range of lines is
+     * ignored, so a parameter that says nothing yields the document with nothing marked rather than an
+     * error. The page scrolls to the first line that is marked.</p>
+     *
+     * <p>The document is shown exactly as it arrived: nothing is reformatted or pretty printed, because
+     * the line numbers a node records are the line numbers of that file and mean nothing about any other
+     * layout of it. This is the only difference to <code>/raw</code> -- the bytes are the same, the
+     * response is a page rather than the file.</p>
+     */
+    @GetMapping(value = "/source", produces = "text/html;charset=UTF-8")
+    public ResponseEntity<String> source(HttpServletRequest request) {
+        String lines = request.getParameter("lines");
+        LOGGER.debug("GET /source, lines={}", lines);
+        if (service.isEmpty()) {
+            throw new NoSbomException();
+        }
+        byte[] document = service.getDocument();
+        if (document == null) {
+            LOGGER.error("an SBOM is loaded but the document it was imported from is not available");
+            throw new NoSbomException();
+        }
+        Sbom sbom = service.getSbom();
+        List<Location> highlighted = Location.parseAll(lines);
+        String html = sourceRenderer.render(document, service.getDocumentEncoding(),
+                fileName(sbom.getSource()), sourceSubtitle(sbom), highlighted);
+        LOGGER.debug("GET /source returns the document with {} ranges of lines marked",
+                Integer.valueOf(highlighted.size()));
+        return ResponseEntity.ok().contentType(MediaType.valueOf("text/html;charset=UTF-8")).body(html);
+    }
+
+    /** What the source view says about the document in its header: the format, and the checksum. */
+    private String sourceSubtitle(Sbom sbom) {
+        StringBuilder subtitle = new StringBuilder();
+        if (sbom.getFormat() != null) {
+            subtitle.append(sbom.getFormat());
+            if (sbom.getSpecVersion() != null) {
+                subtitle.append(' ').append(sbom.getSpecVersion());
+            }
+        }
+        String sha256 = sbom.getStringProperty(Sbom.SHA256);
+        if (sha256 != null) {
+            if (subtitle.length() > 0) {
+                subtitle.append(" · ");
+            }
+            subtitle.append("sha256 ").append(sha256);
+        }
+        return subtitle.toString();
     }
 
     /**

@@ -32,6 +32,12 @@ import java.util.Set;
  * (components, the dependency graph, vulnerabilities and licenses), everything else that is attached to a
  * component, a vulnerability or a license is retained as a property, in document order.</p>
  *
+ * <p>Every node is also given the lines of the entry it was imported from, taken from the
+ * {@link Locations} index that was filled in while the document was read: the entry of a component, the
+ * entry of a vulnerability, and the entry of the licenses array a license was declared in -- which is
+ * inside the component that declared it, so a license declared by several components has one location per
+ * declaration.</p>
+ *
  * @author jens dietrich
  */
 public class CycloneDXParser {
@@ -113,6 +119,22 @@ public class CycloneDXParser {
      * @throws SBOMParseException if the document is not a CycloneDX document
      */
     public Sbom parse(JsonNode bom, String source, DomainModel model) throws SBOMParseException {
+        return parse(bom, source, model, Locations.NONE);
+    }
+
+    /**
+     * Imports a CycloneDX document into the domain model, recording for every node the lines of the
+     * document the entry it was imported from was written on.
+     *
+     * @param bom the root of the parsed document
+     * @param source where the document came from, typically a file name
+     * @param model the domain model the document is imported into
+     * @param locations where the parts of the parsed document were written, see {@link Locations}
+     * @return the imported SBOM
+     * @throws SBOMParseException if the document is not a CycloneDX document
+     */
+    public Sbom parse(JsonNode bom, String source, DomainModel model, Locations locations)
+            throws SBOMParseException {
         if (bom == null || !bom.isObject()) {
             throw new SBOMParseException("not a CycloneDX document: " + source);
         }
@@ -125,11 +147,11 @@ public class CycloneDXParser {
         References references = new References();
         List<Component[]> nestedEdges = new ArrayList<>();
 
-        Component root = importRoot(bom, source, model, sbom, references);
+        Component root = importRoot(bom, source, model, sbom, references, locations);
         sbom.setRoot(root);
 
         for (JsonNode componentNode : Json.array(bom, "components")) {
-            importComponentTree(componentNode, model, sbom, references, null, nestedEdges);
+            importComponentTree(componentNode, model, sbom, references, null, nestedEdges, locations);
         }
 
         List<JsonNode> dependencies = Json.array(bom, "dependencies");
@@ -155,7 +177,7 @@ public class CycloneDXParser {
             }
         }
 
-        importVulnerabilities(bom, model, references);
+        importVulnerabilities(bom, model, references, locations);
         attachOrphans(sbom, root);
 
         LOGGER.info("imported CycloneDX {} document {} : {} components, {} dependency relationships",
@@ -194,11 +216,11 @@ public class CycloneDXParser {
     }
 
     private Component importRoot(JsonNode bom, String source, DomainModel model, Sbom sbom,
-                                 References references) {
+                                 References references, Locations locations) {
         JsonNode metadata = Json.child(bom, "metadata");
         JsonNode rootNode = Json.child(metadata, "component");
         if (rootNode != null && rootNode.isObject()) {
-            return importComponent(rootNode, model, sbom, references);
+            return importComponent(rootNode, model, sbom, references, locations);
         }
         LOGGER.info("CycloneDX document {} has no metadata component, a root component is generated", source);
         Component root = model.importComponent(Ids.pseudoId("component", "root:" + sbom.getId()));
@@ -211,21 +233,21 @@ public class CycloneDXParser {
 
     private void importComponentTree(JsonNode node, DomainModel model, Sbom sbom,
                                      References references, Component parent,
-                                     List<Component[]> nestedEdges) {
+                                     List<Component[]> nestedEdges, Locations locations) {
         if (node == null || !node.isObject()) {
             return;
         }
-        Component component = importComponent(node, model, sbom, references);
+        Component component = importComponent(node, model, sbom, references, locations);
         if (parent != null) {
             nestedEdges.add(new Component[] {parent, component});
         }
         for (JsonNode nested : Json.array(node, "components")) {
-            importComponentTree(nested, model, sbom, references, component, nestedEdges);
+            importComponentTree(nested, model, sbom, references, component, nestedEdges, locations);
         }
     }
 
     private Component importComponent(JsonNode node, DomainModel model, Sbom sbom,
-                                      References references) {
+                                      References references, Locations locations) {
         String purl = Json.text(node, "purl");
         String cpe = Json.text(node, "cpe");
         String name = Json.text(node, "name");
@@ -235,6 +257,9 @@ public class CycloneDXParser {
         String id = Ids.componentId(purl, cpe, qualifiedName, version);
 
         Component component = model.importComponent(id);
+        // where this entry is: a second entry for an id the document already used becomes a duplicate,
+        // and the duplicate records the lines of its own entry rather than those of the first one
+        locations.addTo(component, node);
         Json.copyProperties(node, component, COMPONENT_RELATIONSHIP_FIELDS);
         component.setPropertyIfAbsent(Component.NAME, name);
         component.setPropertyIfAbsent(Component.VERSION, version);
@@ -247,16 +272,17 @@ public class CycloneDXParser {
         // components are referenced by their bom-ref, and by their purl
         references.register(Json.text(node, "bom-ref"), component);
         references.register(purl, component);
-        importLicenses(node, model, component);
+        importLicenses(node, model, component, locations);
         return component;
     }
 
-    private void importLicenses(JsonNode node, DomainModel model, Component component) {
+    private void importLicenses(JsonNode node, DomainModel model, Component component,
+                                Locations locations) {
         for (JsonNode entry : Json.array(node, "licenses")) {
             JsonNode license = Json.child(entry, "license");
             if (license != null && license.isObject()) {
                 addLicense(model, component, Json.text(license, "id"), Json.text(license, "name"),
-                        Json.text(license, "url"), license);
+                        Json.text(license, "url"), license, entry, locations);
             } else {
                 String expression = Json.text(entry, "expression");
                 if (expression != null) {
@@ -269,7 +295,7 @@ public class CycloneDXParser {
                                 component.getId(), expression);
                     }
                     for (String part : parts) {
-                        addLicense(model, component, part, null, null, null);
+                        addLicense(model, component, part, null, null, null, entry, locations);
                     }
                 }
             }
@@ -277,7 +303,7 @@ public class CycloneDXParser {
     }
 
     private void addLicense(DomainModel model, Component component, String spdxId, String name, String url,
-                            JsonNode details) {
+                            JsonNode details, JsonNode entry, Locations locations) {
         if (!LicenseExpressions.namesALicense(spdxId) && !LicenseExpressions.namesALicense(name)) {
             // neither the id nor the name of this entry names a license -- NOASSERTION, or something a
             // tool left in the field. A url still identifies one, and the license is kept under it.
@@ -292,6 +318,9 @@ public class CycloneDXParser {
             return;
         }
         License license = model.resolveLicense(id);
+        // a license is one node however many components declare it, so it collects one location per
+        // declaration -- the entry of the licenses array, which lies inside the component that declared it
+        locations.addTo(license, entry, details);
         if (details != null) {
             // the licence text can be very large, it is not retained
             Json.copyProperties(details, license, "text");
@@ -303,7 +332,8 @@ public class CycloneDXParser {
         component.addLicense(license);
     }
 
-    private void importVulnerabilities(JsonNode bom, DomainModel model, References references) {
+    private void importVulnerabilities(JsonNode bom, DomainModel model, References references,
+                                       Locations locations) {
         for (JsonNode node : Json.array(bom, "vulnerabilities")) {
             List<String> aliases = new ArrayList<>();
             for (JsonNode reference : Json.array(node, "references")) {
@@ -314,6 +344,7 @@ public class CycloneDXParser {
             }
             String id = Ids.vulnerabilityId(Json.text(node, "id"), aliases);
             Vulnerability vulnerability = model.resolveVulnerability(id);
+            locations.addTo(vulnerability, node);
             Json.copyProperties(node, vulnerability, "affects");
 
             Set<String> refs = new LinkedHashSet<>();

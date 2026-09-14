@@ -86,8 +86,9 @@ It can be loaded in three ways:
 | `GET /metadata` | what the SBOM says about itself, as a flat table (see *Metadata* below) |
 | `GET /hash` | the checksums of the document that is loaded, as algorithm to value: `{"sha256": "6f9669ba…"}` |
 | `GET /raw` | the SBOM document itself, byte for byte as it arrived, served as `application/json` or `application/xml` |
+| `GET /source` | the same document as a page that can be read (`text/html`): every line numbered, with the lines a node was defined on marked. Parameter: `lines`, e.g. `12-30` or `12-30,45` |
 | `GET /metadatasummary` | a one line, plain text summary of the same (`text/plain`). Parameter: `locale`, a language tag such as `en-NZ` or `de-DE`, so that the creation time is written the way the reader expects |
-| `GET /components/{purlOrCPE}` | what is known about a component: `id`, `type` and the answers of the data providers, see *Data providers* below. 404 if there is no component with this id |
+| `GET /components/{purlOrCPE}` | what is known about a component: `id`, `type`, `location` and the answers of the data providers, see *Data providers* and *Where a node was defined* below. 404 if there is no component with this id |
 | `GET /vulnerabilities/{cveOrAdvisory}` | the same for a vulnerability, 404 if there is no vulnerability with this id |
 | `GET /licenses/{licenseName}` | the same for a license, 404 if there is no license with this short name |
 | `GET /services` | the data providers that are loaded, keyed by the id their properties are returned under |
@@ -113,6 +114,7 @@ the node, and `properties` holds what each of them said, keyed by the id of the 
 {
   "id": "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1",
   "type": "component",
+  "location": { "firstLine": 19, "lastLine": 28 },
   "properties": {
     "sbom": {
       "bom-ref": "lib-a", "group": "org.apache.logging.log4j",
@@ -184,6 +186,13 @@ domain model into a mermaid figure happens on the server (`io.sbomble.MermaidGen
   is described on in a new tab, and is only offered for a node that has one. A right click on a
   `<<copy N/M>>` node shows the details and the website of the component itself: every node of the figure
   carries the id the API addresses it by, and a copy carries the id of what it is a copy of.
+
+  *show source* opens the SBOM document itself in a new tab -- `/source` with the lines the node was
+  defined on -- and is only offered for a node the document locates. A component points at *every* entry
+  the document has for it, so a component the document lists twice marks both of them and the defect is
+  there to see; a license points at the place the component it hangs off declares it, and a vulnerability
+  at its entry. The figure carries the lines as `data-loc`, so the menu does not have to ask for them, and
+  a copy carries the lines of the component it is a copy of.
 
   *go to first copy* is offered on a `<<copy N/M>>` node with N greater than 1 -- a copy that is drawn as
   a leaf and says `dependencies omitted`. It brings the first copy of that component into the middle of
@@ -325,7 +334,91 @@ when the question is what the document actually says, and it is the file the che
 never disagree; the cost is the size of one document, and the server views one at a time. The response
 carries no charset of the server's own -- an XML document declares its encoding itself, and nothing is
 re-encoded on the way out -- and offers the name the document arrived under as the file name, so that
-saving the response keeps it. The client has it as `[show raw]` on the summary bar, beside `[details]`.
+saving the response keeps it. The client has it as `[show raw]` on the summary bar, beside `[details]`; `GET /source` serves the same
+bytes as a page that can be read, see *The source view* below.
+
+## Where a node was defined
+
+Every node of the domain model records **where in the SBOM source document it was defined**: the first and
+the last line of the entry it was imported from (`io.sbomble.model.Location`, `Node::getLocations`). A
+component is located by its entry in `components` (or by `metadata.component` for the root), a
+vulnerability by its entry, a license by the `licenses` entry -- or the `licenseDeclared` /
+`licenseConcluded` field -- that declares it.
+
+This is provenance, not identity. It is what tells apart the nodes a document gives the same id, and those
+are more common than they look:
+
+- a **component the document lists twice** becomes a `Component` and a `DuplicatedComponent` that share an
+  id (see *Deduplication*), and each records the lines of *its own* entry,
+- a **license or a vulnerability** is one node however many components declare it, so it collects one
+  location per declaration, in document order.
+
+Two entries cannot occupy the same lines, so the locations always differ. Nodes that occur several times in
+the *figure* are a different matter and are not distinguished here: a `<<copy N/M>>` is one more place a
+component is used and not one more place it is declared, so every copy points at the same entries.
+
+A node no location could be worked out for has none, is served without one, and carries no `data-loc` in
+the figure -- a component that only exists because something referred to an id the document does not
+declare, and a root sbomble generated for a document that has none.
+
+### In the API
+
+`location` is the first place the document defines a node, and `locations` every place, present when there
+is more than one. Both sit beside `id` and `type` and are not properties: a line number is not something
+the document *says*, it is where the document says it, so it is not an answer of a data provider.
+
+```json
+{
+  "id": "pkg:maven/org.apache.commons/commons-lang3@3.12.0",
+  "type": "component",
+  "location":  { "firstLine": 19, "lastLine": 28 },
+  "locations": [ { "firstLine": 19, "lastLine": 28 }, { "firstLine": 38, "lastLine": 47 } ],
+  "properties": { }
+}
+```
+
+A component is located by **every entry the document has for its id**, its duplicates included -- asking a
+duplicate answers the same, the way a duplicate answers for the component it duplicates everywhere else.
+
+### Reading the lines off a document
+
+A parse tree says what a document contains and nothing about how it was laid out: jackson builds a
+`JsonNode` without a position, and a DOM element has no line number either. `io.sbomble.sbom.Locations` is
+the index that keeps that information beside the tree while a document is imported. It is keyed by
+*identity* -- two entries written identically are equal as parse trees and are still two entries in two
+places, which is the whole point -- and it is dropped once the import is done; what survives is the
+locations the nodes carry.
+
+- **JSON** (CycloneDX and SPDX) is read with the streaming parser rather than `ObjectMapper.readTree`, so
+  that the position of every token is kept: the first line of a value is the line its first token is on,
+  the last line of an object or an array the line of its closing bracket. The nodes of the tree are built
+  there rather than by the mapper, because jackson shares the instances it uses for some values and a
+  shared instance cannot say where it came from.
+- **CycloneDX XML** is converted into the JSON representation before it is imported
+  (`CycloneDXXmlConverter`), which would lose the layout of the file the reader actually has. It is
+  therefore read with StAX rather than by a document builder: the reader reports a position for every
+  event, the first and the last line of each element are kept on it as user data, and the conversion
+  records them for what each element converts to. So a node imported from an XML document reports lines of
+  *that* document, and `source` shows the XML.
+
+The line numbers are the line numbers of the file as it arrived. Nothing is reformatted anywhere -- `raw`
+and `source` serve the same bytes -- because a line number means nothing about any other layout of a
+document.
+
+## The source view
+
+`GET /source` is the document that `/raw` serves, as a page that can be read: every line of the file,
+numbered, with the lines given as `lines` marked and the first of them scrolled into view. `lines` takes
+the form the locations of a node are written in -- `12-30`, `12`, or a comma separated list of either --
+and a part of it that does not name lines is ignored, so a parameter that says nothing yields the document
+with nothing marked rather than an error.
+
+The page is self contained: the style and the script are inline, the document is in it, and nothing is
+fetched from anywhere, so it works without a network and can be saved as it is. The line numbers are
+links: clicking one marks that line and makes the url address it, and *copy link* copies that url, so a
+line of a document can be pointed at from somewhere else.
+
+The client offers it as *show source* in the menu a right click on a node opens.
 
 ## The checksum of a document
 
@@ -456,6 +549,10 @@ The conventions follow the cdx-spike prototype:
   not a duplicate -- also when the SBOM recorded it against a duplicated entry, and also when the figure
   reaches a duplicate of the component first. The rule is enforced in the domain model, so it holds for
   `/tree` and the details APIs as well.
+- Every node the document locates carries as `data-loc` where in the SBOM source document it was defined,
+  in the form `/source` takes as its `lines` parameter (`19-28`, `19-28,38-47`). A component carries every
+  entry the document has for it, a license the declaration made by the component it hangs off, and a copy
+  carries what the component itself carries. See *Where a node was defined* below.
 - Every node that sbomble can find a page for carries it as `data-link`, and no node carries a mermaid
   `click` directive: a click selects a node in the client, whatever kind it is, and the page is offered by
   the menu a right click opens. A click directive would make the node a link, which takes the click.
@@ -466,7 +563,9 @@ The conventions follow the cdx-spike prototype:
 
 ### Domain model
 
-- `Component`, `Vulnerability` and `License` all extend `Node`, which holds the `id` and the properties.
+- `Component`, `Vulnerability` and `License` all extend `Node`, which holds the `id`, the properties, and
+  the `Location`s -- where in the SBOM source document the node was defined, see *Where a node was
+  defined* below.
   Properties are everything that is part of the SBOM but not represented as a relationship; they are kept
   in a `LinkedHashMap`, so the order of the SBOM document is retained.
 - Ids are taken from established schemes and never from the ids an SBOM tool assigned (`bom-ref`,
@@ -598,8 +697,12 @@ JUnit 5, with separate tests for the main parts (`APITest`, `SBOMParserTest`, `I
 `server/src/test/resources`, `LinkResolverTest` for the urls found for the nodes of every one of them,
 `LicensesTest` for the way license fields are read, `ScopesTest` for the rules that decide which
 components are test dependencies, `IdsTest` for the rules that assign ids, `NodePropertiesTest` for the
-way the providers are asked and what happens when one of them does not answer, and
-`SbomDataProviderTest` for the providers that answer from the document. The
+way the providers are asked and what happens when one of them does not answer,
+`SbomDataProviderTest` for the providers that answer from the document, `LocationTest` (in the spi module)
+for the range of lines a node records and the form it is written in, `LocationsTest` for the lines read off
+every document of the corpus -- pinned for `duplicates-cyclonedx-1.6.json`, and as invariants for the rest:
+everything a document declares is located, inside the document, and no two entries for an id are in the
+same place -- and `SourceRendererTest` for the page `/source` serves. The
 SBOMs used by the tests, where they come from and how they were validated are described in
 `server/src/test/resources/testdata.md`.
 

@@ -5,6 +5,7 @@ package io.sbomble;
 
 import io.sbomble.model.Component;
 import io.sbomble.model.License;
+import io.sbomble.model.Location;
 import io.sbomble.model.Sbom;
 import io.sbomble.model.Vulnerability;
 import org.slf4j.Logger;
@@ -78,12 +79,16 @@ public class MermaidGenerator {
      * the height of the text, and in proportion.</p>
      *
      * <p>That box also carries what the node stands for: <code>data-kind</code> is component,
-     * vulnerability or license, <code>data-id</code> is the id that addresses it in the API, and
+     * vulnerability or license, <code>data-id</code> is the id that addresses it in the API,
      * <code>data-link</code> is the page it is described on where {@link LinkResolver} found one -- the
      * same url the <code>*link</code> endpoints return, so that the menu of the client can offer it
-     * without asking for it again. A copy of a component carries the id and the link of the component itself, so asking
-     * for the details of a copy asks for the details of the component. None of the attributes is part of
-     * the text of the label.</p>
+     * without asking for it again -- and <code>data-loc</code> is where in the SBOM source document this
+     * node was defined, in the form the <code>source</code> endpoint takes as its <code>lines</code>
+     * parameter. A node the document does not locate carries no <code>data-loc</code>, and the client
+     * does not offer the source of it, exactly as it does not offer a website for a node that has none.
+     * A copy of a component carries the id, the link and the lines of the component itself, so asking for
+     * the details or the source of a copy asks for those of the component. None of the attributes is part
+     * of the text of the label.</p>
      */
     private String iconHtml(Node node) {
         String[] icon = COMPONENT_ICON;
@@ -96,10 +101,27 @@ public class MermaidGenerator {
             kind = "license";
         }
         String link = node.link == null ? "" : " data-link='" + attribute(node.link) + "'";
-        return "<span data-kind='" + kind + "' data-id='" + attribute(node.detailId) + "'" + link
+        String location = node.location == null || node.location.isEmpty()
+                ? "" : " data-loc='" + attribute(node.location) + "'";
+        return "<span data-kind='" + kind + "' data-id='" + attribute(node.detailId) + "'" + link + location
              + " style='display:inline-block;width:" + icon[1] + "em;height:1em;"
              + "vertical-align:-0.12em;margin-right:0.4em'>"
              + "<img src='icons/" + icon[0] + "' alt='" + kind + "' style='height:100%'/></span>";
+    }
+
+    /**
+     * Where the component declares this license: the places the document defines the license that lie
+     * within the entries the document has for the component. A license is one node however many
+     * components declare it, and the figure draws it once per component -- so what a drawn license node
+     * points at is the declaration that belongs to the component it hangs off.
+     *
+     * <p>Falls back to every place the license is defined, for a document whose layout is not known or
+     * whose licenses are declared outside the entry of the component that uses them.</p>
+     */
+    private List<Location> declarationsIn(License license, Component component) {
+        List<Location> declarations =
+                Location.within(license.getLocations(), component.getEntryLocations());
+        return declarations.isEmpty() ? license.getLocations() : declarations;
     }
 
     /** Escapes a value for an attribute that is delimited by single quotes. */
@@ -133,6 +155,8 @@ public class MermaidGenerator {
         private Scope scope = Scope.RUNTIME;
         private State state = State.NONE;
         private String link;
+        /** where this node was defined in the SBOM source document, e.g. "12-30" or "12-30,45-48" */
+        private String location;
         private int rank;
     }
 
@@ -217,6 +241,9 @@ public class MermaidGenerator {
         node.scope = canonical.isTest() ? Scope.TEST : Scope.RUNTIME;
         node.state = stateOf(canonical);
         node.link = links.forComponent(canonical);
+        // every entry the document has for this component, its duplicates included: a copy of a component
+        // is a usage context and not an entry, so every copy points at the same entries
+        node.location = Location.format(canonical.getEntryLocations());
         nodes.add(node);
         if (parentNodeId != null) {
             edges.add(new Edge(parentNodeId, node.id));
@@ -242,6 +269,7 @@ public class MermaidGenerator {
             vulnerabilityNode.detailId = vulnerability.getId();
             vulnerabilityNode.state = stateOf(vulnerability);
             vulnerabilityNode.link = links.forVulnerability(vulnerability);
+            vulnerabilityNode.location = Location.format(vulnerability.getLocations());
             nodes.add(vulnerabilityNode);
             edges.add(new Edge(node.id, vulnerabilityNode.id));
         }
@@ -254,6 +282,10 @@ public class MermaidGenerator {
             licenseNode.label = license.getId();
             licenseNode.detailId = license.getId();
             licenseNode.link = links.forLicense(license);
+            // a license node of the figure is drawn under one component, so it points at where that
+            // component declares it -- the declarations that lie inside the entries of this component --
+            // and at every declaration of the license only when none of them can be attributed to it
+            licenseNode.location = Location.format(declarationsIn(license, component));
             nodes.add(licenseNode);
             edges.add(new Edge(node.id, licenseNode.id));
         }

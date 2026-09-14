@@ -206,6 +206,8 @@
 </dialog>
 <div id="menu" role="menu">
   <button type="button" data-action="details" role="menuitem">show details</button>
+  <button type="button" data-action="source" role="menuitem"
+          title="Open the SBOM document in a new tab, with the lines this node is defined on marked">show source</button>
   <button type="button" data-action="firstcopy" role="menuitem"
           title="Go to the copy of this component that is expanded, the one that shows its dependencies, licenses and vulnerabilities">go to first copy</button>
   <button type="button" data-action="link" role="menuitem">open website</button>
@@ -681,9 +683,10 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
 
   // ---- the menu a right click on a node opens -----------------------------
   var menu = document.getElementById('menu');
-  var menuNode = null;   // what the menu was opened on: {kind, id, name, link, firstCopy}
+  var menuNode = null;   // what the menu was opened on: {kind, id, name, link, loc, firstCopy}
   var menuLink = menu.querySelector('button[data-action="link"]');
   var menuFirstCopy = menu.querySelector('button[data-action="firstcopy"]');
+  var menuSource = menu.querySelector('button[data-action="source"]');
 
   /** The text of a node, without the copy annotation and the omitted marker. */
   function nodeName(g){
@@ -711,6 +714,9 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     menuLink.style.display = node.link ? 'block' : 'none';
     // and the way to the first copy only on a node that is a further copy of a component
     menuFirstCopy.style.display = node.firstCopy ? 'block' : 'none';
+    // the source of a node is only offered where the document says where the node was defined -- the
+    // figure carries the lines, so the menu does not have to ask for them
+    menuSource.style.display = node.loc ? 'block' : 'none';
     menu.style.display = 'block';
     // keep the menu inside the window
     menu.style.left = Math.max(2, Math.min(x, window.innerWidth - menu.offsetWidth - 4)) + 'px';
@@ -726,7 +732,8 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     e.preventDefault();
     showMenu(e.clientX, e.clientY,
              { kind: carrier.getAttribute('data-kind'), id: carrier.getAttribute('data-id'),
-               link: carrier.getAttribute('data-link'), name: nodeName(g), firstCopy: firstCopyOf(g) });
+               link: carrier.getAttribute('data-link'), loc: carrier.getAttribute('data-loc'),
+               name: nodeName(g), firstCopy: firstCopyOf(g) });
   });
 
   /**
@@ -770,6 +777,10 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     if(action === 'details'){
       var kind = node.kind.charAt(0).toUpperCase() + node.kind.slice(1);
       showDataDialog(detailsUrl(node.kind, node.id), kind + ': ' + (node.name || node.id));
+    } else if(action === 'source' && node.loc){
+      // the document itself, with the lines this node was defined on marked. A component points at every
+      // entry the document has for it, so a component the document lists twice marks both of them
+      window.open('source?lines=' + encodeURIComponent(node.loc), '_blank', 'noopener');
     } else if(action === 'link' && node.link){
       window.open(node.link, '_blank', 'noopener');
     } else if(action === 'firstcopy' && node.firstCopy){
