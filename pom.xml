@@ -60,4 +60,20 @@
     </repository>
   </distributionManagement>
 
+  <!--
+    corpus-oracle reads a large corpus of published SBOMs, with sbomble and with the reference
+    implementation of each standard, to find out what such documents contain and how sbomble reads them and reports issues.
+    see corpus-oracle/README.md for details. it is a module only under this profile:
+
+      mvn -Pcorpus test -Dcorpus=/path/to/extracted/corpus
+  -->
+  <profiles>
+    <profile>
+      <id>corpus</id>
+      <modules>
+        <module>corpus-oracle</module>
+      </modules>
+    </profile>
+  </profiles>
+
 </project>

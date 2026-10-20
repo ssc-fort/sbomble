@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>io.github.jensdietrich</groupId>
+    <artifactId>sbomble-parent</artifactId>
+    <version>0.0.7</version>
+    <relativePath>../pom.xml</relativePath>
+  </parent>
+
+  <!--
+    Not listed in the parent's <modules>: it belongs to the parent's corpus profile instead, so a plain
+    mvn install builds the two released artifacts and nothing else. Build it from the repository root:
+
+      mvn -Pcorpus test -Dcorpus=/path/to/extracted/corpus
+
+    which builds sbomble from source first, so the corpus is always read with the working tree's parser
+    rather than with an installed jar.
+  -->
+  <artifactId>sbomble-corpus-oracle</artifactId>
+  <packaging>jar</packaging>
+
+  <name>sbomble corpus oracle</name>
+  <description>
+    Reads a corpus of SBOMs with the reference implementation of each standard and with sbomble, and
+    run tests or report issues.
+  </description>
+
+  <properties>
+    <!--
+      Empty by default, which is what makes the oracle skip rather than fail when no corpus is present.
+      Override on the command line: -Dcorpus=/path/to/corpus
+    -->
+    <corpus/>
+  </properties>
+
+  <dependencies>
+    <!--
+      The parser and the domain model, from this reactor. 
+    -->
+    <dependency>
+      <groupId>io.github.jensdietrich</groupId>
+      <artifactId>sbomble-server</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+
+    <!--
+      The oracles: for each standard, the implementation the specification's own authors maintain.
+      java-spdx-library is already declared; spdx-jackson-store reads the JSON
+      serialisation into it.
+    -->
+    <dependency>
+      <groupId>org.cyclonedx</groupId>
+      <artifactId>cyclonedx-core-java</artifactId>
+      <version>13.3.0</version>
+    </dependency>
+    <dependency>
+      <groupId>org.spdx</groupId>
+      <artifactId>spdx-jackson-store</artifactId>
+      <version>2.0.7</version>
+    </dependency>
+
+    <!-- junit5 and assertj, versions managed by spring-boot-starter-parent -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <!-- the reports are main classes, run with mvn exec:java -Dexec.mainClass=... -->
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>3.5.0</version>
+      </plugin>
+
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <systemPropertyVariables>
+            <corpus>${corpus}</corpus>
+          </systemPropertyVariables>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+
+</project>
