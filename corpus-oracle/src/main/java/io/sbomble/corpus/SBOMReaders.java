@@ -13,7 +13,7 @@ import java.nio.file.Files;
 /** The two readers of a document: the reference implementation of its standard, and sbomble. */
 public final class SBOMReaders {
 
-    private static final int REASON_LIMIT = 200;
+    private static final int MESSAGE_LIMIT = 200;
 
     static {
         // the license list inside the jar rather than spdx.org, so that reading never reaches the
@@ -36,7 +36,7 @@ public final class SBOMReaders {
                 case SPDX -> spdx(document);
             };
         } catch (Throwable cause) {
-            return new Rejected(describe(cause));
+            return rejection(cause);
         }
     }
 
@@ -49,17 +49,17 @@ public final class SBOMReaders {
     public static Verdict sbomble(Document document) {
         try {
             return new SBOMParser().parse(document.path(), new DomainModel()) == null
-                    ? new Rejected("no document")
+                    ? new Rejected("no document", "")
                     : new Accepted();
         } catch (Throwable cause) {
-            return new Rejected(describe(cause));
+            return rejection(cause);
         }
     }
 
     /** cyclonedx-core-java. The corpus names every document .json, so only JSON is read. */
     private static Verdict cycloneDx(Document document) throws Exception {
         return new JsonParser().parse(document.path().toFile()) == null
-                ? new Rejected("no document")
+                ? new Rejected("no document", "")
                 : new Accepted();
     }
 
@@ -68,17 +68,19 @@ public final class SBOMReaders {
         try (InputStream in = Files.newInputStream(document.path())) {
             MultiFormatStore store =
                     new MultiFormatStore(new InMemSpdxStore(), MultiFormatStore.Format.JSON);
-            return store.deSerialize(in, false) == null ? new Rejected("no document") : new Accepted();
+            return store.deSerialize(in, false) == null ? new Rejected("no document", "") : new Accepted();
         }
     }
 
-    /** What the reader said, as one line: the class of the failure and its message. */
-    private static String describe(Throwable cause) {
+    /** The rejection a failure makes: its class, and what it said about this document. */
+    private static Rejected rejection(Throwable cause) {
+        return new Rejected(cause.getClass().getSimpleName(), message(cause));
+    }
+
+    /** What the reader said about this document, as one line, cut to what a report can hold. */
+    private static String message(Throwable cause) {
         String message = cause.getMessage();
         String text = message == null ? "" : message.replaceAll("\\s+", " ").trim();
-        if (text.length() > REASON_LIMIT) {
-            text = text.substring(0, REASON_LIMIT);
-        }
-        return cause.getClass().getSimpleName() + (text.isEmpty() ? "" : ": " + text);
+        return text.length() > MESSAGE_LIMIT ? text.substring(0, MESSAGE_LIMIT) : text;
     }
 }
