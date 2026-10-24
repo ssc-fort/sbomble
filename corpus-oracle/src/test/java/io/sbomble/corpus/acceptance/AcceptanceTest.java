@@ -1,4 +1,10 @@
-package io.sbomble.corpus;
+package io.sbomble.corpus.acceptance;
+
+import io.sbomble.corpus.Corpus;
+import io.sbomble.corpus.Document;
+import io.sbomble.corpus.Rejected;
+import io.sbomble.corpus.SBOMReaders;
+import io.sbomble.corpus.Verdict;
 
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.condition.EnabledIf;

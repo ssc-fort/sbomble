@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Logging configuration of the corpus oracle, which shadows the server's: this module's classes come
+  first on the classpath, so this file is the one logback finds.
+
+  Errors only. The server logs a line per document it parses, which over a corpus of tens of thousands
+  of documents is most of the time a run takes and says nothing about the documents. What a run found is
+  the report it writes.
+-->
+<configuration>
+
+  <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder>
+      <pattern>%-5level %logger{36} - %msg%n</pattern>
+    </encoder>
+  </appender>
+
+  <root level="error">
+    <appender-ref ref="CONSOLE"/>
+  </root>
+
+</configuration>

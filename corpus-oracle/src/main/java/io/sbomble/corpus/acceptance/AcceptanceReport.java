@@ -1,4 +1,10 @@
-package io.sbomble.corpus;
+package io.sbomble.corpus.acceptance;
+
+import io.sbomble.corpus.Corpus;
+import io.sbomble.corpus.Csv;
+import io.sbomble.corpus.Document;
+import io.sbomble.corpus.Rejected;
+import io.sbomble.corpus.SBOMReaders;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -123,31 +129,30 @@ public final class AcceptanceReport {
 
     /** The rows as CSV, headed by {@link #COLUMNS}. */
     public static String csv(List<Map<String, String>> rows) {
-        StringBuilder text = new StringBuilder(line(COLUMNS));
+        List<List<String>> fields = new ArrayList<>();
         for (Map<String, String> row : rows) {
-            List<String> fields = new ArrayList<>();
+            List<String> values = new ArrayList<>();
             for (String column : COLUMNS) {
-                fields.add(row.getOrDefault(column, ""));
+                values.add(row.getOrDefault(column, ""));
             }
-            text.append(line(fields));
+            fields.add(values);
         }
-        return text.toString();
-    }
-
-    /** One line of CSV: every field quoted */
-    private static String line(List<String> fields) {
-        List<String> quoted = new ArrayList<>();
-        for (String field : fields) {
-            quoted.add('"' + field.replace("\"", "\"\"") + '"');
-        }
-        return String.join(",", quoted) + "\n";
+        return Csv.of(COLUMNS, fields);
     }
 
     /**
-     * Reads the corpus with both readers and writes the report.
+     * Reads the corpus with both readers and writes the report. From the repository root:
      *
-     * <pre>mvn -Pcorpus exec:java -Dexec.mainClass=io.sbomble.corpus.AcceptanceReport \
-     *   -Dexec.args="corpus-oracle/corpus target/acceptance"</pre>
+     * <pre>mvn -Pcorpus -pl corpus-oracle -am test-compile \
+     *   dependency:build-classpath -Dmdep.outputFile=target/cp.txt
+     * java -cp "corpus-oracle/target/classes:server/target/classes:spi/target/classes:\
+     *   $(cat corpus-oracle/target/cp.txt)" \
+     *   io.sbomble.corpus.acceptance.AcceptanceReport corpus-oracle/corpus target/acceptance</pre>
+     *
+     * <p>The parser comes from the reactor's class directories rather than from the installed
+     * {@code sbomble-server} jar, which is repackaged and holds its classes under {@code BOOT-INF}
+     * where a classpath cannot see them. That is also why this is not run with {@code exec:java},
+     * which the command line runs in every module of the reactor, the parent first.</p>
      */
     public static void main(String[] args) throws IOException {
         if (args.length < 1) {

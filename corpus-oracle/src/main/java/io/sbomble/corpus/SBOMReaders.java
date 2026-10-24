@@ -3,24 +3,13 @@ package io.sbomble.corpus;
 import io.sbomble.SBOMParser;
 import io.sbomble.model.DomainModel;
 import org.cyclonedx.parsers.JsonParser;
-import org.spdx.jacksonstore.MultiFormatStore;
-import org.spdx.library.SpdxModelFactory;
-import org.spdx.storage.simple.InMemSpdxStore;
 
-import java.io.InputStream;
-import java.nio.file.Files;
 
 /** The two readers of a document: the reference implementation of its standard, and sbomble. */
 public final class SBOMReaders {
 
     private static final int MESSAGE_LIMIT = 200;
 
-    static {
-        // the license list inside the jar rather than spdx.org, so that reading never reaches the
-        // network 
-        System.setProperty("org.spdx.useJARLicenseInfoOnly", "true");
-        SpdxModelFactory.init();
-    }
 
     private SBOMReaders() {
     }
@@ -65,11 +54,7 @@ public final class SBOMReaders {
 
     /** java-spdx-library through the Jackson store, which is how an SPDX JSON document is read. */
     private static Verdict spdx(Document document) throws Exception {
-        try (InputStream in = Files.newInputStream(document.path())) {
-            MultiFormatStore store =
-                    new MultiFormatStore(new InMemSpdxStore(), MultiFormatStore.Format.JSON);
-            return store.deSerialize(in, false) == null ? new Rejected("no document", "") : new Accepted();
-        }
+        return Spdx.of(document).document() == null ? new Rejected("no document", "") : new Accepted();
     }
 
     /** The rejection a failure makes: its class, and what it said about this document. */
