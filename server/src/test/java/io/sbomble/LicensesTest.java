@@ -7,6 +7,7 @@ import io.sbomble.model.DomainModel;
 import io.sbomble.model.License;
 import io.sbomble.model.LicenseDictionary;
 import io.sbomble.sbom.LicenseExpressions;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -108,6 +109,35 @@ public class LicensesTest {
     }
 
     // ---------------------------------------------------------------- the short name of a license
+
+    /**
+     * A deprecated identifier does not say which of the licenses it was split into is meant, so reading
+     * GPL-2.0 as GPL-2.0-only is incorrect. It may also map to
+     * GPL-2.0-or-later.
+     */
+    @Test
+    public void testADeprecatedIdentifierIsNotReadAsOnly() {
+        assertEquals("GPL-2.0", LicenseDictionary.shortName("GPL-2.0"));
+        assertEquals("LGPL-2.1", LicenseDictionary.shortName("LGPL-2.1"));
+        assertEquals("AGPL-3.0", LicenseDictionary.shortName("AGPL-3.0"));
+        assertEquals("GPL-2.0-only", LicenseDictionary.shortName("GPL-2.0-only"));
+        assertEquals("GPL-2.0-or-later", LicenseDictionary.shortName("GPL-2.0-or-later"));
+    }
+
+    /** A license.id that is not on the SPDX license list should be reported */
+    @Test
+    @Disabled("the field is not checked, and a repair would have to be reported as provenance")
+    public void testAnInvalidLicenseId() {
+    }
+
+    /**  LicenseRef-s whose extracted names valid license ID's. */
+    @Test
+    @Disabled("LicenseRef-name where name is a valid id. tool invents LicenseRef's")
+    public void testSeveralRefsForOneLicense() {
+        
+    }
+
+
 
     @Test
     public void testTheSpellingsOfALicenseShareAShortName() {
@@ -230,6 +260,23 @@ public class LicensesTest {
         String id = withUrl.getLicenses().keySet().iterator().next();
         assertTrue(id.startsWith("pseudoid:license:"), "the license is known by its url, not by " + id);
         assertEquals("https://example.org/legal", withUrl.getLicense(id).getStringProperty("url"));
+    }
+
+    /**
+     * syft writes the url a license is published under into license.name, where a name is expected. The seeAlso of the SPDX license list says which license each one is,
+     * so the license is recovered rather than kept under its url.
+     */
+    @Test
+    public void testAUrlInTheLicenseNameNamesTheLicenseItPublishes() throws Exception {
+        DomainModel apache = parse(
+                "{\"license\": {\"name\": \"http://www.apache.org/licenses/LICENSE-2.0.txt\"}}");
+        assertEquals(new TreeSet<>(Arrays.asList("Apache-2.0")),
+                new TreeSet<>(apache.getLicenses().keySet()));
+
+        DomainModel eclipse = parse(
+                "{\"license\": {\"name\": \"http://www.eclipse.org/legal/epl-v10.html\"}}");
+        assertEquals(new TreeSet<>(Arrays.asList("EPL-1.0")),
+                new TreeSet<>(eclipse.getLicenses().keySet()));
     }
 
     /** A CycloneDX document with one component that carries the given license entries. */

@@ -9,6 +9,7 @@ import io.sbomble.model.DuplicatedComponent;
 import io.sbomble.model.License;
 import io.sbomble.model.Sbom;
 import io.sbomble.model.Vulnerability;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -161,6 +162,20 @@ public class SpdxParserTest {
         Component legacy = model.getComponent("pseudoid:component:legacy-utils@0.9");
         assertNotNull(legacy);
         assertTrue(legacy.getLicenses().contains(custom));
+    }
+
+    /** in spdx, CONTAINS and in cdx, nested components is containment, not a dependency */
+    @Test
+    @Disabled("the model has no containment relationship, CONTAINS and component nesting is read as a dependency")
+    public void testContainmentBetweenTwoPackages() {
+       
+    }
+
+    /** An spdx document can DESCRIBE several elements */
+    @Test
+    @Disabled("an sbom holds one root, the further described elements are dropped")
+    public void testSeveralDescribedElements() {
+        // two DESCRIBES relationships, minimized from spdx#ort#cuda-samples.json
     }
 
     /** SPDX 2.x has no vulnerability model, vulnerabilities are recovered from SECURITY references. */

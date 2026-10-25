@@ -8,6 +8,7 @@ import io.sbomble.model.DomainModel;
 import io.sbomble.model.DuplicatedComponent;
 import io.sbomble.model.Sbom;
 import io.sbomble.model.Vulnerability;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -141,6 +142,16 @@ public class CycloneDXParserTest {
         assertEquals(duplicate, middleware.getDependencies().get(0));
     }
 
+    /**
+     * Whether attachOrphans gives the root an edge to an unreachable duplicate.
+     * component it duplicates is reachable, so the document is not hiding it 
+     */
+    @Test
+    @Disabled("if a duplicate that is unreachable is an orphan")
+    public void testADuplicateNoEdgeReaches() {
+        // two listings of one purl, one edge from the root to the first
+    }
+
     @Test
     public void testComponentWithoutPurlOrCpeGetsAPseudoId() throws Exception {
         DomainModel model = TestResources.model(TestResources.DUPLICATES_CYCLONEDX_JSON);
@@ -250,6 +261,39 @@ public class CycloneDXParserTest {
         Vulnerability vulnerability = model.getVulnerability("CVE-2024-9999");
         assertNotNull(vulnerability);
         assertTrue(vulnerability.getAffectedComponents().isEmpty());
+    }
+
+    /**
+     * A nested component is part of the component it is nested in, and a document can state that as well
+     * as a dependency graph: cdxgen lists the source files of a package as components nested in it and
+     * also writes a "dependencies" array. bom minimized from cdx#cdxgen#piranha.json, which nests 902 components and states 1,409
+     * dependencies.
+     */
+    @Test
+    public void testNestingIsReadNextToADependencyGraph() throws Exception {
+        String document = "{"
+                + "\"bomFormat\":\"CycloneDX\",\"specVersion\":\"1.6\",\"version\":1,"
+                + "\"metadata\":{\"component\":{\"bom-ref\":\"root\",\"type\":\"application\","
+                + "\"name\":\"piranha\",\"version\":\"1.0\"}},"
+                + "\"components\":["
+                + "{\"bom-ref\":\"pkg:cargo/anstream@0.6.15\",\"type\":\"library\",\"name\":\"anstream\","
+                + "\"version\":\"0.6.15\",\"purl\":\"pkg:cargo/anstream@0.6.15\","
+                + "\"components\":[{\"name\":\"lib.rs\",\"type\":\"file\"}]},"
+                + "{\"bom-ref\":\"pkg:cargo/anstyle@1.0.8\",\"type\":\"library\",\"name\":\"anstyle\","
+                + "\"version\":\"1.0.8\",\"purl\":\"pkg:cargo/anstyle@1.0.8\"}],"
+                + "\"dependencies\":[{\"ref\":\"root\",\"dependsOn\":[\"pkg:cargo/anstream@0.6.15\"]},"
+                + "{\"ref\":\"pkg:cargo/anstream@0.6.15\",\"dependsOn\":[\"pkg:cargo/anstyle@1.0.8\"]}]}";
+        DomainModel model = new DomainModel();
+        new SBOMParser().parse(document.getBytes("UTF-8"), "nesting.json", model);
+
+        Component anstream = model.getComponent("pkg:cargo/anstream@0.6.15");
+        Component file = model.getComponent("pseudoid:component:lib.rs");
+        assertNotNull(file);
+        assertTrue(anstream.getDependencies().contains(file), "the document nests the file in anstream");
+        // the nesting is what puts it there, not attachOrphans having nowhere else to put it
+        assertFalse(model.getSbom().getRoot().getDependencies().contains(file));
+        // and what the graph states is read as well
+        assertTrue(anstream.getDependencies().contains(model.getComponent("pkg:cargo/anstyle@1.0.8")));
     }
 
     @Test
