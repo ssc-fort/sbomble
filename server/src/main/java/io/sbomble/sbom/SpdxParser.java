@@ -6,6 +6,7 @@ package io.sbomble.sbom;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.sbomble.SBOMParser;
 import io.sbomble.model.Component;
+import io.sbomble.model.Diagnostic;
 import io.sbomble.model.DomainModel;
 import io.sbomble.model.Ids;
 import io.sbomble.model.License;
@@ -341,11 +342,19 @@ public class SpdxParser {
                                     Map<String,Component> componentsBySpdxId, Component root) {
         int edges = 0;
         int skipped = 0;
+        // to tell a relationship that points at a file or a snippet, which the model has no place for,
+        // from one that points at an element the document never declares, which is a defect
+        Set<String> otherElements = declaredIds(document, "files");
+        otherElements.addAll(declaredIds(document, "snippets"));
         for (JsonNode relationship : Json.array(document, "relationships")) {
             String type = Json.text(relationship, "relationshipType");
             String from = Json.text(relationship, "spdxElementId");
             String to = Json.text(relationship, "relatedSpdxElement");
             if (type == null || from == null || to == null) {
+                model.report(new Diagnostic(Diagnostic.Level.DROPPED, "relationship.incomplete",
+                        "a relationship states only " + (type == null ? "" : "a type, ")
+                                + (from == null ? "" : "a source, ") + (to == null ? "" : "a target, ")
+                                + "and was not imported", from, null));
                 continue;
             }
             String normalisedType = type.toUpperCase(Locale.ROOT).replace('-', '_');
@@ -353,12 +362,26 @@ public class SpdxParser {
             boolean inverse = INVERSE_RELATIONSHIPS.contains(normalisedType);
             boolean test = TEST_RELATIONSHIPS.contains(normalisedType);
             if (!forward && !inverse && !test) {
+                model.report(new Diagnostic(Diagnostic.Level.DROPPED, "relationship.type.unmapped",
+                        "the relationship " + type + " from " + from + " to " + to + " is of a type the "
+                                + "model has no place for and was not imported", from, null));
                 continue;
             }
             Component source = componentsBySpdxId.get(from);
             Component target = componentsBySpdxId.get(to);
             if (source == null || target == null) {
                 // relationships can also refer to files and snippets, those are not part of the model
+                String missing = source == null ? from : to;
+                String code = otherElements.contains(missing)
+                        ? "relationship.endpoint.notapackage"
+                        : "relationship.endpoint.undeclared";
+                model.report(new Diagnostic(Diagnostic.Level.DROPPED, code,
+                        "the relationship " + type + " from " + from + " to " + to + " names "
+                                + missing + ", which is "
+                                + (otherElements.contains(missing)
+                                        ? "a file or a snippet and not a package"
+                                        : "an element the document does not declare")
+                                + ", and was not imported", from, null));
                 skipped++;
                 continue;
             }
@@ -381,6 +404,18 @@ public class SpdxParser {
                     Integer.valueOf(skipped));
         }
         return edges;
+    }
+
+    /** The SPDX ids the document declares under a field, such as its files or its snippets. */
+    private Set<String> declaredIds(JsonNode document, String field) {
+        Set<String> ids = new LinkedHashSet<>();
+        for (JsonNode element : Json.array(document, field)) {
+            String id = Json.text(element, "SPDXID");
+            if (id != null) {
+                ids.add(id);
+            }
+        }
+        return ids;
     }
 
     private String lower(String value) {

@@ -33,6 +33,7 @@ public class DomainModel {
     private final List<DuplicatedComponent> duplicatedComponents = new ArrayList<>();
     private final Map<String,Vulnerability> vulnerabilities = new LinkedHashMap<>();
     private final Map<String,License> licenses = new LinkedHashMap<>();
+    private final Diagnostics diagnostics = new Diagnostics();
     private Sbom sbom;
 
     /**
@@ -93,6 +94,9 @@ public class DomainModel {
         Component component = new Component(id);
         component.setPlaceholder(true);
         components.put(id, component);
+        report(new Diagnostic(Diagnostic.Level.RECOVERED, "component.placeholder",
+                "the reference " + id + " names a component the document does not declare, a placeholder "
+                        + "component was created for it and the relationship kept", id, null));
         return component;
     }
 
@@ -172,5 +176,39 @@ public class DomainModel {
 
     public boolean isEmpty() {
         return sbom == null;
+    }
+
+    /**
+     * Records a decision made while importing this document, such as a value that was repaired or a
+     * statement that was dropped. See {@link Diagnostic}.
+     *
+     * @throws IllegalStateException if the import of this document is already complete
+     */
+    public void report(Diagnostic diagnostic) {
+        diagnostics.report(diagnostic);
+    }
+
+    /**
+     * Every decision reported while importing this document, in the order it was reported.
+     *
+     * <p>A value the document stated and the model holds unchanged is <em>not</em> reported: the absence
+     * of a diagnostic naming a subject means the document was read as written. It does not mean that the
+     * field was never looked at.</p>
+     */
+    public List<Diagnostic> getDiagnostics() {
+        return diagnostics.getDiagnostics();
+    }
+
+    /** How many diagnostics carry each code, see {@link Diagnostics#countByCode()}. */
+    public Map<String,Integer> countByCode() {
+        return diagnostics.countByCode();
+    }
+
+    /**
+     * Accepts no further diagnostic. Called once the import of this document is complete, including the
+     * rules that run over the whole graph.
+     */
+    public void closeDiagnostics() {
+        diagnostics.close();
     }
 }

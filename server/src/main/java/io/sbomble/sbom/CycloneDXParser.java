@@ -6,6 +6,7 @@ package io.sbomble.sbom;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.sbomble.SBOMParser;
 import io.sbomble.model.Component;
+import io.sbomble.model.Diagnostic;
 import io.sbomble.model.DomainModel;
 import io.sbomble.model.Ids;
 import io.sbomble.model.Scopes;
@@ -290,6 +291,12 @@ public class CycloneDXParser {
         String id = Ids.licenseId(spdxId, name, url);
         if (id == null) {
             return;
+        }
+        String stated = spdxId != null ? spdxId : name;
+        if (stated != null && !stated.equals(id)) {
+            // the entry named a license that the dictionary reads as another spelling of a known one
+            model.report(new Diagnostic(Diagnostic.Level.RECOVERED, "license.id.conformed",
+                    "the license " + stated + " was read as " + id, component.getId(), null));
         }
         License license = model.resolveLicense(id);
         if (details != null) {

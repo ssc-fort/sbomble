@@ -98,6 +98,8 @@ public class SBOMParser {
         // the rules that need the whole graph, once every component and every edge is imported
         Scopes.apply(model, sbom.getRoot());
         model.setSbom(sbom);
+        // the import is complete, nothing may report against a document that is loaded and being read
+        model.closeDiagnostics();
         return sbom;
     }
 
