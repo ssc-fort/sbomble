@@ -138,6 +138,110 @@ public class SpdxParserTest {
         assertEquals("SPDXRef-Package-lang3", lang3.getStringProperty("SPDXID"));
     }
 
+    /**
+     * An SPDXID identifies an element within its document, so two packages carrying the same one is
+     * invalid. The reference implementations reject such a document; sbomble accepts it. Both packages
+     * are imported, because their purls differ and the id of a component comes from the purl, but
+     * componentsBySpdxId is a plain map, so the second package wins the id and any relationship naming
+     * it as its target binds to the second. The first is reachable only through attachOrphans.
+     */
+    @Test
+    public void testTwoPackagesWithOneSpdxId() throws Exception {
+        // first and second are two packages under one SPDXID, with different purls
+        String document = """
+                {
+                  "spdxVersion": "SPDX-2.3", "SPDXID": "SPDXRef-DOCUMENT", "name": "duplicate-id",
+                  "documentNamespace": "http://example.org/duplicate-id",
+                  "creationInfo": {
+                    "created": "2026-01-01T00:00:00Z", "creators": ["Tool: test"]},
+                  "packages": [
+                    {"SPDXID": "SPDXRef-root", "name": "root", "versionInfo": "1.0",
+                     "externalRefs": [{"referenceCategory": "PACKAGE-MANAGER",
+                       "referenceType": "purl", "referenceLocator": "pkg:pypi/root@1.0"}]},
+                    {"SPDXID": "SPDXRef-app", "name": "app", "versionInfo": "1.0",
+                     "externalRefs": [{"referenceCategory": "PACKAGE-MANAGER",
+                       "referenceType": "purl", "referenceLocator": "pkg:pypi/app@1.0"}]},
+                    {"SPDXID": "SPDXRef-dup", "name": "first", "versionInfo": "1.0",
+                     "externalRefs": [{"referenceCategory": "PACKAGE-MANAGER",
+                       "referenceType": "purl", "referenceLocator": "pkg:pypi/first@1.0"}]},
+                    {"SPDXID": "SPDXRef-dup", "name": "second", "versionInfo": "2.0",
+                     "externalRefs": [{"referenceCategory": "PACKAGE-MANAGER",
+                       "referenceType": "purl", "referenceLocator": "pkg:pypi/second@2.0"}]}],
+                  "relationships": [
+                    {"spdxElementId": "SPDXRef-DOCUMENT", "relationshipType": "DESCRIBES",
+                     "relatedSpdxElement": "SPDXRef-root"},
+                    {"spdxElementId": "SPDXRef-root", "relationshipType": "DEPENDS_ON",
+                     "relatedSpdxElement": "SPDXRef-app"},
+                    {"spdxElementId": "SPDXRef-app", "relationshipType": "DEPENDS_ON",
+                     "relatedSpdxElement": "SPDXRef-dup"}]
+                }
+                """;
+        DomainModel model = new DomainModel();
+        Sbom sbom = new SBOMParser().parse(document.getBytes("UTF-8"), "duplicate-id.json", model);
+
+        // the document is accepted, and both packages are imported
+        Component first = model.getComponent("pkg:pypi/first@1.0");
+        Component second = model.getComponent("pkg:pypi/second@2.0");
+        assertNotNull(first);
+        assertNotNull(second);
+        assertEquals(4, model.getComponents().size());
+        // they are not duplicates of each other, the purls differ
+        assertEquals(0, model.getDuplicatedComponents().size());
+
+        // the second package wins the SPDXID, so the stated edge reaches it and not the first
+        Component app = model.getComponent("pkg:pypi/app@1.0");
+        assertTrue(app.getDependencies().contains(second));
+        assertFalse(app.getDependencies().contains(first));
+
+        // the first is named by nothing the document states, so attachOrphans hangs it on the root
+        assertTrue(sbom.getRoot().getDependencies().contains(first));
+    }
+
+    /**
+     * SPDX gives a package two license fields: licenseDeclared is what the package says about itself,
+     * licenseConcluded is what the tool concluded after looking at the files, and they can disagree.
+     * Both are read, into the one set of licenses a component has, and importPackage skips them when it
+     * copies the package's fields into properties -- so the model keeps both licenses and not which
+     * field either came from.
+     *
+     * <p>Synthetic.
+     */
+    @Test
+    public void testConcludedAndDeclaredTogether() throws Exception {
+        String document = """
+                {
+                  "spdxVersion": "SPDX-2.3", "SPDXID": "SPDXRef-DOCUMENT", "name": "both",
+                  "documentNamespace": "http://example.org/both",
+                  "creationInfo": {"created": "2026-01-01T00:00:00Z", "creators": ["Tool: test"]},
+                  "packages": [{
+                    "SPDXID": "SPDXRef-app", "name": "app", "versionInfo": "1.0",
+                    "licenseDeclared": "Apache-2.0",
+                    "licenseConcluded": "GPL-3.0-only",
+                    "externalRefs": [{"referenceCategory": "PACKAGE-MANAGER",
+                      "referenceType": "purl", "referenceLocator": "pkg:pypi/app@1.0"}]}],
+                  "relationships": [{
+                    "spdxElementId": "SPDXRef-DOCUMENT", "relationshipType": "DESCRIBES",
+                    "relatedSpdxElement": "SPDXRef-app"}]
+                }
+                """;
+        DomainModel model = new DomainModel();
+        new SBOMParser().parse(document.getBytes("UTF-8"), "both-licenses.json", model);
+
+        // both are kept
+        assertEquals(new TreeSet<>(Arrays.asList("Apache-2.0", "GPL-3.0-only")),
+                new TreeSet<>(model.getLicenses().keySet()));
+        Component app = model.getComponent("pkg:pypi/app@1.0");
+        assertEquals(2, app.getLicenses().size());
+
+        // but not apart: the component has one set of licenses, and neither raw field is a property
+        assertNull(app.getStringProperty("licenseDeclared"));
+        assertNull(app.getStringProperty("licenseConcluded"));
+        for (License license : app.getLicenses()) {
+            assertTrue(license.getProperties().isEmpty(),
+                    "nothing records which field this license came from");
+        }
+    }
+
     /** DEPENDENCY_OF is the inverse of DEPENDS_ON. */
     @Test
     public void testInverseRelationship() throws Exception {

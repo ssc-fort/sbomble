@@ -141,6 +141,138 @@ public class CycloneDXParserTest {
         assertEquals(duplicate, middleware.getDependencies().get(0));
     }
 
+    /**
+     * cdxgen writes a dependency graph whose root entry is a reference it never declares as a component:
+     * pkg:golang/main, pkg:npm/app, pkg:pypi/app@latest. The reference is resolved against the model
+     * rather than the document, so a component stands in for what the document did not declare, and the
+     * edge is kept. The component it stands for is not one of the document's own components.
+     *
+     * <p>A reference whose target rather than source is undeclared goes through the same
+     * resolveReference. The rule is to invent only from a reference that carries a global identity;
+     * resolveReference does not check that the ref is a purl.
+     */
+    @Test
+    public void testAnUndeclaredSourceReferenceIsResolvedAgainstTheModel() throws Exception {
+        // pkg:golang/main is the source of the edge and is not among the components
+        String document = """
+                {
+                  "bomFormat": "CycloneDX", "specVersion": "1.6", "version": 1,
+                  "metadata": {"component": {
+                    "bom-ref": "root", "type": "application", "name": "0day", "version": "1.0"}},
+                  "components": [
+                    {"bom-ref": "pkg:golang/github.com/kataras/golog@v0.1.7", "type": "library",
+                     "name": "golog", "version": "v0.1.7",
+                     "purl": "pkg:golang/github.com/kataras/golog@v0.1.7"}],
+                  "dependencies": [
+                    {"ref": "pkg:golang/main",
+                     "dependsOn": ["pkg:golang/github.com/kataras/golog@v0.1.7"]}]
+                }
+                """;
+        DomainModel model = new DomainModel();
+        Sbom sbom = new SBOMParser().parse(document.getBytes("UTF-8"), "undeclared-source.json", model);
+
+        Component main = model.getComponent("pkg:golang/main");
+        assertNotNull(main, "the undeclared reference is resolved against the model");
+        assertTrue(main.isPlaceholder(), "the stand-in is a placeholder, not an imported component");
+        // it is in the model, but it is not a component this document declared
+        assertFalse(sbom.getImportedComponents().contains(main),
+                "the stand-in is outside the components of the document");
+        Component golog = model.getComponent("pkg:golang/github.com/kataras/golog@v0.1.7");
+        assertTrue(sbom.getImportedComponents().contains(golog));
+
+        // and the edge the document stated is kept, from the stand-in to the declared component
+        assertTrue(main.getDependencies().contains(golog), "the edge is kept");
+
+        // attachOrphans walks the imported components only, so the stand-in never reaches the root
+        assertFalse(sbom.getRoot().getDependencies().contains(main));
+    }
+
+    /**
+     * A component's bom-ref carries a package-id qualifier and is then listed in its own dependsOn, so
+     * the document states that the component depends on itself. Component.addDependency drops that edge,
+     * and drops a repeated one with it, so dependencies stay a set of other components.
+     *
+     */
+    @Test
+    public void testAComponentDependingOnItself() throws Exception {
+        // the last entry lists attrs' own ref, and lists six twice
+        String document = """
+                {
+                  "bomFormat": "CycloneDX", "specVersion": "1.6", "version": 1,
+                  "metadata": {"component": {
+                    "bom-ref": "root", "type": "application",
+                    "name": "atomic-red-team", "version": "1.0"}},
+                  "components": [
+                    {"bom-ref": "pkg:pypi/attrs@23.1.0?package-id=1edb1bfaa84f5a77",
+                     "type": "library", "name": "attrs", "version": "23.1.0",
+                     "purl": "pkg:pypi/attrs@23.1.0"},
+                    {"bom-ref": "pkg:pypi/six@1.16.0", "type": "library", "name": "six",
+                     "version": "1.16.0", "purl": "pkg:pypi/six@1.16.0"}],
+                  "dependencies": [
+                    {"ref": "root",
+                     "dependsOn": ["pkg:pypi/attrs@23.1.0?package-id=1edb1bfaa84f5a77"]},
+                    {"ref": "pkg:pypi/attrs@23.1.0?package-id=1edb1bfaa84f5a77",
+                     "dependsOn": ["pkg:pypi/attrs@23.1.0?package-id=1edb1bfaa84f5a77",
+                                   "pkg:pypi/six@1.16.0", "pkg:pypi/six@1.16.0"]}]
+                }
+                """;
+        DomainModel model = new DomainModel();
+        new SBOMParser().parse(document.getBytes("UTF-8"), "self-reference.json", model);
+
+        // the bom-ref carries the qualifier, the purl does not, and the id comes from the purl
+        Component component = model.getComponent("pkg:pypi/attrs@23.1.0");
+        assertNotNull(component);
+
+        // the self edge is not kept
+        assertFalse(component.getDependencies().contains(component));
+        // and what is left is the other component, once
+        assertEquals(Arrays.asList(model.getComponent("pkg:pypi/six@1.16.0")),
+                component.getDependencies());
+    }
+
+    /**
+     * A document that lists one purl twice gets a component and a DuplicatedComponent, and the graph
+     * may state an edge from either bom-ref. testDuplicatedComponents pins an edge whose target is the
+     * duplicate; this pins one whose source is. The edge is stored on the listing that stated it,
+     * which is where a dependency belongs: the document states dependsOn from a bom-ref, so the
+     * dependency is a property of the entry, as a license is, and not of the component.
+     */
+    @Test
+    public void testAnEdgeStatedFromASecondEntry() throws Exception {
+        String document = """
+                {
+                  "bomFormat": "CycloneDX", "specVersion": "1.6", "version": 1,
+                  "metadata": {"component": {
+                    "bom-ref": "root", "type": "application", "name": "demo", "version": "1.0"}},
+                  "components": [
+                    {"bom-ref": "lib-a", "type": "library", "name": "commons-lang3",
+                     "version": "3.12.0",
+                     "purl": "pkg:maven/org.apache.commons/commons-lang3@3.12.0"},
+                    {"bom-ref": "lib-a-again", "type": "library", "name": "commons-lang3",
+                     "version": "3.12.0",
+                     "purl": "pkg:maven/org.apache.commons/commons-lang3@3.12.0"},
+                    {"bom-ref": "guava", "type": "library", "name": "guava",
+                     "version": "32.1.3-jre",
+                     "purl": "pkg:maven/com.google.guava/guava@32.1.3-jre"}],
+                  "dependencies": [
+                    {"ref": "root", "dependsOn": ["lib-a", "lib-a-again"]},
+                    {"ref": "lib-a-again", "dependsOn": ["pkg:maven/com.google.guava/guava@32.1.3-jre"]}]
+                }
+                """;
+        DomainModel model = new DomainModel();
+        new SBOMParser().parse(document.getBytes("UTF-8"), "edge-from-a-duplicate.json", model);
+
+        Component original = model.getComponent(COMMONS_LANG3);
+        assertEquals(1, model.getDuplicatedComponents().size());
+        DuplicatedComponent duplicate = original.getDuplicates().get(0);
+
+        assertTrue(original.getDependencies().isEmpty());
+
+        // the edge is on the entry the document stated it from
+        Component guava = model.getComponent("pkg:maven/com.google.guava/guava@32.1.3-jre");
+        assertEquals(Arrays.asList(guava), duplicate.getDependencies());
+    }
+
     @Test
     public void testComponentWithoutPurlOrCpeGetsAPseudoId() throws Exception {
         DomainModel model = TestResources.model(TestResources.DUPLICATES_CYCLONEDX_JSON);
@@ -221,6 +353,46 @@ public class CycloneDXParserTest {
         assertEquals(34, model.getComponents().size());
         for (String id : model.getComponents().keySet()) {
             assertFalse(id.contains("package-id"), "a rewritten reference became a component: " + id);
+        }
+    }
+
+    /**
+     * A reference carries a package-id qualifier that the declared component's purl does not. The exact
+     * bom-ref lookup misses and References.resolve falls back to the coordinates, so the reference
+     * reaches the declared component rather than inventing a placeholder for one the document already
+     * has. testAmbiguousReferencesAreNotGuessed is the other half: resolve by coordinates when they are
+     * unambiguous, refuse when they are not.
+     *
+     */
+    @Test
+    public void testAReferenceWithExtraQualifiers() throws Exception {
+        String document = """
+                {
+                  "bomFormat": "CycloneDX", "specVersion": "1.6", "version": 1,
+                  "metadata": {"component": {
+                    "bom-ref": "root", "type": "application", "name": "demo", "version": "1.0"}},
+                  "components": [{
+                    "bom-ref": "lib", "type": "library", "name": "jsoup", "version": "1.22.1",
+                    "purl": "pkg:maven/org.jsoup/jsoup@1.22.1"}],
+                  "dependencies": [{
+                    "ref": "root",
+                    "dependsOn": ["pkg:maven/org.jsoup/jsoup@1.22.1?package-id=1edb1bfaa84f5a77"]}]
+                }
+                """;
+        DomainModel model = new DomainModel();
+        Sbom sbom = new SBOMParser().parse(document.getBytes("UTF-8"), "qualified-ref.json", model);
+
+        Component jsoup = model.getComponent("pkg:maven/org.jsoup/jsoup@1.22.1");
+        assertNotNull(jsoup);
+        assertFalse(jsoup.isPlaceholder(), "the declared component, not a stand-in for it");
+
+        // the edge reached the declared component, by its coordinates
+        assertTrue(sbom.getRoot().getDependencies().contains(jsoup));
+
+        // and nothing was invented for the qualified form
+        assertEquals(2, model.getComponents().size());
+        for (String id : model.getComponents().keySet()) {
+            assertFalse(id.contains("package-id"), "a qualified reference became a component: " + id);
         }
     }
 

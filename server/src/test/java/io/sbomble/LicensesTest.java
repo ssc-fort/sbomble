@@ -55,6 +55,10 @@ public class LicensesTest {
         assertEquals(Collections.emptyList(), LicenseExpressions.split("   "));
         assertEquals(Collections.emptyList(), LicenseExpressions.split("NOASSERTION"));
         assertEquals(Collections.emptyList(), LicenseExpressions.split("(NONE)"));
+
+        // as one operand of an expression the operand names no license, and the rest still does
+        assertEquals(Arrays.asList("MIT"), LicenseExpressions.split("MIT AND NOASSERTION"));
+        assertEquals(Arrays.asList("MIT"), LicenseExpressions.split("NOASSERTION OR MIT"));
     }
 
     /**
@@ -248,7 +252,8 @@ public class LicensesTest {
     /**
      * The license field of the document is not kept as a property of the component: it is what the
      * licenses relationship was read from, and what is known about a license belongs to the license node.
-     * The whole corpus is checked, a component must carry no license field of either format.
+     * Every document in TestResources.ALL is checked: a component must carry no license field of
+     * either format.
      */
     @Test
     public void testTheLicenseFieldIsNotAComponentProperty() throws Exception {
