@@ -3,8 +3,18 @@
  */
 package io.sbomble.model;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -18,11 +28,28 @@ import java.util.regex.Pattern;
  * known to the dictionary are normalised (trimmed, surrounding quotes removed) and used as-is, so that
  * unknown or proprietary licenses still get a stable, human readable id.</p>
  *
+ * <p>The license list itself is read from {@link #SPDX_LICENSES}, extracted from the SPDX list that
+ * java-spdx-library bundles -- see <code>scripts/extract-spdx-licenses.py</code>. The spellings
+ * registered in code take precedence over it: the list says what SPDX publishes, the table below says
+ * what documents in the wild write instead.</p>
+ *
  * @author jens dietrich
  */
 public final class LicenseDictionary {
 
+    /** The logger used while the license list is read. */
+    private static final Logger LOGGER = LoggerFactory.getLogger(LicenseDictionary.class);
+
+    /**
+     * The resource holding the SPDX license list, one license per line: the id, whether SPDX marks the
+     * id deprecated, the name SPDX gives it, and its seeAlso urls joined with '|'.
+     */
+    public static final String SPDX_LICENSES = "/masterdata/spdx-licenses.tsv";
+
     private static final Map<String,String> ALIASES = new LinkedHashMap<>();
+
+    /** The licenses of the SPDX list, by the key of their id. */
+    private static final Map<String,Listed> LISTED = new LinkedHashMap<>();
 
     /** An SPDX id a name carries in parentheses, e.g. "... License (BSD-3-Clause)". */
     private static final Pattern PARENTHESISED = Pattern.compile("\\(([^()]+)\\)");
@@ -40,12 +67,14 @@ public final class LicenseDictionary {
                  "The 2-Clause BSD License");
         register("BSD-3-Clause", "BSD 3-Clause License", "New BSD License", "Modified BSD License",
                  "The 3-Clause BSD License", "BSD License", "BSD");
-        register("GPL-2.0-only", "GPL-2.0", "GPLv2", "GNU General Public License v2.0 only",
+        // the deprecated bare ids -- GPL-2.0, AGPL-3.0 -- are not registered here: the license list
+        // decides whether one says which license it means, see load()
+        register("GPL-2.0-only", "GPLv2", "GNU General Public License v2.0 only",
                  "GNU General Public License, version 2");
-        register("GPL-3.0-only", "GPL-3.0", "GPLv3", "GNU General Public License v3.0 only");
-        register("LGPL-2.1-only", "LGPL-2.1", "LGPLv2.1", "GNU Lesser General Public License v2.1 only");
-        register("LGPL-3.0-only", "LGPL-3.0", "LGPLv3", "GNU Lesser General Public License v3.0 only");
-        register("AGPL-3.0-only", "AGPL-3.0", "AGPLv3", "GNU Affero General Public License v3.0 only");
+        register("GPL-3.0-only", "GPLv3", "GNU General Public License v3.0 only");
+        register("LGPL-2.1-only", "LGPLv2.1", "GNU Lesser General Public License v2.1 only");
+        register("LGPL-3.0-only", "LGPLv3", "GNU Lesser General Public License v3.0 only");
+        register("AGPL-3.0-only", "AGPLv3", "GNU Affero General Public License v3.0 only");
         register("EPL-1.0", "Eclipse Public License 1.0", "Eclipse Public License - v 1.0");
         register("EPL-2.0", "Eclipse Public License 2.0", "Eclipse Public License - v 2.0");
         register("MPL-2.0", "Mozilla Public License 2.0", "Mozilla Public License, Version 2.0", "MPL 2.0");
@@ -61,9 +90,102 @@ public final class LicenseDictionary {
         register("Artistic-2.0", "Artistic License 2.0");
         register("WTFPL", "Do What The F*ck You Want To Public License");
         register("NOASSERTION", "NOASSERTION", "NO ASSERTION");
+        load();
     }
 
     private LicenseDictionary() {}
+
+    /** One license of the SPDX list, as {@link #SPDX_LICENSES} states it. */
+    private static final class Listed {
+
+        private final String id;
+        private final boolean deprecated;
+        private final String name;
+
+        private Listed(String id, boolean deprecated, String name) {
+            this.id = id;
+            this.deprecated = deprecated;
+            this.name = name;
+        }
+    }
+
+    /**
+     * Reads the SPDX license list and registers every id on it that the table above does not already
+     * spell differently.
+     *
+     * <p>A deprecated id is registered as the id that replaced it where the list says which that is, and
+     * as itself where it does not. The list carries no replacement, but it does carry a name, and the
+     * ids SPDX deprecated by splitting a license in two are named for the half they mean: GPL-2.0 is
+     * "GNU General Public License v2.0 only", which is also the name of GPL-2.0-only, while GPL-2.0+ is
+     * "... or later". So the replacement is the one license that is not deprecated and carries the same
+     * name. A deprecated id for which there is no such license is deprecated for another reason --
+     * renamed, like Nunit, or replaced by an expression, like wxWindows -- and is read as written, since
+     * guessing between AGPL-3.0-only and AGPL-3.0-or-later is what this avoids. How many ids each case
+     * covers is logged when the list is read.</p>
+     */
+    private static void load() {
+        List<Listed> licenses = read();
+        Map<String,List<String>> byName = new LinkedHashMap<>();
+        for (Listed license : licenses) {
+            LISTED.put(key(license.id), license);
+            if (!license.deprecated) {
+                byName.computeIfAbsent(license.name, name -> new ArrayList<>()).add(license.id);
+            }
+        }
+        int replaced = 0;
+        for (Listed license : licenses) {
+            List<String> sameName = license.deprecated ? byName.get(license.name) : null;
+            boolean resolved = sameName != null && sameName.size() == 1;
+            if (resolved) {
+                replaced++;
+            }
+            ALIASES.putIfAbsent(key(license.id), resolved ? sameName.get(0) : license.id);
+        }
+        LOGGER.info("{} licenses are on the SPDX list, {} of them deprecated and {} of those read as the "
+                + "license that replaced them, from {}", new Object[] {Integer.valueOf(licenses.size()),
+                Integer.valueOf((int) licenses.stream().filter(license -> license.deprecated).count()),
+                Integer.valueOf(replaced), SPDX_LICENSES});
+    }
+
+    /** The lines of {@link #SPDX_LICENSES}, or an empty list if the resource cannot be read. */
+    private static List<Listed> read() {
+        List<Listed> licenses = new ArrayList<>();
+        try (InputStream in = LicenseDictionary.class.getResourceAsStream(SPDX_LICENSES)) {
+            if (in == null) {
+                LOGGER.error("the resource {} does not exist, only the registered spellings of a license "
+                        + "will be recognised", SPDX_LICENSES);
+                return licenses;
+            }
+            BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.isEmpty() || line.startsWith("#")) {
+                    continue;
+                }
+                String[] columns = line.split("\t", -1);
+                if (columns.length < 3) {
+                    LOGGER.error("{} is not a license of the SPDX list and is ignored, see {}", line,
+                            SPDX_LICENSES);
+                    continue;
+                }
+                licenses.add(new Listed(columns[0], "true".equals(columns[1]), columns[2]));
+            }
+        } catch (IOException x) {
+            LOGGER.error("the resource " + SPDX_LICENSES + " could not be read", x);
+        }
+        return licenses;
+    }
+
+    /** True if the name or id is an id of the SPDX license list, deprecated or not. */
+    public static boolean isListed(String nameOrSpdxId) {
+        return nameOrSpdxId != null && LISTED.containsKey(key(nameOrSpdxId));
+    }
+
+    /** True if the name or id is an id the SPDX license list marks as deprecated. */
+    public static boolean isDeprecated(String nameOrSpdxId) {
+        Listed listed = nameOrSpdxId == null ? null : LISTED.get(key(nameOrSpdxId));
+        return listed != null && listed.deprecated;
+    }
 
     private static void register(String shortName, String... aliases) {
         ALIASES.put(key(shortName), shortName);
@@ -119,7 +241,10 @@ public final class LicenseDictionary {
         return nameOrSpdxId != null && ALIASES.containsKey(key(nameOrSpdxId));
     }
 
-    /** The built-in dictionary, mapping normalised aliases to short names. */
+    /**
+     * The dictionary, mapping normalised aliases to short names: the spellings registered here and the
+     * ids of the SPDX license list, in one table, since {@link #shortName(String)} reads one.
+     */
     public static Map<String,String> aliases() {
         return Collections.unmodifiableMap(ALIASES);
     }
