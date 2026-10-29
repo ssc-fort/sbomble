@@ -85,7 +85,9 @@ public final class LicenseDictionary {
         register("Zlib", "zlib License", "zlib/libpng License");
         register("CC0-1.0", "Creative Commons Zero v1.0 Universal", "CC0");
         register("CC-BY-4.0", "Creative Commons Attribution 4.0 International");
-        register("Python-2.0", "Python Software Foundation License", "PSF License", "PSF-2.0");
+        // PSF-2.0 is not registered here: it is a license of its own on the SPDX list, "Python Software
+        // Foundation License 2.0", and not a spelling of Python-2.0, which is "Python License 2.0"
+        register("Python-2.0", "Python Software Foundation License", "PSF License");
         register("BSL-1.0", "Boost Software License 1.0");
         register("Artistic-2.0", "Artistic License 2.0");
         register("WTFPL", "Do What The F*ck You Want To Public License");
