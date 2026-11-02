@@ -134,6 +134,19 @@ public class LicensesTest {
         assertEquals("MIT", LicenseDictionary.shortName("The MIT License (MIT)"));
     }
 
+    /**
+     * What a name carries in parentheses is read as the license it is only where it names one. A family
+     * name in there says which licenses the license resembles, not which license it is.
+     */
+    @Test
+    public void testANameThatCarriesAFamilyInParentheses() {
+        assertEquals("Weird Corp Community License (BSD)",
+                LicenseDictionary.shortName("Weird Corp Community License (BSD)"));
+        assertEquals("Acme License (BSD License)",
+                LicenseDictionary.shortName("Acme License (BSD License)"));
+        assertEquals("BSD-3-Clause", LicenseDictionary.shortName("Acme License (BSD) (BSD-3-Clause)"));
+    }
+
     /** "The BSD License" is the BSD License. */
     @Test
     public void testALeadingArticleIsNotPartOfTheName() {
