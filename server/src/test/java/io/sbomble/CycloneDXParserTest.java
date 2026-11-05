@@ -4,6 +4,7 @@
 package io.sbomble;
 
 import io.sbomble.model.Component;
+import io.sbomble.model.Dependency;
 import io.sbomble.model.DomainModel;
 import io.sbomble.model.DuplicatedComponent;
 import io.sbomble.model.Sbom;
@@ -63,6 +64,103 @@ public class CycloneDXParserTest {
                 "pkg:pypi/itsdangerous@2.2.0",
                 "pkg:pypi/jinja2@3.1.6",
                 "pkg:pypi/werkzeug@3.1.8")), dependencies);
+    }
+
+    /** A dependsOn is a dependency, the same kind the SPDX relationship of that name states. */
+    @Test
+    public void testDependsOnEdgesDependOn() throws Exception {
+        DomainModel model = TestResources.model(TestResources.FLASK_CYCLONEDX_JSON);
+        Component flask = model.getComponent("pkg:pypi/flask@2.3.3");
+        assertEquals(5, flask.getDependencyEdges().size());
+        for (Dependency edge : flask.getDependencyEdges()) {
+            assertEquals(Dependency.DEPENDS_ON, edge.type(), edge.target().getId());
+        }
+    }
+
+    /** Nesting states containment, and the root edge sbomble adds itself states no kind. */
+    @Test
+    public void testNestedComponentsAreContained() throws Exception {
+        String document = """
+                {
+                  "bomFormat": "CycloneDX", "specVersion": "1.6", "version": 1,
+                  "metadata": {
+                    "component": {
+                      "bom-ref": "root", "type": "application", "name": "demo", "version": "1.0"
+                    }
+                  },
+                  "components": [
+                    {
+                      "bom-ref": "outer", "type": "library", "name": "outer", "version": "1.0",
+                      "purl": "pkg:maven/g/outer@1.0",
+                      "components": [
+                        {
+                          "bom-ref": "inner", "type": "library", "name": "inner", "version": "1.0",
+                          "purl": "pkg:maven/g/inner@1.0"
+                        }
+                      ]
+                    }
+                  ]
+                }
+                """;
+        DomainModel model = new DomainModel();
+        Sbom sbom = new SBOMParser().parse(document.getBytes("UTF-8"), "nested.json", model);
+
+        Component outer = model.getComponent("pkg:maven/g/outer@1.0");
+        List<Dependency> nested = outer.getDependencyEdges();
+        assertEquals(1, nested.size());
+        assertEquals("pkg:maven/g/inner@1.0", nested.get(0).target().getId());
+        assertEquals(Dependency.CONTAINS, nested.get(0).type());
+
+        List<Dependency> fromRoot = sbom.getRoot().getDependencyEdges();
+        assertEquals(1, fromRoot.size());
+        assertEquals(outer, fromRoot.get(0).target());
+        assertEquals(Dependency.UNSPECIFIED, fromRoot.get(0).type());
+    }
+
+    /** Containment is stated by nesting, and is not lost when the document also states a graph. */
+    @Test
+    public void testNestingAndADependencyGraphAreBothKept() throws Exception {
+        String document = """
+                {
+                  "bomFormat": "CycloneDX", "specVersion": "1.6", "version": 1,
+                  "metadata": {
+                    "component": {
+                      "bom-ref": "root", "type": "application", "name": "demo", "version": "1.0"
+                    }
+                  },
+                  "components": [
+                    {
+                      "bom-ref": "outer", "type": "library", "name": "outer", "version": "1.0",
+                      "purl": "pkg:maven/g/outer@1.0",
+                      "components": [
+                        {
+                          "bom-ref": "inner", "type": "library", "name": "inner", "version": "1.0",
+                          "purl": "pkg:maven/g/inner@1.0"
+                        }
+                      ]
+                    }
+                  ],
+                  "dependencies": [
+                    {"ref": "root", "dependsOn": ["outer"]},
+                    {"ref": "outer", "dependsOn": ["inner"]}
+                  ]
+                }
+                """;
+        DomainModel model = new DomainModel();
+        Sbom sbom = new SBOMParser().parse(document.getBytes("UTF-8"), "nested-and-graph.json", model);
+
+        Component outer = model.getComponent("pkg:maven/g/outer@1.0");
+        Component inner = model.getComponent("pkg:maven/g/inner@1.0");
+        // the graph states the dependency, the nesting states the containment, inner is one dependency
+        assertEquals(Arrays.asList(inner), outer.getDependencies());
+        List<String> kinds = new ArrayList<>();
+        for (Dependency edge : outer.getDependencyEdges()) {
+            kinds.add(edge.type());
+        }
+        assertEquals(Arrays.asList(Dependency.DEPENDS_ON, Dependency.CONTAINS), kinds);
+
+        // inner is reachable, so it is not attached to the root a second time
+        assertEquals(Arrays.asList(outer), sbom.getRoot().getDependencies());
     }
 
     /** A document without a metadata component gets a generated root, all components are attached to it. */

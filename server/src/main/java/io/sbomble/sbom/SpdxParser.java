@@ -6,6 +6,7 @@ package io.sbomble.sbom;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.sbomble.SBOMParser;
 import io.sbomble.model.Component;
+import io.sbomble.model.Dependency;
 import io.sbomble.model.DomainModel;
 import io.sbomble.model.Ids;
 import io.sbomble.model.License;
@@ -54,29 +55,30 @@ public class SpdxParser {
     /** package fields that are represented as license relationships in the domain model */
     private static final String[] PACKAGE_RELATIONSHIP_FIELDS = {"licenseConcluded", "licenseDeclared"};
 
-    /** relationship types where the source of the relationship depends on the target */
-    private static final List<String> FORWARD_RELATIONSHIPS = new ArrayList<>();
-    /** relationship types where the target of the relationship depends on the source */
-    private static final List<String> INVERSE_RELATIONSHIPS = new ArrayList<>();
+    /** relationship types where the source depends on the target, and the kind of each */
+    private static final Map<String,String> FORWARD_RELATIONSHIPS = new LinkedHashMap<>();
+    /** relationship types where the target depends on the source, and the forward kind of each */
+    private static final Map<String,String> INVERSE_RELATIONSHIPS = new LinkedHashMap<>();
     /** relationship types that make the source of the relationship a test dependency */
     private static final List<String> TEST_RELATIONSHIPS = new ArrayList<>();
 
     static {
-        FORWARD_RELATIONSHIPS.add("DEPENDS_ON");
-        FORWARD_RELATIONSHIPS.add("CONTAINS");
-        FORWARD_RELATIONSHIPS.add("HAS_PREREQUISITE");
-        FORWARD_RELATIONSHIPS.add("STATIC_LINK");
-        FORWARD_RELATIONSHIPS.add("DYNAMIC_LINK");
-        INVERSE_RELATIONSHIPS.add("DEPENDENCY_OF");
-        INVERSE_RELATIONSHIPS.add("CONTAINED_BY");
-        INVERSE_RELATIONSHIPS.add("PREREQUISITE_FOR");
-        INVERSE_RELATIONSHIPS.add("BUILD_DEPENDENCY_OF");
-        INVERSE_RELATIONSHIPS.add("DEV_DEPENDENCY_OF");
-        INVERSE_RELATIONSHIPS.add("TEST_DEPENDENCY_OF");
-        INVERSE_RELATIONSHIPS.add("RUNTIME_DEPENDENCY_OF");
-        INVERSE_RELATIONSHIPS.add("OPTIONAL_DEPENDENCY_OF");
-        INVERSE_RELATIONSHIPS.add("PROVIDED_DEPENDENCY_OF");
-        INVERSE_RELATIONSHIPS.add("OPTIONAL_COMPONENT_OF");
+        FORWARD_RELATIONSHIPS.put("DEPENDS_ON", Dependency.DEPENDS_ON);
+        FORWARD_RELATIONSHIPS.put("CONTAINS", Dependency.CONTAINS);
+        FORWARD_RELATIONSHIPS.put("HAS_PREREQUISITE", Dependency.PREREQUISITE);
+        FORWARD_RELATIONSHIPS.put("STATIC_LINK", Dependency.STATIC_LINK);
+        FORWARD_RELATIONSHIPS.put("DYNAMIC_LINK", Dependency.DYNAMIC_LINK);
+        // the kind is the forward name, the edge is recorded the other way round
+        INVERSE_RELATIONSHIPS.put("DEPENDENCY_OF", Dependency.DEPENDS_ON);
+        INVERSE_RELATIONSHIPS.put("CONTAINED_BY", Dependency.CONTAINS);
+        INVERSE_RELATIONSHIPS.put("PREREQUISITE_FOR", Dependency.PREREQUISITE);
+        INVERSE_RELATIONSHIPS.put("BUILD_DEPENDENCY_OF", Dependency.BUILD);
+        INVERSE_RELATIONSHIPS.put("DEV_DEPENDENCY_OF", Dependency.DEV);
+        INVERSE_RELATIONSHIPS.put("TEST_DEPENDENCY_OF", Dependency.TEST);
+        INVERSE_RELATIONSHIPS.put("RUNTIME_DEPENDENCY_OF", Dependency.RUNTIME);
+        INVERSE_RELATIONSHIPS.put("OPTIONAL_DEPENDENCY_OF", Dependency.OPTIONAL);
+        INVERSE_RELATIONSHIPS.put("PROVIDED_DEPENDENCY_OF", Dependency.PROVIDED);
+        INVERSE_RELATIONSHIPS.put("OPTIONAL_COMPONENT_OF", Dependency.OPTIONAL_CONTAINS);
         // the source of one of these is used to test the target, not to run it
         TEST_RELATIONSHIPS.add("TEST_DEPENDENCY_OF");
         TEST_RELATIONSHIPS.add("TEST_OF");
@@ -349,8 +351,10 @@ public class SpdxParser {
                 continue;
             }
             String normalisedType = type.toUpperCase(Locale.ROOT).replace('-', '_');
-            boolean forward = FORWARD_RELATIONSHIPS.contains(normalisedType);
-            boolean inverse = INVERSE_RELATIONSHIPS.contains(normalisedType);
+            String forwardKind = FORWARD_RELATIONSHIPS.get(normalisedType);
+            String inverseKind = INVERSE_RELATIONSHIPS.get(normalisedType);
+            boolean forward = forwardKind != null;
+            boolean inverse = inverseKind != null;
             boolean test = TEST_RELATIONSHIPS.contains(normalisedType);
             if (!forward && !inverse && !test) {
                 continue;
@@ -370,9 +374,9 @@ public class SpdxParser {
                 continue;
             }
             if (forward) {
-                source.addDependency(target);
+                source.addDependency(target, forwardKind);
             } else {
-                target.addDependency(source);
+                target.addDependency(source, inverseKind);
             }
             edges++;
         }

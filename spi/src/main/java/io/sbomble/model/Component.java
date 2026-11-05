@@ -23,8 +23,11 @@ public class Component extends Node {
     /** Property key used for the version of a component. */
     public static final String VERSION = "version";
 
-    /** direct dependencies only */
-    private final List<Component> dependencies = new ArrayList<>();
+    /** direct dependencies only, a pair may appear once per kind the document stated */
+    private final List<Dependency> dependencies = new ArrayList<>();
+    /** the distinct targets of {@link #dependencies}, in the order they were first recorded */
+    private final List<Component> targets = new ArrayList<>();
+    private final Set<Component> targeted = new LinkedHashSet<>();
     private final Set<Vulnerability> vulnerabilities = new LinkedHashSet<>();
     private final Set<License> licenses = new LinkedHashSet<>();
     private final List<DuplicatedComponent> duplicates = new ArrayList<>();
@@ -56,8 +59,16 @@ public class Component extends Node {
         this.test = test;
     }
 
-    /** The direct dependencies of this component. */
+    /** The direct dependencies of this component, each one once. */
     public List<Component> getDependencies() {
+        return Collections.unmodifiableList(targets);
+    }
+
+    /**
+     * The direct dependencies of this component with the kind each document stated. A dependency appears
+     * once per kind stated for it.
+     */
+    public List<Dependency> getDependencyEdges() {
         return Collections.unmodifiableList(dependencies);
     }
 
@@ -73,20 +84,41 @@ public class Component extends Node {
         return Collections.unmodifiableSet(licenses);
     }
 
-    /**
-     * Adds a direct dependency. Self references and dependencies that have already been recorded are
-     * ignored, so that the relationship stays a set of direct dependencies.
-     */
+    /** Adds a direct dependency of an unstated kind. */
     public void addDependency(Component dependency) {
+        addDependency(dependency, Dependency.UNSPECIFIED);
+    }
+
+    /**
+     * Adds a direct dependency of the kind the document stated. Self references and an edge already
+     * recorded with the same kind are ignored; a stated kind replaces an {@link Dependency#UNSPECIFIED}
+     * one, so a document that states two kinds for one dependency records both.
+     */
+    public void addDependency(Component dependency, String type) {
         if (dependency == null || dependency == this) {
             return;
         }
-        for (Component existing : dependencies) {
-            if (existing == dependency) {
+        Dependency edge = new Dependency(dependency, type);
+        for (int i = 0; i < dependencies.size(); i++) {
+            Dependency existing = dependencies.get(i);
+            if (existing.target() != dependency) {
+                continue;
+            }
+            if (existing.type().equals(edge.type())) {
+                return;
+            }
+            if (Dependency.UNSPECIFIED.equals(existing.type())) {
+                dependencies.set(i, edge);
+                return;
+            }
+            if (Dependency.UNSPECIFIED.equals(edge.type())) {
                 return;
             }
         }
-        dependencies.add(dependency);
+        dependencies.add(edge);
+        if (targeted.add(dependency)) {
+            targets.add(dependency);
+        }
     }
 
     public void addVulnerability(Vulnerability vulnerability) {

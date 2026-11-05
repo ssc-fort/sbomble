@@ -490,6 +490,17 @@ The conventions follow the cdx-spike prototype:
   `metadata.component`, SPDX without a `DESCRIBES` relationship), one is generated, and components that
   are not reachable from the root are attached to it, so that the tree exposes everything the document
   contains.
+- A dependency is an edge with a kind. `Component.getDependencyEdges()` is the edges, each a `Dependency`
+  of the target and the kind the document stated; `getDependencies()` is the targets, each one once. A
+  document that states two kinds for one dependency -- a library depended on for testing and at runtime --
+  records two edges and one dependency.
+- The kind reads from the dependent component to the target, so a parser flips an inverse SPDX
+  relationship (`DEPENDENCY_OF`, `CONTAINED_BY`, `OPTIONAL_COMPONENT_OF`) and names the kind for that
+  direction. The two tables in `SpdxParser` hold the mapping, which is where kinds such as `BUILD` and
+  `OPTIONAL_CONTAINS` come from: SPDX states those relationships in one direction only. A CycloneDX
+  `dependsOn` is `DEPENDS_ON` and a nested component is `CONTAINS`, so both formats state the same kind
+  for the same assertion. The edge `attachOrphans` adds to reach a component the document leaves
+  unreachable is `UNSPECIFIED`.
 - What the document says about itself is a `Metadata` of the `Sbom`, not properties of it -- see
   *Metadata* above.
 - Vulnerabilities are attached to components, not to duplicates: `DuplicatedComponent.addVulnerability`
