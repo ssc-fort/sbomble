@@ -19,23 +19,28 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Renders the domain model of an SBOM as a mermaid flowchart, using the conventions established in the
  * cdx-spike prototype.
  *
- * <p>The dependency graph is a DAG, the figure is a tree: a component that is reached through several
- * parents is <em>unfolded</em> into one node per usage context. Those nodes get an extra label line
- * <code>&lt;&lt;copy N/M&gt;&gt;</code>, and only the first copy shows the component's own dependencies --
- * every further copy is drawn as a leaf and says <code>dependencies omitted</code>, so each shared subtree
- * occurs exactly once. Cycles are broken the same way.</p>
+ * <p>The dependency graph is a DAG, the figure is a tree: a component reached through several parents is
+ * <em>unfolded</em> into one node per usage context, each carrying the extra label line
+ * <code>&lt;&lt;copy N/M&gt;&gt;</code>. The unit is an <em>entry</em> of the document rather than a
+ * component, because a document may list one component several times and each listing states
+ * dependencies and licenses of its own. An entry is expanded the first time the walk reaches it and is a
+ * leaf every later time, saying <code>dependencies omitted</code> where it states dependencies, so each
+ * subtree occurs once and cycles are broken.</p>
  *
  * <p>Styling: the root is white, runtime and compile time dependencies are light blue, test dependencies
  * -- the components the model flagged with {@link io.sbomble.model.Component#isTest()}, see
- * {@link io.sbomble.model.Scopes} -- are light grey. A component with an active vulnerability gets a thick red border and a bold red font, a
- * component whose vulnerabilities are all assessed as not affecting the application (VEX) gets the same
- * treatment in purple. Vulnerabilities are round nodes attached to the first copy of the component they
- * affect, licenses are round nodes in light orange.</p>
+ * {@link io.sbomble.model.Scopes} -- are light grey. A component with an active vulnerability gets a
+ * thick red border and a bold red font, one whose vulnerabilities are all assessed as not affecting the
+ * application (VEX) the same in purple. Vulnerabilities are round nodes under the first copy of the
+ * component they affect, drawn once however many times the document lists it. Licenses are round nodes
+ * in light orange, drawn per listing, except a listing declaring the same set as one already drawn.
+ * </p>
  *
  * <p>Every node carries the page it is described on where {@link LinkResolver} finds one, but no node
  * opens it on a click: a click selects a node in the client, whatever kind it is, and the page is offered
@@ -189,14 +194,16 @@ public class MermaidGenerator {
     // ---------------------------------------------------------------- unfolding the graph into a tree
 
     private void unfold(Component root, List<Node> nodes, List<Edge> edges, boolean includeTests) {
-        Map<String,Node> firstCopy = new LinkedHashMap<>();
-        Map<Component,Boolean> path = new IdentityHashMap<>();
-        visit(root, null, true, nodes, edges, firstCopy, path, includeTests);
+        Map<Component,Boolean> expanded = new IdentityHashMap<>();
+        Set<String> withVulnerabilities = new LinkedHashSet<>();
+        Set<List<String>> withLicenses = new LinkedHashSet<>();
+        visit(root, null, true, nodes, edges, expanded, withVulnerabilities, withLicenses,
+                includeTests);
     }
 
     private void visit(Component component, String parentNodeId, boolean isRoot, List<Node> nodes,
-                       List<Edge> edges, Map<String,Node> firstCopy, Map<Component,Boolean> path,
-                       boolean includeTests) {
+                       List<Edge> edges, Map<Component,Boolean> expanded, Set<String> withVulnerabilities,
+                       Set<List<String>> withLicenses, boolean includeTests) {
         Component canonical = component.getCanonicalComponent();
         String componentId = canonical.getId();
         if (!includeTests && !isRoot && canonical.isTest()) {
@@ -222,47 +229,51 @@ public class MermaidGenerator {
             edges.add(new Edge(parentNodeId, node.id));
         }
 
-        // only the first copy of a component is expanded, every further copy is drawn as a leaf --
-        // a component that is its own (transitive) dependency is treated the same way, which breaks cycles
-        boolean expand = !firstCopy.containsKey(componentId) && !Boolean.TRUE.equals(path.get(canonical));
+        // keyed by the entry, not by the component it is an entry for, so that every listing is expanded.
+        // This also breaks cycles: a back edge reaches an entry that is already expanded.
+        boolean expand = !expanded.containsKey(component);
         if (!expand) {
-            node.omitted = !canonical.getDependencies().isEmpty();
+            node.omitted = !component.getDependencies().isEmpty();
             return;
         }
-        firstCopy.put(componentId, node);
+        expanded.put(component, Boolean.TRUE);
 
-        // the vulnerabilities of a component are drawn once, under the copy that is expanded. They are
-        // taken from the component itself: a duplicated entry never holds vulnerabilities of its own, so
-        // a component that a document lists many times still shows each of its vulnerabilities once.
-        for (Vulnerability vulnerability : canonical.getVulnerabilities()) {
-            Node vulnerabilityNode = new Node();
-            vulnerabilityNode.id = "n" + (nodes.size() + 1);
-            vulnerabilityNode.kind = Kind.VULNERABILITY;
-            vulnerabilityNode.label = vulnerability.getId();
-            vulnerabilityNode.detailId = vulnerability.getId();
-            vulnerabilityNode.state = stateOf(vulnerability);
-            vulnerabilityNode.link = links.forVulnerability(vulnerability);
-            nodes.add(vulnerabilityNode);
-            edges.add(new Edge(node.id, vulnerabilityNode.id));
+        // a vulnerability affects a component, not a listing of it, so it is drawn under the first node
+        // expanded for that component and not again under the others
+        if (withVulnerabilities.add(componentId)) {
+            for (Vulnerability vulnerability : canonical.getVulnerabilities()) {
+                Node vulnerabilityNode = new Node();
+                vulnerabilityNode.id = "n" + (nodes.size() + 1);
+                vulnerabilityNode.kind = Kind.VULNERABILITY;
+                vulnerabilityNode.label = vulnerability.getId();
+                vulnerabilityNode.detailId = vulnerability.getId();
+                vulnerabilityNode.state = stateOf(vulnerability);
+                vulnerabilityNode.link = links.forVulnerability(vulnerability);
+                nodes.add(vulnerabilityNode);
+                edges.add(new Edge(node.id, vulnerabilityNode.id));
+            }
         }
 
-        // the licenses of a component, labelled with the short name the license is known by
-        for (License license : licensesOf(component)) {
-            Node licenseNode = new Node();
-            licenseNode.id = "n" + (nodes.size() + 1);
-            licenseNode.kind = Kind.LICENSE;
-            licenseNode.label = license.getId();
-            licenseNode.detailId = license.getId();
-            licenseNode.link = links.forLicense(license);
-            nodes.add(licenseNode);
-            edges.add(new Edge(node.id, licenseNode.id));
+        // a listing draws the licenses it states, labelled with the short name the license is known by,
+        // unless a listing of the same component stated the same set
+        Set<License> licenses = licensesOf(component);
+        if (withLicenses.add(licenseKey(componentId, licenses))) {
+            for (License license : licenses) {
+                Node licenseNode = new Node();
+                licenseNode.id = "n" + (nodes.size() + 1);
+                licenseNode.kind = Kind.LICENSE;
+                licenseNode.label = license.getId();
+                licenseNode.detailId = license.getId();
+                licenseNode.link = links.forLicense(license);
+                nodes.add(licenseNode);
+                edges.add(new Edge(node.id, licenseNode.id));
+            }
         }
 
-        path.put(canonical, Boolean.TRUE);
         for (Component dependency : component.getDependencies()) {
-            visit(dependency, node.id, false, nodes, edges, firstCopy, path, includeTests);
+            visit(dependency, node.id, false, nodes, edges, expanded, withVulnerabilities, withLicenses,
+                    includeTests);
         }
-        path.remove(canonical);
     }
 
     /** Assigns the copy numbers: M is the number of nodes of a component, N counts them in figure order. */
@@ -312,6 +323,22 @@ public class MermaidGenerator {
         return component.getLicenses().isEmpty()
                ? component.getCanonicalComponent().getLicenses()
                : component.getLicenses();
+    }
+
+    /**
+     * A component and the sorted ids of the licenses a listing of it declares, so that two listings can be
+     * compared by what they declare. A list rather than a joined string: a license id may contain any
+     * character, a comma and a space included, and a generated component id contains a space.
+     */
+    private List<String> licenseKey(String componentId, Set<License> licenses) {
+        Set<String> ids = new TreeSet<>();
+        for (License license : licenses) {
+            ids.add(license.getId());
+        }
+        List<String> key = new ArrayList<>(ids.size() + 1);
+        key.add(componentId);
+        key.addAll(ids);
+        return key;
     }
 
     /** The most severe state among the vulnerabilities of a component. */
