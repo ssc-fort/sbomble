@@ -34,8 +34,8 @@ import java.util.regex.Pattern;
  * license relationships. SPDX 2.x has no vulnerability model, vulnerabilities are recovered from external
  * references in the <code>SECURITY</code> category if those references contain a CVE or advisory id.</p>
  *
- * <p>Fields a package is imported from are not also kept as properties of the component: what the
- * document says about a license or a vulnerability belongs to the license or vulnerability node.</p>
+ * <p>A field a vulnerability is recovered from belongs to the vulnerability node and is not also a
+ * property of the component. The license fields are kept: a relationship cannot state an expression.</p>
  *
  * @author jens dietrich
  */
@@ -50,9 +50,6 @@ public class SpdxParser {
     private static final Set<String> DOCUMENT_FIELDS_IN_THE_MODEL = new LinkedHashSet<>(Arrays.asList(
             "packages", "relationships", "files", "snippets", "hasExtractedLicensingInfos",
             "documentDescribes"));
-
-    /** package fields that are represented as license relationships in the domain model */
-    private static final String[] PACKAGE_RELATIONSHIP_FIELDS = {"licenseConcluded", "licenseDeclared"};
 
     /** relationship types where the source of the relationship depends on the target */
     private static final List<String> FORWARD_RELATIONSHIPS = new ArrayList<>();
@@ -175,7 +172,7 @@ public class SpdxParser {
         }
         String id = Ids.componentId(purl, cpe, name, version);
         Component component = model.importComponent(id);
-        Json.copyProperties(node, component, PACKAGE_RELATIONSHIP_FIELDS);
+        Json.copyProperties(node, component);
         component.setPropertyIfAbsent(Component.NAME, name);
         component.setPropertyIfAbsent(Component.VERSION, version);
         component.setPropertyIfAbsent("purl", purl);

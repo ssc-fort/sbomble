@@ -246,24 +246,35 @@ public class LicensesTest {
     }
 
     /**
-     * The license field of the document is not kept as a property of the component: it is what the
-     * licenses relationship was read from, and what is known about a license belongs to the license node.
-     * The whole corpus is checked, a component must carry no license field of either format.
+     * An expression is kept as written: {@link LicenseExpressions#split(String)} answers the same
+     * licenses for AND as for OR, so the relationship does not say how they were combined.
      */
     @Test
-    public void testTheLicenseFieldIsNotAComponentProperty() throws Exception {
-        for (String document : TestResources.ALL) {
-            DomainModel model = TestResources.model(document);
-            List<io.sbomble.model.Component> components = new java.util.ArrayList<>();
-            components.addAll(model.getComponents().values());
-            components.addAll(model.getDuplicatedComponents());
-            for (io.sbomble.model.Component component : components) {
-                for (String field : new String[] {"licenseExpression", "licenses", "licenseConcluded",
-                        "licenseDeclared"}) {
-                    assertNull(component.getProperty(field),
-                            document + ": " + component.getId() + " keeps the license field " + field);
-                }
-            }
+    public void testAnExpressionIsKeptAsAComponentProperty() throws Exception {
+        DomainModel model = parse("{\"expression\":\"MIT AND Apache-2.0\"}");
+        io.sbomble.model.Component component = model.getComponents().get("pkg:maven/test/library@1.0");
+        assertEquals(Arrays.asList("MIT AND Apache-2.0"), component.getProperty("licenseExpressions"));
+
+        // a document can state several, scancode writes one expression per file it analysed
+        model = parse("{\"expression\":\"MIT\"},{\"expression\":\"ISC AND FSFUL\"}");
+        component = model.getComponents().get("pkg:maven/test/library@1.0");
+        assertEquals(Arrays.asList("MIT", "ISC AND FSFUL"),
+                component.getProperty("licenseExpressions"));
+    }
+
+    /**
+     * A license entry is not kept: the relationship and the license node already state its id, name and
+     * url, and its text can be megabytes long.
+     */
+    @Test
+    public void testALicenseEntryIsNotKept() throws Exception {
+        DomainModel model = parse(
+                "{\"license\":{\"id\":\"MIT\",\"text\":{\"content\":\"the whole text\"}}}");
+        io.sbomble.model.Component component = model.getComponents().get("pkg:maven/test/library@1.0");
+        assertNull(component.getProperty("licenseExpressions"));
+        assertNull(component.getProperty("licenses"));
+        for (License license : model.getLicenses().values()) {
+            assertNull(license.getProperty("text"), "the license node keeps the text");
         }
     }
 }

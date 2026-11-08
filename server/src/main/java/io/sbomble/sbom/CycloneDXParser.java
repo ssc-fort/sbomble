@@ -252,6 +252,7 @@ public class CycloneDXParser {
     }
 
     private void importLicenses(JsonNode node, DomainModel model, Component component) {
+        List<String> expressions = new ArrayList<>();
         for (JsonNode entry : Json.array(node, "licenses")) {
             JsonNode license = Json.child(entry, "license");
             if (license != null && license.isObject()) {
@@ -260,9 +261,7 @@ public class CycloneDXParser {
             } else {
                 String expression = Json.text(entry, "expression");
                 if (expression != null) {
-                    // the expression itself does not become a property of the component: what it names
-                    // is the licenses relationship, and what is known about a license belongs to the
-                    // license node
+                    expressions.add(expression);
                     List<String> parts = LicenseExpressions.split(expression);
                     if (parts.isEmpty()) {
                         LOGGER.info("the licenses field of component {} does not name a license: {}",
@@ -273,6 +272,10 @@ public class CycloneDXParser {
                     }
                 }
             }
+        }
+        if (!expressions.isEmpty()) {
+            // how an expression combined its licenses is lost once it is read as the licenses it names
+            component.setPropertyIfAbsent("licenseExpressions", expressions);
         }
     }
 

@@ -46,6 +46,20 @@ public class SpdxParserTest {
         assertEquals(0, model.getDuplicatedComponents().size());
     }
 
+    /** Both license fields are kept as written: the relationship merges what they state. */
+    @Test
+    public void testTheLicenseFieldsAreKept() throws Exception {
+        DomainModel model = TestResources.model(TestResources.DUPLICATES_SPDX_JSON);
+        Component lang3 = model.getComponent(COMMONS_LANG3);
+        assertEquals("Apache-2.0", lang3.getProperty("licenseDeclared"));
+        assertEquals("Apache-2.0", lang3.getProperty("licenseConcluded"));
+        // a license reference is kept as the reference, not resolved
+        Component legacy = model.getComponent("pseudoid:component:legacy-utils@0.9");
+        assertEquals("LicenseRef-sbomble-custom", legacy.getProperty("licenseDeclared"));
+        // a duplicate keeps its own fields
+        assertEquals("NOASSERTION", lang3.getDuplicates().get(0).getProperty("licenseConcluded"));
+    }
+
     /** The root is the package the document DESCRIBES. */
     @Test
     public void testRootIsTheDescribedPackage() throws Exception {
@@ -87,22 +101,6 @@ public class SpdxParserTest {
         assertEquals("2.3.3", flask.getStringProperty("versionInfo"));
         assertEquals(FLASK, flask.getStringProperty("purl"));
         assertNotNull(flask.getProperty("externalRefs"));
-    }
-
-    /**
-     * The license fields of a package become the licenses relationship, they are not also properties of
-     * the component -- what is known about a license belongs to the license node.
-     */
-    @Test
-    public void testLicenseFieldsAreNotComponentProperties() throws Exception {
-        DomainModel model = TestResources.model(TestResources.DUPLICATES_SPDX_JSON);
-        Component log4j = model.getComponent(LOG4J);
-        assertFalse(log4j.getLicenses().isEmpty());
-        assertNull(log4j.getProperty("licenseConcluded"));
-        assertNull(log4j.getProperty("licenseDeclared"));
-        // also for the packages the document lists a second time
-        Component lang3 = model.getComponent(COMMONS_LANG3);
-        assertNull(lang3.getDuplicates().get(0).getProperty("licenseDeclared"));
     }
 
     /**
