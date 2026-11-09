@@ -510,10 +510,13 @@ public class API {
             throws ServiceUnavailableException {
         LOGGER.debug("GET /analysis/{}", id);
         Analysis analysis = analysisById(id);
-        if (service.isEmpty()) {
+        // read the document once: an analysis is promised an SBOM, so it must not see the null that a
+        // concurrent upload or delete would leave between a check and a second call
+        Sbom sbom = service.getSbom();
+        if (sbom == null) {
             throw new NoSbomException();
         }
-        return analysis.getAnalysisReport(service.getSbom(), form(form));
+        return analysis.getAnalysisReport(sbom, form(form));
     }
 
     /** The analysis with this id, among the ones in use. */

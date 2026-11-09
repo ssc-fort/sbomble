@@ -103,6 +103,33 @@
   dialog#data .head #dataId:empty{display:none}
   dialog#data .head .spacer{margin-left:auto}
   dialog#data .body{overflow:auto;max-height:calc(82vh - 3rem);padding:0}
+  /* the analysis popup is the data popup with a form above the result, so it shares its chrome */
+  dialog#analysis{border:1px solid var(--border);border-radius:10px;padding:0;
+    max-width:min(820px,92vw);background:var(--bg);color:var(--fg)}
+  dialog#analysis::backdrop{background:rgba(0,0,0,.45)}
+  dialog#analysis .head{display:flex;align-items:center;gap:.6rem;padding:.6rem .9rem;
+    background:var(--chrome);border-bottom:1px solid var(--border)}
+  dialog#analysis .head b{font-size:.95rem}
+  dialog#analysis .head .spacer{margin-left:auto}
+  dialog#analysis .body{overflow:auto;max-height:calc(82vh - 3rem);padding:.9rem}
+  dialog#analysis .pick{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.6rem}
+  dialog#analysis select,dialog#analysis input[type=text],dialog#analysis input[type=number]{
+    font:inherit;font-size:.85rem;background:var(--bg);color:var(--fg);
+    border:1px solid var(--border);border-radius:6px;padding:.28rem .5rem}
+  dialog#analysis .about{color:var(--muted);font-size:.85rem;margin:0 0 .7rem}
+  dialog#analysis .field{display:flex;align-items:baseline;gap:.5rem;margin:.35rem 0;font-size:.9rem}
+  dialog#analysis .field > label{min-width:14rem;color:var(--muted)}
+  dialog#analysis .field .hint{color:var(--muted);font-size:.8rem}
+  dialog#analysis .report{border-top:1px solid var(--border);margin-top:.8rem;padding-top:.6rem}
+  dialog#analysis .report h1{font-size:1.05rem;margin:.2rem 0 .5rem}
+  dialog#analysis .report h2{font-size:.95rem;margin:.8rem 0 .4rem}
+  dialog#analysis .report h3{font-size:.9rem;margin:.7rem 0 .3rem}
+  dialog#analysis .report p,dialog#analysis .report ul{margin:.4rem 0;font-size:.9rem}
+  dialog#analysis .report ul{padding-left:1.3rem}
+  dialog#analysis .report code{font:0.86em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    background:var(--code-bg);border-radius:4px;padding:.05em .3em}
+  dialog#analysis .report pre{background:var(--code-bg);border:1px solid var(--border);
+    border-radius:6px;padding:.6rem;overflow:auto;font-size:.82rem}
   dialog#data table{border-collapse:collapse;width:100%;font-size:.85rem}
   dialog#data th{position:sticky;top:0;background:var(--chrome);text-align:left;
     border-bottom:1px solid var(--border);padding:.45em .9em}
@@ -190,6 +217,7 @@
   <datalist id="node-suggestions"></datalist>
   <label class="btn" id="uploadBtn">Upload SBOM<input type="file" id="file" accept=".json,.xml,.cdx.json,.spdx.json,application/json,text/xml" hidden></label>
   <button id="reloadBtn" title="Fetch the figure from the server again">Reload</button>
+  <button id="analyseBtn" hidden title="Run an analysis over the SBOM that is loaded">Analyse</button>
   <label class="btn check" id="showTestsBox" hidden
          title="Draw the components that are only used to build or test the program"><input
          type="checkbox" id="showTests" checked>show test components</label>
@@ -203,6 +231,21 @@
     <button id="dataNewTab" title="Show this table in a new tab">open in new tab</button>
     <button id="dataClose">Close</button></div>
   <div class="body" id="dataBody"></div>
+</dialog>
+
+<dialog id="analysis">
+  <div class="head"><b>Analysis</b>
+    <span class="spacer"></span>
+    <button id="analysisRun">Run</button>
+    <button id="analysisClose">Close</button></div>
+  <div class="body">
+    <div class="pick"><label for="analysisPick">Analysis</label>
+      <select id="analysisPick"></select>
+      <span class="fname" id="analysisVersion"></span></div>
+    <p class="about" id="analysisAbout"></p>
+    <div id="analysisForm"></div>
+    <div class="report" id="analysisReport"></div>
+  </div>
 </dialog>
 <div id="menu" role="menu">
   <button type="button" data-action="details" role="menuitem">show details</button>
@@ -245,6 +288,13 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
   var reloadBtn = document.getElementById('reloadBtn');
   var showTests = document.getElementById('showTests');
   var showTestsBox = document.getElementById('showTestsBox');
+  var analyseBtn = document.getElementById('analyseBtn');
+  var analysisDialog = document.getElementById('analysis');
+  var analysisPick = document.getElementById('analysisPick');
+  var analysisVersion = document.getElementById('analysisVersion');
+  var analysisAbout = document.getElementById('analysisAbout');
+  var analysisForm = document.getElementById('analysisForm');
+  var analysisReport = document.getElementById('analysisReport');
   var diagrams = [];
   var mmCounter = 0;
 
@@ -1349,6 +1399,253 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
   // a click on the backdrop closes the popup
   dataDialog.addEventListener('click', function(e){ if(e.target === dataDialog){ dataDialog.close(); } });
 
+  // ---- analyses -----------------------------------------------------------
+
+  /** The analyses the server offers, by the order it listed them. Empty if it offers none. */
+  var analyses = [];
+
+  /**
+   * Offers the analyses the server has, if it has any. The button stays hidden otherwise: an analysis
+   * comes from a plugin, so a server without one has nothing to offer and says nothing about it.
+   */
+  async function loadAnalyses(){
+    try{
+      var res = await fetch('analyses', {headers:{'Accept':'application/json'}});
+      analyses = res.ok ? await res.json() : [];
+    }catch(e){
+      analyses = [];
+    }
+    analyseBtn.hidden = analyses.length === 0;
+    if(analyses.length === 0){ return; }
+    analysisPick.textContent = '';
+    analyses.forEach(function(analysis, i){
+      var option = document.createElement('option');
+      option.value = String(i);
+      option.textContent = analysis.name || analysis.id;
+      analysisPick.appendChild(option);
+    });
+  }
+
+  /** Shows the popup for the analysis that is picked, with its form and no report yet. */
+  async function showAnalysis(){
+    var analysis = analyses[Number(analysisPick.value) || 0];
+    if(!analysis){ return; }
+    analysisVersion.textContent = analysis.id + ' · ' + (analysis.version || '');
+    analysisAbout.textContent = analysis.about || '';
+    analysisReport.textContent = '';
+    analysisForm.textContent = '';
+    analysisForm.appendChild(note('loading the form…'));
+    var schema = null;
+    try{
+      var res = await fetch('analysis/' + encodeURIComponent(analysis.id) + '/form',
+                            {headers:{'Accept':'application/json'}});
+      schema = res.ok ? await res.json() : null;
+    }catch(e){
+      schema = null;
+    }
+    analysisForm.textContent = '';
+    if(!schema || !schema.properties){
+      // an analysis that takes no options, or one whose schema cannot be read: it still runs
+      analysisForm.appendChild(note('this analysis takes no options'));
+      return;
+    }
+    buildForm(schema);
+  }
+
+  /**
+   * Builds the form from the json schema of an analysis: one row per property of the schema, labelled
+   * with its title and typed by its type. A property of a type this form does not know is a text field
+   * whose value is read as json, so an analysis can still be run with it.
+   */
+  function buildForm(schema){
+    var required = Array.isArray(schema.required) ? schema.required : [];
+    Object.keys(schema.properties).forEach(function(key){
+      var property = schema.properties[key] || {};
+      var row = document.createElement('div');
+      row.className = 'field';
+      var label = document.createElement('label');
+      label.htmlFor = 'f-' + key;
+      label.textContent = (property.title || key) + (required.indexOf(key) >= 0 ? ' *' : '');
+      row.appendChild(label);
+      row.appendChild(field(key, property));
+      if(property.description){
+        var hint = document.createElement('span');
+        hint.className = 'hint';
+        hint.textContent = property.description;
+        row.appendChild(hint);
+      }
+      analysisForm.appendChild(row);
+    });
+  }
+
+  /** The input of one property, carrying the type it is read back as and the default the schema states. */
+  function field(key, property){
+    var input;
+    if(Array.isArray(property.enum)){
+      input = document.createElement('select');
+      property.enum.forEach(function(value){
+        var option = document.createElement('option');
+        option.value = String(value);
+        option.textContent = String(value);
+        input.appendChild(option);
+      });
+      input.dataset.kind = 'string';
+    }else if(property.type === 'boolean'){
+      input = document.createElement('input');
+      input.type = 'checkbox';
+      input.dataset.kind = 'boolean';
+    }else if(property.type === 'number' || property.type === 'integer'){
+      input = document.createElement('input');
+      input.type = 'number';
+      if(property.minimum !== undefined){ input.min = String(property.minimum); }
+      if(property.maximum !== undefined){ input.max = String(property.maximum); }
+      if(property.type === 'integer'){ input.step = '1'; }
+      input.dataset.kind = 'number';
+    }else if(property.type === 'string'){
+      input = document.createElement('input');
+      input.type = 'text';
+      input.dataset.kind = 'string';
+    }else{
+      // a list or an object: the value is typed as json, which is how it is sent anyway
+      input = document.createElement('input');
+      input.type = 'text';
+      input.placeholder = 'json, e.g. ["a","b"]';
+      input.dataset.kind = 'json';
+    }
+    input.id = 'f-' + key;
+    input.dataset.key = key;
+    if(property.default !== undefined){
+      if(input.type === 'checkbox'){ input.checked = property.default === true; }
+      else{ input.value = typeof property.default === 'object'
+              ? JSON.stringify(property.default) : String(property.default); }
+    }
+    return input;
+  }
+
+  /**
+   * The form as the object the server is sent. A field left empty is left out, so the analysis sees no
+   * value for it rather than an empty one -- and applies the default its own schema states.
+   *
+   * @throws Error if a json field does not hold json, which is the one thing a client can get wrong here
+   */
+  function collectForm(){
+    var form = {};
+    analysisForm.querySelectorAll('[data-key]').forEach(function(input){
+      var key = input.dataset.key;
+      if(input.dataset.kind === 'boolean'){ form[key] = input.checked; return; }
+      var value = input.value;
+      if(value === ''){ return; }
+      if(input.dataset.kind === 'number'){ form[key] = Number(value); return; }
+      if(input.dataset.kind === 'json'){
+        try{ form[key] = JSON.parse(value); }
+        catch(e){ throw new Error('the value of ' + key + ' is not json: ' + value); }
+        return;
+      }
+      form[key] = value;
+    });
+    return form;
+  }
+
+  /** Runs the analysis that is picked and shows its report. */
+  async function runAnalysis(){
+    var analysis = analyses[Number(analysisPick.value) || 0];
+    if(!analysis){ return; }
+    analysisReport.textContent = '';
+    analysisReport.appendChild(note('running…'));
+    var form;
+    try{
+      form = collectForm();
+    }catch(e){
+      analysisReport.textContent = '';
+      analysisReport.appendChild(note(e.message));
+      return;
+    }
+    var url = 'analysis/' + encodeURIComponent(analysis.id)
+            + '?form=' + encodeURIComponent(JSON.stringify(form));
+    try{
+      var res = await fetch(url, {headers:{'Accept':'text/markdown'}});
+      analysisReport.textContent = '';
+      if(!res.ok){
+        var body = await res.json().catch(function(){ return null; });
+        analysisReport.appendChild(note((body && body.error) || ('the server answered ' + res.status)));
+        return;
+      }
+      renderReport(await res.text());
+    }catch(e){
+      analysisReport.textContent = '';
+      analysisReport.appendChild(note((e && e.message) ? e.message : String(e)));
+    }
+  }
+
+  /**
+   * Shows a markdown report. Headings, bullets, paragraphs, fenced blocks, `code`, **bold** and *italic*
+   * are rendered; anything else is shown as the text it is. Every value is set as text and never as
+   * markup: a report comes from a plugin, so it is not to be trusted with html.
+   */
+  function renderReport(markdown){
+    var lines = String(markdown).split(/\r?\n/);
+    var list = null;
+    var fence = null;
+    for(var i = 0; i < lines.length; i++){
+      var line = lines[i];
+      if(/^\s*```/.test(line)){
+        if(fence){ analysisReport.appendChild(fence); fence = null; }
+        else{ fence = document.createElement('pre'); }
+        continue;
+      }
+      if(fence){ fence.textContent += (fence.textContent ? '\n' : '') + line; continue; }
+      var heading = /^(#{1,3})\s+(.*)$/.exec(line);
+      if(heading){
+        list = null;
+        var h = document.createElement('h' + heading[1].length);
+        inline(h, heading[2]);
+        analysisReport.appendChild(h);
+        continue;
+      }
+      var bullet = /^\s*[-*]\s+(.*)$/.exec(line);
+      if(bullet){
+        if(!list){ list = document.createElement('ul'); analysisReport.appendChild(list); }
+        var item = document.createElement('li');
+        inline(item, bullet[1]);
+        list.appendChild(item);
+        continue;
+      }
+      if(line.trim() === ''){ list = null; continue; }
+      list = null;
+      var p = document.createElement('p');
+      inline(p, line);
+      analysisReport.appendChild(p);
+    }
+    if(fence){ analysisReport.appendChild(fence); }
+    if(!analysisReport.firstChild){ analysisReport.appendChild(note('the report is empty')); }
+  }
+
+  /** Sets one line of markdown as the children of an element, as text and the three inline marks. */
+  function inline(element, text){
+    var marks = /`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*/g;
+    var at = 0;
+    var match;
+    while((match = marks.exec(text)) !== null){
+      if(match.index > at){ element.appendChild(document.createTextNode(text.slice(at, match.index))); }
+      var span = document.createElement(match[1] ? 'code' : (match[2] ? 'strong' : 'em'));
+      span.textContent = match[1] || match[2] || match[3];
+      element.appendChild(span);
+      at = marks.lastIndex;
+    }
+    if(at < text.length){ element.appendChild(document.createTextNode(text.slice(at))); }
+  }
+
+  analyseBtn.addEventListener('click', async function(){
+    analysisDialog.showModal();
+    await showAnalysis();
+  });
+  analysisPick.addEventListener('change', showAnalysis);
+  document.getElementById('analysisRun').addEventListener('click', runAnalysis);
+  document.getElementById('analysisClose').addEventListener('click', function(){ analysisDialog.close(); });
+  analysisDialog.addEventListener('click', function(e){
+    if(e.target === analysisDialog){ analysisDialog.close(); }
+  });
+
   // ---- drag & drop --------------------------------------------------------
   var dc=0;
   window.addEventListener('dragenter',function(e){ e.preventDefault(); dc++; document.body.classList.add('drag'); });
@@ -1378,6 +1675,8 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
   }
 
   load();
+  // which analyses there are does not depend on a document, so it is asked once and not with the figure
+  loadAnalyses();
 })();
 </script>
 </body>
