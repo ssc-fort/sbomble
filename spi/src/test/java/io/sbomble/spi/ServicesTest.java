@@ -3,6 +3,7 @@
  */
 package io.sbomble.spi;
 
+import io.sbomble.model.Sbom;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
@@ -10,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -41,6 +43,9 @@ public class ServicesTest {
         boolean closed;
         ServiceUnavailableException failOnInit;
         RuntimeException throwOnInit;
+        Version version = new Version(1, 0, 0);
+        Map<String,Predicate<Version>> dependencies = Map.of();
+        RuntimeException throwOnDependencies;
 
         Example(String id) { this.id = id; }
         @Override public String id() { return id; }
@@ -49,11 +54,33 @@ public class ServicesTest {
         @Override public void available() {}
         @Override public void close() { closed = true; }
         @Override public Map<String,Object> data(String node) { return Map.of("id", node); }
+        @Override public Version getVersion() { return version; }
+        @Override public Map<String,Predicate<Version>> getDependencies() {
+            if (throwOnDependencies != null) { throw throwOnDependencies; }
+            return dependencies;
+        }
         @Override public void init(Context context) throws ServiceUnavailableException {
             given = context;
             if (throwOnInit != null) { throw throwOnInit; }
             if (failOnInit != null) { throw failOnInit; }
         }
+    }
+
+    /** An analysis that reports nothing, to see that one is loaded and offered like any other service. */
+    static class ExampleAnalysis implements Analysis {
+        final String id;
+        boolean closed;
+        Map<String,Predicate<Version>> dependencies = Map.of();
+
+        ExampleAnalysis(String id) { this.id = id; }
+        @Override public String id() { return id; }
+        @Override public String name() { return id; }
+        @Override public String about() { return "an example analysis"; }
+        @Override public void available() {}
+        @Override public void close() { closed = true; }
+        @Override public Map<String,Predicate<Version>> getDependencies() { return dependencies; }
+        @Override public String getFormSchema() { return "{\"type\":\"object\"}"; }
+        @Override public String getAnalysisReport(Sbom sbom, Map<String,Object> form) { return "# none"; }
     }
 
     /** A service is prepared before it is used, with a context of its own. */
@@ -130,6 +157,122 @@ public class ServicesTest {
         Services services = Services.load(id -> EMPTY_CONTEXT, List.of());
         assertTrue(services.componentDataProviders().isEmpty());
         assertTrue(services.dataProviders().isEmpty());
+        assertTrue(services.analysisProviders().isEmpty());
         services.close();
+    }
+
+    // ---------------------------------------------------------------- analyses and their dependencies
+
+    /** An analysis is loaded like any other service, and is not one of the data providers. */
+    @Test
+    public void testAnAnalysisIsLoaded() {
+        ExampleAnalysis analysis = new ExampleAnalysis("analysis");
+        Services services = Services.load(id -> EMPTY_CONTEXT, List.of(analysis));
+        assertEquals(List.of(analysis), services.analysisProviders());
+        assertTrue(services.dataProviders().isEmpty());
+    }
+
+    /** What an analysis holds is released too. */
+    @Test
+    public void testAnAnalysisIsClosed() {
+        ExampleAnalysis analysis = new ExampleAnalysis("analysis");
+        Services.load(id -> EMPTY_CONTEXT, List.of(analysis)).close();
+        assertTrue(analysis.closed);
+    }
+
+    /** A service that depends on one that is not there is not offered. */
+    @Test
+    public void testAServiceWhoseDependencyIsMissingIsDropped() {
+        ExampleAnalysis analysis = new ExampleAnalysis("analysis");
+        analysis.dependencies = Map.of("absent", version -> true);
+        Services services = Services.load(id -> EMPTY_CONTEXT, List.of(analysis));
+        assertTrue(services.analysisProviders().isEmpty());
+    }
+
+    /** A dependency is satisfied when the service is there and its version passes the constraint. */
+    @Test
+    public void testADependencyThatIsSatisfied() {
+        Example provider = new Example("provider");
+        provider.version = new Version(2, 3, 4);
+        ExampleAnalysis analysis = new ExampleAnalysis("analysis");
+        analysis.dependencies = Map.of("provider", version -> version.major() == 2);
+        Services services = Services.load(id -> EMPTY_CONTEXT, List.of(provider, analysis));
+        assertEquals(List.of(analysis), services.analysisProviders());
+        assertEquals(List.of(provider), services.componentDataProviders());
+    }
+
+    /** The service is there but in a version the constraint rejects, so the dependent is dropped. */
+    @Test
+    public void testADependencyOnAnotherVersion() {
+        Example provider = new Example("provider");
+        provider.version = new Version(1, 9, 9);
+        ExampleAnalysis analysis = new ExampleAnalysis("analysis");
+        analysis.dependencies = Map.of("provider", version -> version.major() >= 2);
+        Services services = Services.load(id -> EMPTY_CONTEXT, List.of(provider, analysis));
+        assertTrue(services.analysisProviders().isEmpty(), "the constraint is not satisfied");
+        assertEquals(List.of(provider), services.componentDataProviders(),
+                "the service depended on is still in use itself");
+    }
+
+    /** A service that states no version is at 1.0.0, which is what a constraint is applied to. */
+    @Test
+    public void testTheVersionAServiceStatesByDefault() {
+        Example provider = new Example("provider");
+        assertEquals(new Version(1, 0, 0), provider.getVersion());
+        ExampleAnalysis analysis = new ExampleAnalysis("analysis");
+        analysis.dependencies = Map.of("provider", version -> version.equals(new Version(1, 0, 0)));
+        Services services = Services.load(id -> EMPTY_CONTEXT, List.of(provider, analysis));
+        assertEquals(List.of(analysis), services.analysisProviders());
+    }
+
+    /**
+     * A service that depends on one that is itself unusable is unusable too. The dependency of the
+     * analysis is there and in the right version -- it is dropped because what it depends on is not, which
+     * only shows up once dropping is repeated.
+     */
+    @Test
+    public void testADependencyOnAServiceThatIsItselfDropped() {
+        Example middle = new Example("middle");
+        middle.dependencies = Map.of("absent", version -> true);
+        ExampleAnalysis analysis = new ExampleAnalysis("analysis");
+        analysis.dependencies = Map.of("middle", version -> true);
+        Services services = Services.load(id -> EMPTY_CONTEXT, List.of(middle, analysis));
+        assertTrue(services.componentDataProviders().isEmpty());
+        assertTrue(services.analysisProviders().isEmpty());
+    }
+
+    /** A dependency declared without a constraint asks for the service in any version. */
+    @Test
+    public void testADependencyWithoutAConstraint() {
+        Example provider = new Example("provider");
+        provider.version = new Version(7, 0, 0);
+        ExampleAnalysis analysis = new ExampleAnalysis("analysis");
+        Map<String,Predicate<Version>> dependencies = new java.util.HashMap<>();
+        dependencies.put("provider", null);
+        analysis.dependencies = dependencies;
+        Services services = Services.load(id -> EMPTY_CONTEXT, List.of(provider, analysis));
+        assertEquals(List.of(analysis), services.analysisProviders());
+    }
+
+    /** A service that throws when it is asked what it depends on is dropped, and the others are not. */
+    @Test
+    public void testAServiceThatThrowsWhenAskedWhatItDependsOnIsDropped() {
+        Example broken = new Example("broken");
+        broken.throwOnDependencies = new IllegalStateException("no manifest");
+        Example fine = new Example("fine");
+        Services services = Services.load(id -> EMPTY_CONTEXT, List.of(broken, fine));
+        assertEquals(List.of(fine), services.componentDataProviders());
+    }
+
+    /**
+     * A service dropped for an unsatisfied dependency was initialised and may hold something, so it is
+     * released as it is dropped -- not at shutdown, where it is no longer reachable.
+     */
+    @Test
+    public void testAServiceDroppedForItsDependenciesIsClosed() {
+        ExampleAnalysis analysis = new ExampleAnalysis("analysis");
+        analysis.dependencies = Map.of("absent", version -> true);
+        Services.load(id -> EMPTY_CONTEXT, List.of(analysis));
+        assertTrue(analysis.closed, "a service that was initialised is closed even if it is not offered");
     }
 }

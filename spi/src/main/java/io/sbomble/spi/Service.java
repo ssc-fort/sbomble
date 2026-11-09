@@ -3,6 +3,9 @@ package io.sbomble.spi;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Map;
+import java.util.function.Predicate;
+
 /**
  * Abstract interface for pluggable services.
  * @author jens dietrich
@@ -59,6 +62,30 @@ public interface Service {
      */
     default String id() {
         return this.getClass().getName();
+    }
+
+    /**
+     * The version of this service. A service another one depends on states its own version, so that the
+     * dependency can be constrained to the versions it is known to work with.
+     *
+     * @return the version, 1.0.0 unless the service states one
+     */
+    default Version getVersion() {
+        return new Version(1, 0, 0);
+    }
+
+    /**
+     * The services this one needs, and the versions of each it works with. The keys are service ids as
+     * {@link #id()} gives them, the values constraints on {@link #getVersion()} of the service with that
+     * id. An analysis that reads what a data provider provides declares it here.
+     *
+     * <p>A service whose dependencies are not satisfied is not offered to the server: the registry
+     * leaves it out rather than letting it run against something that is not there.</p>
+     *
+     * @return the dependencies, empty unless the service declares any
+     */
+    default Map<String,Predicate<Version>> getDependencies() {
+        return Map.of();
     }
 
 

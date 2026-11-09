@@ -3,6 +3,11 @@
  */
 package io.sbomble;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.sbomble.api.BadRequestException;
 import io.sbomble.api.NoSbomException;
 import io.sbomble.api.NotFoundException;
 import io.sbomble.api.NodeProperties;
@@ -15,7 +20,9 @@ import io.sbomble.model.License;
 import io.sbomble.model.Sbom;
 import io.sbomble.model.Vulnerability;
 import io.sbomble.sbom.SBOMParseException;
+import io.sbomble.spi.Analysis;
 import io.sbomble.spi.DataProvider;
+import io.sbomble.spi.ServiceUnavailableException;
 import io.sbomble.spi.Services;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
@@ -27,6 +34,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -62,6 +70,9 @@ public class API {
 
     /** The logger used by the API module. */
     public static final Logger LOGGER = LoggerFactory.getLogger(API.class);
+
+    /** Reads the form an analysis request states. Thread safe once configured, which it is not. */
+    private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private final SbomService service;
     private final SbombleProperties properties;
@@ -448,6 +459,93 @@ public class API {
         return result;
     }
 
+    // ---------------------------------------------------------------- analyses
+
+    /**
+     * The analyses API: returns the analyses that are in use, each with the id it is addressed by and the
+     * version it reports. An analysis whose dependencies are not satisfied is not one of them, see
+     * {@link Services}.
+     */
+    @GetMapping("/analyses")
+    public List<Map<String,Object>> analyses() {
+        LOGGER.debug("GET /analyses");
+        List<Map<String,Object>> result = new ArrayList<>();
+        for (Analysis analysis : services.analysisProviders()) {
+            Map<String,Object> described = new LinkedHashMap<>();
+            described.put("id", analysis.id());
+            described.put("version", analysis.getVersion().toString());
+            described.put("name", analysis.name());
+            described.put("about", analysis.about());
+            result.add(described);
+        }
+        return result;
+    }
+
+    /**
+     * The analysis form API: returns the options an analysis takes as a
+     * <a href="https://json-schema.org/">json schema</a>, which is what a client builds its form from.
+     * The keys and types the schema declares are the keys and types of the <code>form</code> parameter of
+     * {@link #analysisReport(String, String)}.
+     */
+    @GetMapping(value = "/analysis/{id}/form", produces = MediaType.APPLICATION_JSON_VALUE)
+    public String analysisForm(@PathVariable("id") String id) {
+        LOGGER.debug("GET /analysis/{}/form", id);
+        return analysisById(id).getFormSchema();
+    }
+
+    /**
+     * The analysis API: runs an analysis over the SBOM that is loaded and returns its report as markdown.
+     *
+     * <p>The filled in form is the <code>form</code> parameter, a json object keyed as the schema of the
+     * analysis declares -- a parameter rather than a path segment because a value can be a list or an
+     * object, which does not survive a path. The analysis is still only read: the same form over the same
+     * document is the same report.</p>
+     *
+     * @param id the id of the analysis
+     * @param form the filled in form as json, absent or empty to run the analysis with no options
+     */
+    @GetMapping(value = "/analysis/{id}", produces = "text/markdown;charset=UTF-8")
+    public String analysisReport(@PathVariable("id") String id,
+                                 @RequestParam(value = "form", required = false) String form)
+            throws ServiceUnavailableException {
+        LOGGER.debug("GET /analysis/{}", id);
+        Analysis analysis = analysisById(id);
+        if (service.isEmpty()) {
+            throw new NoSbomException();
+        }
+        return analysis.getAnalysisReport(service.getSbom(), form(form));
+    }
+
+    /** The analysis with this id, among the ones in use. */
+    private Analysis analysisById(String id) {
+        for (Analysis analysis : services.analysisProviders()) {
+            if (analysis.id().equals(id)) {
+                return analysis;
+            }
+        }
+        throw new NotFoundException("analysis", id);
+    }
+
+    /** The form a request states, as the map the analysis is asked with. */
+    private Map<String,Object> form(String form) {
+        if (form == null || form.isBlank()) {
+            return Map.of();
+        }
+        try {
+            JsonNode parsed = MAPPER.readTree(form);
+            if (!parsed.isObject()) {
+                throw new BadRequestException("the form is not a json object: " + form);
+            }
+            return MAPPER.convertValue(parsed, new TypeReference<Map<String,Object>>() {});
+        }
+        catch (JsonProcessingException notJson) {
+            throw new BadRequestException("the form is not json: " + notJson.getOriginalMessage());
+        }
+        catch (IllegalArgumentException notAMap) {
+            throw new BadRequestException("the form cannot be read: " + notAMap.getMessage());
+        }
+    }
+
     // ---------------------------------------------------------------- links
 
     /**
@@ -609,6 +707,25 @@ public class API {
         body.put("status", Integer.valueOf(400));
         body.put("error", x.getMessage());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).contentType(MediaType.APPLICATION_JSON).body((Object) body);
+    }
+
+    @ExceptionHandler(BadRequestException.class)
+    public ResponseEntity<Object> handleBadRequest(BadRequestException x) {
+        LOGGER.debug("400: {}", x.getMessage());
+        Map<String,Object> body = new LinkedHashMap<>();
+        body.put("status", Integer.valueOf(400));
+        body.put("error", x.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).contentType(MediaType.APPLICATION_JSON).body((Object) body);
+    }
+
+    /** A service that was loaded can still become unavailable, which is the service's state, not an error. */
+    @ExceptionHandler(ServiceUnavailableException.class)
+    public ResponseEntity<Object> handleServiceUnavailable(ServiceUnavailableException x) {
+        LOGGER.warn("503: a service is unavailable: {}", x.getMessage());
+        Map<String,Object> body = new LinkedHashMap<>();
+        body.put("status", Integer.valueOf(503));
+        body.put("error", x.getMessage());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).contentType(MediaType.APPLICATION_JSON).body((Object) body);
     }
 
     @ExceptionHandler(Exception.class)

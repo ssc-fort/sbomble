@@ -603,6 +603,105 @@ public class APITest {
                .andExpect(jsonPath("$.sbom.name").value("SBOM"));
     }
 
+    // ---------------------------------------------------------------- analyses
+
+    /** The analyses that are loaded, with the version each reports. */
+    @Test
+    public void testAnalyses() throws Exception {
+        mockMvc.perform(get("/analyses"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$").isArray())
+               .andExpect(jsonPath("$[?(@.id == 'test-analysis')].version").value("2.1.0"))
+               .andExpect(jsonPath("$[?(@.id == 'test-analysis')].name").value("Test Analysis"))
+               .andExpect(jsonPath("$[?(@.id == 'test-analysis')].about").isNotEmpty());
+    }
+
+    /** Which analyses are loaded does not depend on a document, so this is answered while empty. */
+    @Test
+    public void testAnalysesInTheEmptyState() throws Exception {
+        service.clear();
+        mockMvc.perform(get("/analyses"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$[?(@.id == 'test-analysis')].version").value("2.1.0"));
+    }
+
+    /** The form of an analysis is the schema it states, and is answered while empty as well. */
+    @Test
+    public void testAnalysisForm() throws Exception {
+        service.clear();
+        mockMvc.perform(get("/analysis/test-analysis/form"))
+               .andExpect(status().isOk())
+               .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+               .andExpect(jsonPath("$.type").value("object"))
+               .andExpect(jsonPath("$.properties.depth.type").value("number"));
+    }
+
+    /** The report is markdown, and the analysis was given the SBOM that is loaded. */
+    @Test
+    public void testAnalysisReport() throws Exception {
+        MvcResult result = mockMvc.perform(get("/analysis/test-analysis"))
+                                  .andExpect(status().isOk())
+                                  .andExpect(content().contentTypeCompatibleWith("text/markdown"))
+                                  .andReturn();
+        String report = result.getResponse().getContentAsString();
+        assertTrue(report.startsWith("# Test analysis"), report);
+        assertTrue(report.contains("- sbom: " + TestResources.DUPLICATES_CYCLONEDX_JSON), report);
+        assertTrue(report.contains("- form: {}"), "no form states no options: " + report);
+    }
+
+    /** The form a request states reaches the analysis, with the types the json states. */
+    @Test
+    public void testAnalysisReportWithAForm() throws Exception {
+        MvcResult result = mockMvc.perform(get("/analysis/test-analysis")
+                                           .param("form", "{\"depth\":3,\"deep\":true,\"of\":[\"a\"]}"))
+                                  .andExpect(status().isOk())
+                                  .andReturn();
+        String report = result.getResponse().getContentAsString();
+        assertTrue(report.contains("depth=3"), report);
+        assertTrue(report.contains("deep=true"), report);
+        assertTrue(report.contains("of=[a]"), "a value can be a list: " + report);
+    }
+
+    /** An analysis that is not loaded is a 404, like any other id the server does not know. */
+    @Test
+    public void testAnAnalysisThatDoesNotExist() throws Exception {
+        mockMvc.perform(get("/analysis/absent"))
+               .andExpect(status().isNotFound())
+               .andExpect(jsonPath("$.kind").value("analysis"))
+               .andExpect(jsonPath("$.id").value("absent"));
+        mockMvc.perform(get("/analysis/absent/form"))
+               .andExpect(status().isNotFound());
+    }
+
+    /** There is nothing to analyse while no document is loaded. */
+    @Test
+    public void testAnAnalysisInTheEmptyState() throws Exception {
+        service.clear();
+        mockMvc.perform(get("/analysis/test-analysis"))
+               .andExpect(status().isNotFound())
+               .andExpect(jsonPath("$.state").value("empty"));
+    }
+
+    /** A form that is not json, and one that is json but not an object, are both the request's fault. */
+    @Test
+    public void testAFormThatIsNotAJsonObject() throws Exception {
+        mockMvc.perform(get("/analysis/test-analysis").param("form", "depth=3"))
+               .andExpect(status().isBadRequest())
+               .andExpect(jsonPath("$.status").value(400));
+        mockMvc.perform(get("/analysis/test-analysis").param("form", "[1,2]"))
+               .andExpect(status().isBadRequest())
+               .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("json object")));
+    }
+
+    /** An empty form parameter is no form, not a bad one. */
+    @Test
+    public void testAnEmptyForm() throws Exception {
+        MvcResult result = mockMvc.perform(get("/analysis/test-analysis").param("form", ""))
+                                  .andExpect(status().isOk())
+                                  .andReturn();
+        assertTrue(result.getResponse().getContentAsString().contains("- form: {}"));
+    }
+
     // ---------------------------------------------------------------- links
 
     @Test
