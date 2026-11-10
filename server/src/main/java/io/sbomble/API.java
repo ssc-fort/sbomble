@@ -71,7 +71,8 @@ public class API {
     /** The logger used by the API module. */
     public static final Logger LOGGER = LoggerFactory.getLogger(API.class);
 
-    /** Reads the form an analysis request states. Thread safe once configured, which it is not. */
+    /** Reads the form an analysis request states. Shared: a mapper is thread safe once configured, and
+     * this one is never reconfigured. */
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private final SbomService service;

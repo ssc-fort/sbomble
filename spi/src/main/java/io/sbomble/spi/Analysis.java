@@ -16,13 +16,18 @@ import java.util.Map;
  * service meets the domain model of the server rather than the SPI alone -- an analysis of components,
  * licenses and the dependency graph cannot be written without it.</p>
  *
+ * <p>An analysis is addressed by its {@link #id()}, which the server uses as a path segment. An id must
+ * therefore not contain a slash: an encoded one is rejected by the servlet container before the server
+ * sees it, so such an analysis would be listed and never reachable. The default id, the class name, is
+ * always safe.</p>
+ *
  * @author jens dietrich
  */
 public interface Analysis extends Service {
 
     /**
      * The options this analysis takes, as a <a href="https://json-schema.org/">json schema</a>. The
-     * schema is the contract for {@link #getAnalysisReport(Map)}: a client builds its form from it, and
+     * schema is the contract for {@link #getAnalysisReport(Sbom, Map)}: a client builds its form from it, and
      * the keys and types it declares are the keys and types of the map the report is asked for with.
      *
      * @return the schema, stringified

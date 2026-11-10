@@ -130,6 +130,12 @@
     background:var(--code-bg);border-radius:4px;padding:.05em .3em}
   dialog#analysis .report pre{background:var(--code-bg);border:1px solid var(--border);
     border-radius:6px;padding:.6rem;overflow:auto;font-size:.82rem}
+  /* a ```mermaid fence in a report: its own figure, scrollable, no panning or search */
+  dialog#analysis .report .figure{margin:.6rem 0;border:1px solid var(--border);border-radius:6px;
+    padding:.5rem;background:var(--bg);text-align:center}
+  /* no width or height of its own: the viewBox keeps the shape, the box the room it may take */
+  dialog#analysis .report .figure svg{display:inline-block;width:auto;height:auto;
+    max-width:100%;max-height:45vh}
   dialog#data table{border-collapse:collapse;width:100%;font-size:.85rem}
   dialog#data th{position:sticky;top:0;background:var(--chrome);text-align:left;
     border-bottom:1px solid var(--border);padding:.45em .9em}
@@ -1570,7 +1576,7 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
         analysisReport.appendChild(note((body && body.error) || ('the server answered ' + res.status)));
         return;
       }
-      renderReport(await res.text());
+      await renderReport(await res.text());
     }catch(e){
       analysisReport.textContent = '';
       analysisReport.appendChild(note((e && e.message) ? e.message : String(e)));
@@ -1582,15 +1588,26 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
    * are rendered; anything else is shown as the text it is. Every value is set as text and never as
    * markup: a report comes from a plugin, so it is not to be trusted with html.
    */
-  function renderReport(markdown){
+  async function renderReport(markdown){
     var lines = String(markdown).split(/\r?\n/);
     var list = null;
     var fence = null;
+    var figures = [];
     for(var i = 0; i < lines.length; i++){
       var line = lines[i];
-      if(/^\s*```/.test(line)){
-        if(fence){ analysisReport.appendChild(fence); fence = null; }
-        else{ fence = document.createElement('pre'); }
+      var open = /^\s*```\s*(\S*)/.exec(line);
+      if(open){
+        if(fence){
+          analysisReport.appendChild(fence);
+          if(fence.className === 'figure'){ figures.push(fence); }
+          fence = null;
+        }else if(open[1].toLowerCase() === 'mermaid'){
+          // a figure the analysis drew: held as text now, laid out by mermaid once the report is built
+          fence = document.createElement('div');
+          fence.className = 'figure';
+        }else{
+          fence = document.createElement('pre');
+        }
         continue;
       }
       if(fence){ fence.textContent += (fence.textContent ? '\n' : '') + line; continue; }
@@ -1616,8 +1633,41 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
       inline(p, line);
       analysisReport.appendChild(p);
     }
-    if(fence){ analysisReport.appendChild(fence); }
+    if(fence){
+      analysisReport.appendChild(fence);
+      if(fence.className === 'figure'){ figures.push(fence); }
+    }
     if(!analysisReport.firstChild){ analysisReport.appendChild(note('the report is empty')); }
+    for(var f = 0; f < figures.length; f++){ await drawFigure(figures[f]); }
+  }
+
+  /** Lays out one ```mermaid fence of a report in place, or leaves its source if it will not draw. */
+  async function drawFigure(holder){
+    var source = holder.textContent;
+    holder.textContent = '';
+    if(!mermaidReady){ holder.appendChild(sourceOf(source)); return; }
+    try{
+      var out = await mermaid.render('mmd-' + (mmCounter++), source);
+      holder.innerHTML = out.svg;
+      // mermaid sizes a figure for the main viewport, which pans and zooms; here it has to fit the
+      // popup, so the drawing keeps only its viewBox and the box scales it
+      var svg = holder.querySelector('svg');
+      if(svg){
+        svg.removeAttribute('width');
+        svg.removeAttribute('height');
+        svg.style.maxWidth = '';
+        if(!svg.getAttribute('viewBox')){ svg.style.width = 'auto'; }
+      }
+    }catch(e){
+      // the analysis drew something mermaid cannot read: show what it asked for rather than nothing
+      holder.appendChild(sourceOf(source));
+    }
+  }
+
+  function sourceOf(source){
+    var pre = document.createElement('pre');
+    pre.textContent = source;
+    return pre;
   }
 
   /** Sets one line of markdown as the children of an element, as text and the three inline marks. */

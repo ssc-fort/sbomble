@@ -1,3 +1,6 @@
+/*
+ * Copyright Jens Dietrich 2026.
+ */
 package io.sbomble.spi;
 
 /**
