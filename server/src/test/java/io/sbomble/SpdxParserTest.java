@@ -4,6 +4,7 @@
 package io.sbomble;
 
 import io.sbomble.model.Component;
+import io.sbomble.model.Dependency;
 import io.sbomble.model.DomainModel;
 import io.sbomble.model.DuplicatedComponent;
 import io.sbomble.model.License;
@@ -249,6 +250,76 @@ public class SpdxParserTest {
         Component log4j = model.getComponent(LOG4J);
         DuplicatedComponent duplicate = model.getComponent(COMMONS_LANG3).getDuplicates().get(0);
         assertTrue(log4j.getDependencies().contains(duplicate));
+    }
+
+    /** Each edge carries the stated kind, and an inverse relationship carries the forward name. */
+    @Test
+    public void testEdgesCarryTheStatedKind() throws Exception {
+        DomainModel model = TestResources.model(TestResources.DUPLICATES_SPDX_JSON);
+        Component demo = model.getComponent("pkg:maven/io.github.jensdietrich/sbomble-spdx-demo@1.0.0");
+        assertEquals(3, demo.getDependencyEdges().size());
+        for (Dependency edge : demo.getDependencyEdges()) {
+            assertEquals(Dependency.DEPENDS_ON, edge.type(), edge.target().getId());
+        }
+
+        // the document states lang3-again as a DEPENDENCY_OF log4j, so the edge runs from log4j
+        Component log4j = model.getComponent(LOG4J);
+        DuplicatedComponent duplicate = model.getComponent(COMMONS_LANG3).getDuplicates().get(0);
+        List<Dependency> edges = log4j.getDependencyEdges();
+        assertEquals(1, edges.size());
+        assertEquals(duplicate, edges.get(0).target());
+        assertEquals(Dependency.DEPENDS_ON, edges.get(0).type());
+    }
+
+    /** An optional component is contained, an optional dependency is depended on. */
+    @Test
+    public void testOptionalContainmentKeepsItsOwnKind() throws Exception {
+        String document = """
+                {
+                  "spdxVersion": "SPDX-2.3", "SPDXID": "SPDXRef-DOCUMENT", "name": "optional",
+                  "documentNamespace": "http://example.org/optional",
+                  "packages": [
+                    {
+                      "SPDXID": "SPDXRef-demo", "name": "demo", "versionInfo": "1.0",
+                      "externalRefs": [{"referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl",
+                        "referenceLocator": "pkg:maven/g/demo@1.0"}]
+                    },
+                    {
+                      "SPDXID": "SPDXRef-a", "name": "a", "versionInfo": "1.0",
+                      "externalRefs": [{"referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl",
+                        "referenceLocator": "pkg:maven/g/a@1.0"}]
+                    },
+                    {
+                      "SPDXID": "SPDXRef-b", "name": "b", "versionInfo": "1.0",
+                      "externalRefs": [{"referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl",
+                        "referenceLocator": "pkg:maven/g/b@1.0"}]
+                    }
+                  ],
+                  "relationships": [
+                    {"spdxElementId": "SPDXRef-DOCUMENT", "relatedSpdxElement": "SPDXRef-demo",
+                     "relationshipType": "DESCRIBES"},
+                    {"spdxElementId": "SPDXRef-a", "relatedSpdxElement": "SPDXRef-demo",
+                     "relationshipType": "OPTIONAL_COMPONENT_OF"},
+                    {"spdxElementId": "SPDXRef-b", "relatedSpdxElement": "SPDXRef-demo",
+                     "relationshipType": "OPTIONAL_DEPENDENCY_OF"}
+                  ]
+                }
+                """;
+        DomainModel model = new DomainModel();
+        new SBOMParser().parse(document.getBytes("UTF-8"), "optional.json", model);
+
+        Component demo = model.getComponent("pkg:maven/g/demo@1.0");
+        assertEquals(Dependency.OPTIONAL_CONTAINS, kindOf(demo, "pkg:maven/g/a@1.0"));
+        assertEquals(Dependency.OPTIONAL, kindOf(demo, "pkg:maven/g/b@1.0"));
+    }
+
+    private String kindOf(Component component, String target) {
+        for (Dependency edge : component.getDependencyEdges()) {
+            if (target.equals(edge.target().getId())) {
+                return edge.type();
+            }
+        }
+        return null;
     }
 
     @Test

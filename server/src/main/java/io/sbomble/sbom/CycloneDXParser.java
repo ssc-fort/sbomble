@@ -6,6 +6,7 @@ package io.sbomble.sbom;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.sbomble.SBOMParser;
 import io.sbomble.model.Component;
+import io.sbomble.model.Dependency;
 import io.sbomble.model.DomainModel;
 import io.sbomble.model.Ids;
 import io.sbomble.model.Scopes;
@@ -142,17 +143,15 @@ public class CycloneDXParser {
             for (String dependsOn : Json.strings(dependency, "dependsOn")) {
                 Component to = resolveReference(dependsOn, references, model);
                 if (to != null) {
-                    from.addDependency(to);
+                    from.addDependency(to, Dependency.DEPENDS_ON);
                     edges++;
                 }
             }
         }
-        if (dependencies.isEmpty()) {
-            // no explicit dependency graph -- nested components are the only structure the document has
-            for (Component[] edge : nestedEdges) {
-                edge[0].addDependency(edge[1]);
-                edges++;
-            }
+        // nesting states containment whether or not the document also states a dependency graph
+        for (Component[] edge : nestedEdges) {
+            edge[0].addDependency(edge[1], Dependency.CONTAINS);
+            edges++;
         }
 
         importVulnerabilities(bom, model, references);

@@ -4,12 +4,17 @@
 package io.sbomble;
 
 import io.sbomble.model.Component;
+import io.sbomble.model.Dependency;
 import io.sbomble.model.DomainModel;
 import io.sbomble.model.DuplicatedComponent;
 import io.sbomble.model.Ids;
 import io.sbomble.model.License;
 import io.sbomble.model.Vulnerability;
 import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -52,6 +57,80 @@ public class DomainModelTest {
         assertSame(component, model.getComponent(ID));
         assertEquals(2, component.getDuplicates().size());
         assertEquals(2, model.getDuplicatedComponents().size());
+    }
+
+    /** A dependency stated with two kinds is two edges, but one dependency. */
+    @Test
+    public void testTwoKindsForOneDependencyAreBothKept() {
+        DomainModel model = new DomainModel();
+        Component program = model.importComponent("pkg:maven/g/program@1.0");
+        Component library = model.importComponent(ID);
+
+        program.addDependency(library, Dependency.TEST);
+        program.addDependency(library, Dependency.RUNTIME);
+
+        assertEquals(Arrays.asList(library), program.getDependencies());
+        List<Dependency> edges = program.getDependencyEdges();
+        assertEquals(2, edges.size());
+        assertEquals(Dependency.TEST, edges.get(0).type());
+        assertEquals(Dependency.RUNTIME, edges.get(1).type());
+    }
+
+    /** The same edge twice is one edge, and an unstated kind does not displace a stated one. */
+    @Test
+    public void testAnEdgeIsRecordedOnce() {
+        DomainModel model = new DomainModel();
+        Component program = model.importComponent("pkg:maven/g/program@1.0");
+        Component library = model.importComponent(ID);
+
+        program.addDependency(library, Dependency.RUNTIME);
+        program.addDependency(library, Dependency.RUNTIME);
+        program.addDependency(library);
+
+        List<Dependency> edges = program.getDependencyEdges();
+        assertEquals(1, edges.size());
+        assertEquals(Dependency.RUNTIME, edges.get(0).type());
+    }
+
+    /** A kindless edge is replaced by the kind a document states later. */
+    @Test
+    public void testAStatedKindReplacesAnUnstatedOne() {
+        DomainModel model = new DomainModel();
+        Component program = model.importComponent("pkg:maven/g/program@1.0");
+        Component library = model.importComponent(ID);
+
+        program.addDependency(library);
+        program.addDependency(library, Dependency.CONTAINS);
+
+        List<Dependency> edges = program.getDependencyEdges();
+        assertEquals(1, edges.size());
+        assertEquals(Dependency.CONTAINS, edges.get(0).type());
+        assertEquals(1, program.getDependencies().size());
+    }
+
+    /** The dependencies are the distinct targets of the edges, whichever path recorded them. */
+    @Test
+    public void testTheDependenciesAreTheDistinctTargetsOfTheEdges() {
+        DomainModel model = new DomainModel();
+        Component program = model.importComponent("pkg:maven/g/program@1.0");
+        Component a = model.importComponent(ID);
+        Component b = model.importComponent("pkg:maven/g/b@1.0");
+
+        program.addDependency(a, Dependency.TEST);
+        program.addDependency(a, Dependency.RUNTIME);
+        program.addDependency(a, Dependency.TEST);
+        program.addDependency(b);
+        program.addDependency(b, Dependency.CONTAINS);
+        program.addDependency(program, Dependency.DEPENDS_ON);
+
+        List<Component> expected = new ArrayList<>();
+        for (Dependency edge : program.getDependencyEdges()) {
+            if (!expected.contains(edge.target())) {
+                expected.add(edge.target());
+            }
+        }
+        assertEquals(expected, program.getDependencies());
+        assertEquals(Arrays.asList(a, b), program.getDependencies());
     }
 
     /** Vulnerabilities are reachable from components only, never from duplicated components. */
