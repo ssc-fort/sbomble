@@ -5,8 +5,13 @@ package io.sbomble;
 
 import io.sbomble.model.Sbom;
 import io.sbomble.spi.Analysis;
+import io.sbomble.spi.Finding;
+import io.sbomble.spi.Result;
+import io.sbomble.spi.Severity;
 import io.sbomble.spi.Version;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -14,7 +19,8 @@ import java.util.Map;
  * <code>src/test/resources/META-INF/services</code> -- which is how a plugin is found, so the endpoints
  * are tested against an analysis that arrived the way a real one does.
  *
- * <p>The report states what it was given, so a test can see that the SBOM and the form reached it.</p>
+ * <p>It finds what it was given: the document it ran over, and one finding per key of the form, so a
+ * test can see that both reached it.</p>
  *
  * @author jens dietrich
  */
@@ -50,8 +56,14 @@ public class TestAnalysis implements Analysis {
     }
 
     @Override
-    public String getAnalysisReport(Sbom sbom, Map<String,Object> form) {
-        return "# Test analysis\n\n- sbom: " + (sbom == null ? "none" : sbom.getSource())
-                + "\n- form: " + form + "\n";
+    public Result analyse(Sbom sbom, Map<String,Object> form) {
+        List<Finding> findings = new ArrayList<>();
+        findings.add(new Finding(List.of(), "document", sbom.getSource(), Map.of(), List.of(),
+                Severity.INFO));
+        for (Map.Entry<String,Object> option : form.entrySet()) {
+            findings.add(new Finding(List.of(), "option", option.getKey(),
+                    Map.of("value", String.valueOf(option.getValue())), List.of(), null));
+        }
+        return new Result(form.size() + " options", findings);
     }
 }

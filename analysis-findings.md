@@ -31,7 +31,8 @@ public record Finding (
 - `values` is what was measured, if anything, e.g. `{"behind": 3, "unit": "major"}`. An analysis
   that reports an effort or a score puts the numbers here rather than writing them into the
   description. A value is a string, a boolean or a number, since it is a cell of a table. Findings
-  of one kind should carry the same keys. Empty if nothing was measured
+  of one kind should carry the same keys, and no key is one of the fixed column names. Empty if
+  nothing was measured
 - `context` are the places the finding sits, as strings the analysis chooses: a json pointer into
   the document, a path through the dependency graph, or anything else it can name. The server does
   not read them. Empty if the analysis names no place
@@ -115,8 +116,9 @@ The rules:
   nothing named a place. Description is the exception and stays
 - a node id, a context and a severity are written in backticks, and nodes and context join with a
   comma and a space inside their cell
-- a cell is written as the analysis wrote it, numbers unformatted, except that a `|` becomes `\|`
-  and a newline or a run of whitespace becomes one space. A kind is written as given
+- a cell is written as the analysis wrote it, numbers unformatted, except that a `|` becomes `\|`, a
+  newline or a run of whitespace becomes one space, and the ends are trimmed, as a renderer trims
+  them anyway. A kind is written as given, and a column's heading is written as a cell is
 
 An analysis that wants prose or a mermaid figure adds markdown around the tables, keeping its own
 headings at `#` so they sit above the kinds.

@@ -7,20 +7,25 @@ import io.sbomble.model.Component;
 import io.sbomble.model.Sbom;
 import io.sbomble.spi.Analysis;
 import io.sbomble.spi.Context;
+import io.sbomble.spi.Finding;
+import io.sbomble.spi.Result;
 import io.sbomble.spi.ServiceUnavailableException;
+import io.sbomble.spi.Severity;
 import io.sbomble.spi.Version;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
 
 /**
  * An example analysis. It reports on the document that is loaded, and exists to show what an analysis
- * plugin is made of: the form it states, the report it writes, and the service it declares a dependency
- * on.
+ * plugin is made of: a form, the findings it returns, and a dependency on another service. It also writes
+ * markdown of its own around the tables, which an analysis may do.
  *
- * <p>The findings are made up. What is real is the shape: a json schema in, a markdown report out, and
- * a form whose keys are the ones the schema declares.</p>
+ * <p>The findings are made up. What is real is the shape: a json schema in, findings out, and a form
+ * whose keys are the ones the schema declares.</p>
  *
  * @author jens dietrich
  */
@@ -109,34 +114,50 @@ public class ExampleAnalysis implements Analysis {
     }
 
     @Override
-    public String getAnalysisReport(Sbom sbom, Map<String,Object> form)
-            throws ServiceUnavailableException {
+    public Result analyse(Sbom sbom, Map<String,Object> form) throws ServiceUnavailableException {
         if (context == null) {
             // init is called before anything else, so this only happens to a service someone constructed
             // and used directly, e.g. in a test
             throw new ServiceUnavailableException("this service has not been initialised");
         }
+        if (sbom.getRoot() == null) {
+            return new Result("the document names no root component, so there is nothing to walk",
+                    List.of());
+        }
         Map<String,Object> options = options(form);
         boolean includeTests = Boolean.TRUE.equals(options.get("includeTests"));
-        StringBuilder report = new StringBuilder();
-        report.append("# ").append(options.get("title")).append("\n\n");
-        if (sbom == null || sbom.getRoot() == null) {
-            report.append("No SBOM is loaded, so there is nothing to analyse.\n");
-            return report.toString();
-        }
-        report.append("Analysed `").append(sbom.getSource()).append("`");
+        String root = sbom.getRoot().getId();
+        List<Finding> findings = new ArrayList<>();
+        findings.add(new Finding(List.of(root), "direct-dependencies",
+                "components the root depends on directly",
+                values("count", direct(sbom, includeTests), "tests",
+                        includeTests ? "included" : "left out"),
+                List.of(), null));
+        findings.add(new Finding(List.of(root), "threshold",
+                "vulnerabilities would be reported at this severity and above",
+                values("threshold", options.get("severityThreshold")), List.of(), Severity.INFO));
         // the document itself is there too, for an analysis that wants what the model does not keep
-        context.document().ifPresent(document -> report.append(", ").append(document.size())
-                .append(" bytes of ").append(document.mediaType()));
-        report.append(".\n\n## Findings\n\n");
-        report.append("- The root component is `").append(sbom.getRoot().getId()).append("`.\n");
-        report.append("- It depends directly on ").append(direct(sbom, includeTests))
-              .append(" components, test dependencies ")
-              .append(includeTests ? "included" : "left out").append(".\n");
-        report.append("- Vulnerabilities would be reported at severity ")
-              .append(options.get("severityThreshold"))
-              .append(" and above, which this analysis makes up rather than finds.\n");
-        return report.toString();
+        context.document().ifPresent(document -> findings.add(new Finding(List.of(), "document",
+                "the document as it arrived",
+                values("bytes", document.size(), "mediaType", document.mediaType()), List.of(),
+                null)));
+        return new Result("analysed " + sbom.getSource(), findings);
+    }
+
+    /** Pairs as the values of a finding, keeping the order they are written in. */
+    private static Map<String,Object> values(Object... pairs) {
+        Map<String,Object> values = new LinkedHashMap<>();
+        for (int at = 0; at < pairs.length; at += 2) {
+            values.put((String) pairs[at], pairs[at + 1]);
+        }
+        return values;
+    }
+
+    /** The report, with the title the form asks for above the tables. */
+    @Override
+    public String getAnalysisReport(Sbom sbom, Map<String,Object> form)
+            throws ServiceUnavailableException {
+        return "# " + options(form).get("title") + "\n\n" + report(analyse(sbom, form));
     }
 
     /** How many components the root depends on directly, counting test dependencies only if asked. */

@@ -66,7 +66,7 @@ public class ServicesTest {
         }
     }
 
-    /** An analysis that reports nothing, to see that one is loaded and offered like any other service. */
+    /** An analysis that finds nothing, to see that one is loaded and offered like any other service. */
     static class ExampleAnalysis implements Analysis {
         final String id;
         boolean closed;
@@ -80,7 +80,9 @@ public class ServicesTest {
         @Override public void close() { closed = true; }
         @Override public Map<String,Predicate<Version>> getDependencies() { return dependencies; }
         @Override public String getFormSchema() { return "{\"type\":\"object\"}"; }
-        @Override public String getAnalysisReport(Sbom sbom, Map<String,Object> form) { return "# none"; }
+        @Override public Result analyse(Sbom sbom, Map<String,Object> form) {
+            return new Result(null, List.of());
+        }
     }
 
     /** A service is prepared before it is used, with a context of its own. */

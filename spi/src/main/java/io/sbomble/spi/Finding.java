@@ -37,7 +37,12 @@ public record Finding(List<String> nodes, String kind, String description, Map<S
         Objects.requireNonNull(values, "a finding has the values it measured, or none");
         Objects.requireNonNull(context, "a finding has the places it sits, or none");
         if (kind.isBlank()) {
-            throw new IllegalArgumentException("a kind names a sort of finding, so it is not blank");
+            throw new IllegalArgumentException("a finding has a kind that is not blank");
+        }
+        for (String key : values.keySet()) {
+            if (key == null) {
+                throw new IllegalArgumentException("a value that was measured has a key");
+            }
         }
         nodes = List.copyOf(nodes);
         values = new LinkedHashMap<>(values);

@@ -22,6 +22,7 @@ import io.sbomble.model.Vulnerability;
 import io.sbomble.sbom.SBOMParseException;
 import io.sbomble.spi.Analysis;
 import io.sbomble.spi.DataProvider;
+import io.sbomble.spi.Result;
 import io.sbomble.spi.ServiceUnavailableException;
 import io.sbomble.spi.Services;
 import jakarta.servlet.http.HttpServletRequest;
@@ -505,19 +506,59 @@ public class API {
      * @param id the id of the analysis
      * @param form the filled in form as json, absent or empty to run the analysis with no options
      */
-    @GetMapping(value = "/analysis/{id}", produces = "text/markdown;charset=UTF-8")
+    @GetMapping(value = "/analysis/{id}/md", produces = "text/markdown;charset=UTF-8")
     public String analysisReport(@PathVariable("id") String id,
                                  @RequestParam(value = "form", required = false) String form)
             throws ServiceUnavailableException {
-        LOGGER.debug("GET /analysis/{}", id);
+        LOGGER.debug("GET /analysis/{}/md", id);
+        return analysisById(id).getAnalysisReport(document(), form(form));
+    }
+
+    /**
+     * The analysis API in json: the same run as {@link #analysisReport(String, String)}, returning the
+     * findings rather than the report rendered from them, so that a client can count, group and link
+     * them.
+     *
+     * <p>What was found is given with what it was asked: the analysis and its version, the document it
+     * ran over with the hashes that identify it, and the form it ran with.</p>
+     *
+     * @param id the id of the analysis
+     * @param form the filled in form as json, absent or empty to run the analysis with no options
+     */
+    @GetMapping(value = "/analysis/{id}/json", produces = MediaType.APPLICATION_JSON_VALUE)
+    public Map<String,Object> analysisResult(@PathVariable("id") String id,
+                                             @RequestParam(value = "form", required = false) String form)
+            throws ServiceUnavailableException {
+        LOGGER.debug("GET /analysis/{}/json", id);
         Analysis analysis = analysisById(id);
+        Sbom sbom = document();
+        Map<String,Object> filled = form(form);
+        Result result = analysis.analyse(sbom, filled);
+        Map<String,Object> described = new LinkedHashMap<>();
+        Map<String,Object> ran = new LinkedHashMap<>();
+        ran.put("id", analysis.id());
+        ran.put("version", analysis.getVersion().toString());
+        described.put("analysis", ran);
+        Map<String,Object> document = new LinkedHashMap<>();
+        document.put("id", sbom.getId());
+        document.put("source", sbom.getSource());
+        document.put("hash", sbom.getHashes());
+        described.put("sbom", document);
+        described.put("form", filled);
+        described.put("summary", result.summary());
+        described.put("findings", result.findings());
+        return described;
+    }
+
+    /** The SBOM an analysis is run over. */
+    private Sbom document() {
         // read the document once: an analysis is promised an SBOM, so it must not see the null that a
         // concurrent upload or delete would leave between a check and a second call
         Sbom sbom = service.getSbom();
         if (sbom == null) {
             throw new NoSbomException();
         }
-        return analysis.getAnalysisReport(sbom, form(form));
+        return sbom;
     }
 
     /** The analysis with this id, among the ones in use. */

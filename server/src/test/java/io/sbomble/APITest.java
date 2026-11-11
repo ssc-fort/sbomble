@@ -13,6 +13,9 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import static org.hamcrest.Matchers.hasKey;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -636,48 +639,87 @@ public class APITest {
                .andExpect(jsonPath("$.properties.depth.type").value("number"));
     }
 
-    /** The report is markdown, and the analysis was given the SBOM that is loaded. */
+    /** The report is markdown, rendered from the findings, and names the SBOM that is loaded. */
     @Test
     public void testAnalysisReport() throws Exception {
-        MvcResult result = mockMvc.perform(get("/analysis/test-analysis"))
+        MvcResult result = mockMvc.perform(get("/analysis/test-analysis/md"))
                                   .andExpect(status().isOk())
                                   .andExpect(content().contentTypeCompatibleWith("text/markdown"))
                                   .andReturn();
         String report = result.getResponse().getContentAsString();
-        assertTrue(report.startsWith("# Test analysis"), report);
-        assertTrue(report.contains("- sbom: " + TestResources.DUPLICATES_CYCLONEDX_JSON), report);
-        assertTrue(report.contains("- form: {}"), "no form states no options: " + report);
+        assertTrue(report.startsWith("0 options\n"), report);
+        assertTrue(report.contains("## document"), report);
+        assertTrue(report.contains("| `INFO` | " + TestResources.DUPLICATES_CYCLONEDX_JSON + " |"),
+                report);
     }
 
     /** The form a request states reaches the analysis, with the types the json states. */
     @Test
     public void testAnalysisReportWithAForm() throws Exception {
-        MvcResult result = mockMvc.perform(get("/analysis/test-analysis")
+        MvcResult result = mockMvc.perform(get("/analysis/test-analysis/md")
                                            .param("form", "{\"depth\":3,\"deep\":true,\"of\":[\"a\"]}"))
                                   .andExpect(status().isOk())
                                   .andReturn();
         String report = result.getResponse().getContentAsString();
-        assertTrue(report.contains("depth=3"), report);
-        assertTrue(report.contains("deep=true"), report);
-        assertTrue(report.contains("of=[a]"), "a value can be a list: " + report);
+        assertTrue(report.contains("| depth | 3 |"), report);
+        assertTrue(report.contains("| deep | true |"), report);
+        assertTrue(report.contains("| of | [a] |"), "a value can be a list: " + report);
+    }
+
+    /** The json API returns the findings, with the analysis, the document and the form it ran with. */
+    @Test
+    public void testAnalysisResult() throws Exception {
+        mockMvc.perform(get("/analysis/test-analysis/json").param("form", "{\"depth\":3}"))
+               .andExpect(status().isOk())
+               .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+               .andExpect(jsonPath("$.analysis.id").value("test-analysis"))
+               .andExpect(jsonPath("$.analysis.version").value("2.1.0"))
+               .andExpect(jsonPath("$.sbom.source").value(TestResources.DUPLICATES_CYCLONEDX_JSON))
+               .andExpect(jsonPath("$.sbom.hash.sha256").exists())
+               .andExpect(jsonPath("$.form.depth").value(3))
+               .andExpect(jsonPath("$.summary").value("1 options"))
+               .andExpect(jsonPath("$.findings[0].kind").value("document"))
+               .andExpect(jsonPath("$.findings[0].severity").value("INFO"))
+               .andExpect(jsonPath("$.findings[0].nodes").isArray())
+               .andExpect(jsonPath("$.findings[0].nodes", hasSize(0)))
+               .andExpect(jsonPath("$.findings[1].kind").value("option"))
+               .andExpect(jsonPath("$.findings[1].description").value("depth"))
+               .andExpect(jsonPath("$.findings[1].values.value").value("3"));
+    }
+
+    /** Every field of a finding is written, so a null severity is a key with no value. */
+    @Test
+    public void testAFindingCarriesEveryField() throws Exception {
+        mockMvc.perform(get("/analysis/test-analysis/json").param("form", "{\"depth\":3}"))
+               .andExpect(status().isOk())
+               // a key whose value is null is a key JsonPath reads as absent, so the map is asked
+               .andExpect(jsonPath("$.findings[1]", hasKey("severity")))
+               .andExpect(jsonPath("$.findings[1].severity").value(nullValue()))
+               .andExpect(jsonPath("$.findings[1].context").isArray())
+               .andExpect(jsonPath("$.findings[1].nodes").isArray());
     }
 
     /** An analysis that is not loaded is a 404, like any other id the server does not know. */
     @Test
     public void testAnAnalysisThatDoesNotExist() throws Exception {
-        mockMvc.perform(get("/analysis/absent"))
+        mockMvc.perform(get("/analysis/absent/md"))
                .andExpect(status().isNotFound())
                .andExpect(jsonPath("$.kind").value("analysis"))
                .andExpect(jsonPath("$.id").value("absent"));
+        mockMvc.perform(get("/analysis/absent/json"))
+               .andExpect(status().isNotFound());
         mockMvc.perform(get("/analysis/absent/form"))
                .andExpect(status().isNotFound());
     }
 
-    /** There is nothing to analyse while no document is loaded. */
+    /** There is nothing to analyse while no document is loaded, whichever format is asked for. */
     @Test
     public void testAnAnalysisInTheEmptyState() throws Exception {
         service.clear();
-        mockMvc.perform(get("/analysis/test-analysis"))
+        mockMvc.perform(get("/analysis/test-analysis/md"))
+               .andExpect(status().isNotFound())
+               .andExpect(jsonPath("$.state").value("empty"));
+        mockMvc.perform(get("/analysis/test-analysis/json"))
                .andExpect(status().isNotFound())
                .andExpect(jsonPath("$.state").value("empty"));
     }
@@ -685,21 +727,23 @@ public class APITest {
     /** A form that is not json, and one that is json but not an object, are both the request's fault. */
     @Test
     public void testAFormThatIsNotAJsonObject() throws Exception {
-        mockMvc.perform(get("/analysis/test-analysis").param("form", "depth=3"))
+        mockMvc.perform(get("/analysis/test-analysis/md").param("form", "depth=3"))
                .andExpect(status().isBadRequest())
                .andExpect(jsonPath("$.status").value(400));
-        mockMvc.perform(get("/analysis/test-analysis").param("form", "[1,2]"))
+        mockMvc.perform(get("/analysis/test-analysis/md").param("form", "[1,2]"))
                .andExpect(status().isBadRequest())
                .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("json object")));
+        mockMvc.perform(get("/analysis/test-analysis/json").param("form", "depth=3"))
+               .andExpect(status().isBadRequest());
     }
 
-    /** An empty form parameter is no form, not a bad one. */
+    /** An empty form parameter is no form, not a bad one: the analysis is asked with no options. */
     @Test
     public void testAnEmptyForm() throws Exception {
-        MvcResult result = mockMvc.perform(get("/analysis/test-analysis").param("form", ""))
-                                  .andExpect(status().isOk())
-                                  .andReturn();
-        assertTrue(result.getResponse().getContentAsString().contains("- form: {}"));
+        mockMvc.perform(get("/analysis/test-analysis/json").param("form", ""))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.form").isEmpty())
+               .andExpect(jsonPath("$.findings", hasSize(1)));
     }
 
     // ---------------------------------------------------------------- links
