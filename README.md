@@ -91,6 +91,10 @@ It can be loaded in three ways:
 | `GET /vulnerabilities/{cveOrAdvisory}` | the same for a vulnerability, 404 if there is no vulnerability with this id |
 | `GET /licenses/{licenseName}` | the same for a license, 404 if there is no license with this short name |
 | `GET /services` | the data providers that are loaded, keyed by the id their properties are returned under |
+| `GET /analyses` | the analyses that are loaded, each with its id, version, name and about |
+| `GET /analysis/{id}/form` | the options the analysis takes, as a json schema |
+| `GET /analysis/{id}/md` | the report of an analysis run as markdown (`text/markdown`). Parameter: `form`, the options as URL-encoded json |
+| `GET /analysis/{id}/json` | the same run as data: the analysis, the document, the form, the summary and the findings. Same `form` parameter |
 | `GET /components`, `GET /vulnerabilities`, `GET /licenses` | listings, parameters: `q` (substring filter), `offset`, `limit` |
 | `GET /componentlink/{purlOrCPE}` | the page the component is described on (`text/plain`), 404 if there is none (see *Links* below) |
 | `GET /vulnerabilitylink/{cveOrAdvisory}` | the record of the vulnerability (`text/plain`), 404 if there is none |
@@ -165,6 +169,65 @@ The `/tree` endpoint is deliberately not part of this: it is a view of the whole
 provider about every node of it is not what that endpoint is for. `?properties=true` there is what the
 document records, flat, as before.
 
+## Analyses
+
+An analysis reads the SBOM that is loaded and reports what it found. It returns its findings as data --
+`io.sbomble.spi.Result`, a summary and a list of `io.sbomble.spi.Finding` -- and the SPI renders the
+report from them, so an analysis writes no tables of its own. A finding is:
+
+- `nodes`, the ids of the things it is about, as the API addresses them: empty for a finding about the
+  document, one for a finding about a node, two for one about a pair
+- `kind`, a short stable string the analysis chooses, such as `gpl-license`. Findings of one kind are
+  grouped and counted together, which a description does not allow
+- `description`, what was found, in one sentence
+- `values`, what was measured, such as `{"behind": 3, "unit": "major"}`. A value is a string, a boolean
+  or a number, because it is a cell of a table
+- `context`, where it was found: a json pointer into the document, a path through the dependency graph,
+  or anything else the analysis can name
+- `severity`, `INFO`, `WARN` or `ERROR`, or null for a measurement rather than a problem
+
+`GET /analysis/{id}/json` is an analysis run as data -- the analysis, the document it ran over, the form it ran
+with, and the result:
+
+```json
+{
+  "analysis": { "id": "dummy-analysis", "version": "1.0.0" },
+  "sbom": { "id": "urn:uuid:ad17cedd…", "source": "daleq.json", "hash": { "sha256": "8117d6e2…" } },
+  "form": { "severityThreshold": 3 },
+  "summary": "analysed daleq.json",
+  "findings": [
+    { "nodes": ["GHSA-pmhh-3w7g-xqp8", "pkg:maven/org.jsoup/jsoup@1.22.1?type=jar"],
+      "kind": "vulnerability", "description": "scores 4.7",
+      "values": { "score": 4.7, "threshold": 3.0 }, "context": [], "severity": "WARN" }
+  ]
+}
+```
+
+`GET /analysis/{id}/md` is the same run as markdown: the summary as a paragraph, then a table per kind
+in the order the kinds first appear, each row a finding. The columns are severity, nodes and
+description, then a column per key the findings of that kind measured, then context, and a column that
+no finding of that kind fills is left out -- no severity column on a table of measurements, no nodes
+column when every finding is about the document. A node id, a context and a severity are written in
+backticks, so that a client can find them in the rendered report. An analysis that wants prose or a
+mermaid figure around the tables overrides `getAnalysisReport` and calls `report(Result)` for the tables
+themselves; `/json` is unaffected by that and always answers with the findings.
+
+The format is a path segment rather than a content type the client negotiates, and the two differ in
+nothing else: a request with no document loaded, a form that does not parse, and an analysis that fails
+are refused the same way on both.
+
+Analyses are acquired through the java service loader, like the data providers: a jar with an
+implementation of `io.sbomble.spi.Analysis` and a `META-INF/services` entry for it, on the classpath.
+`GET /analyses` says which are loaded and what to call them:
+
+```json
+[ { "id": "dummy-analysis", "version": "1.0.0", "name": "Example Analysis Plugin", "about": "…" } ]
+```
+
+`GET /analysis/{id}/form` answers with the options the analysis takes as a json schema, which is what a
+client builds its form from. The keys and types it declares are the keys and types of the `form`
+parameter the two report endpoints take.
+
 ## Client
 
 The client is a single page served by the server at `/`. It is deliberately thin: the conversion of the
@@ -219,6 +282,14 @@ domain model into a mermaid figure happens on the server (`io.sbomble.MermaidGen
   nothing is hidden unless it is asked for. Unchecking it asks the server for `mermaid?tests=false` and
   redraws: the figure is built there, so what comes back is a figure of what the program ships, with the
   copy numbers, the edges and the size of that smaller graph rather than a pruned version of the big one.
+- **Analyses.** *Analyse* in the toolbar opens a panel under the figure, and the window is then split:
+  the figure keeps the top of it and the panel the bottom, each scrolling on its own, so that a finding
+  and the node it names are in view at once. The divider between them drags. The panel offers the
+  analyses from `/analyses`, builds its form from the json schema of the one that is picked, and renders
+  the markdown `/md` answers with, including a mermaid fence as a figure of its own. Every node id in
+  the report that the figure draws becomes a link that selects that node and brings it into the middle
+  of the viewport; an id the figure does not hold -- a test dependency that was left out -- stays text.
+  The panel is about the document that was loaded, so loading or reloading one closes it.
 - **Upload.** *Upload SBOM* (or dropping a file anywhere on the page) posts the document to `/sbom`,
   which replaces the SBOM the server holds, and the figure is redrawn. *Reload* re-fetches the figure,
   which is useful when the SBOM was replaced by someone else.
@@ -643,6 +714,9 @@ cp target/*.jar ../ext
 cd ..
 java -Dloader.path=ext -jar server/target/sbomble.jar example-sboms/daleq.json
 ```
+
+An analysis is a plugin of the same kind: `io.sbomble.spi.Analysis` with its own `META-INF/services`
+entry, built and deployed exactly as above. The example plugin carries one of each.
 
 `mvn install` at the root installs both artifacts; a plugin developed outside this repository resolves
 `sbomble-spi` from GitHub Packages instead and needs no local build of sbomble at all. The scope of the
