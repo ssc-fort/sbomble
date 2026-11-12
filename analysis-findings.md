@@ -33,11 +33,11 @@ public record Finding (
   description. A value is a string, a boolean or a number, since it is a cell of a table. Findings
   of one kind should carry the same keys, and no key is one of the fixed column names. Empty if
   nothing was measured
-- `context` are the places the finding sits, as strings the analysis chooses: a json pointer into
-  the document, a path through the dependency graph, or anything else it can name. The server does
-  not read them. Empty if the analysis names no place
+- `context` are the location of the finding, as strings the analysis chooses: e.g. a json pointer into
+  the document, a path through the dependency graph. The server does
+  not read them. Empty if the analysis names no location
 - `severity` is how much it matters, as the analysis judges. The server does not check it or act on
-  it. Null for a measurement, which is not a problem
+  it. 
 
 An analysis returns an `io.sbomble.spi.Result`, which is the findings and a sentence about the run
 as a whole.
@@ -84,7 +84,7 @@ interface io.sbomble.spi.Analysis extends io.sbomble.spi.Service {
 
 The default rendering is the summary as a paragraph, written as the analysis gave it, then a table
 per kind, each row a finding, in the order the analysis returned them. A result with no summary and
-no findings renders as nothing.
+no findings renders empty.
 
 ```markdown
 41 components checked, 12 flagged
@@ -151,13 +151,11 @@ headings at `#` so they sit above the kinds.
    }
    ```
 4. `GET analyses` is unchanged
-5. `GET analysis/<analysis-id>` is gone, replaced by `/md`. It was never released, and the tests
-   that assert it move to `/md`
 
-The format is a path segment and not a content type the client negotiates. `/md` and `/json` differ
-in nothing else: a request with no document loaded, or a form that does not parse, is refused the
-same way on both, and an analysis that fails -- an exception, or a null `Result`, which is a broken
-plugin -- is answered the same way on both.
+
+The format is indicated by a path segment (`/md` and `/json`) and not a content type the client negotiates. A request with no document loaded, or a form that does not parse, is refused the
+same way, and an analysis that fails -- an exception, or a null `Result`, which is a broken
+plugin -- has the same result.
 
 
 ## The UI

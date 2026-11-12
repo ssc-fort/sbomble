@@ -5,6 +5,7 @@ package io.sbomble.example;
 
 import io.sbomble.model.Component;
 import io.sbomble.model.Sbom;
+import io.sbomble.model.Vulnerability;
 import io.sbomble.spi.Analysis;
 import io.sbomble.spi.Context;
 import io.sbomble.spi.Finding;
@@ -16,6 +17,7 @@ import io.sbomble.spi.Version;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Predicate;
 
@@ -133,15 +135,78 @@ public class ExampleAnalysis implements Analysis {
                 values("count", direct(sbom, includeTests), "tests",
                         includeTests ? "included" : "left out"),
                 List.of(), null));
-        findings.add(new Finding(List.of(root), "threshold",
-                "vulnerabilities would be reported at this severity and above",
-                values("threshold", options.get("severityThreshold")), List.of(), Severity.INFO));
+        Double threshold = score(options.get("severityThreshold"));
+        findings.addAll(vulnerable(sbom, threshold == null ? 7.0 : threshold, includeTests));
         // the document itself is there too, for an analysis that wants what the model does not keep
         context.document().ifPresent(document -> findings.add(new Finding(List.of(), "document",
                 "the document as it arrived",
                 values("bytes", document.size(), "mediaType", document.mediaType()), List.of(),
                 null)));
         return new Result("analysed " + sbom.getSource(), findings);
+    }
+
+    /**
+     * A finding per vulnerability that scores at or above the threshold, naming the vulnerability and
+     * the component it was found on. A vulnerability the document gives no CVSS score is reported too:
+     * what is not scored is not thereby harmless.
+     */
+    private List<Finding> vulnerable(Sbom sbom, double threshold, boolean includeTests) {
+        List<Finding> found = new ArrayList<>();
+        for (Component component : sbom.getImportedComponents()) {
+            if (component.isDuplicate() || (!includeTests && component.isTest())) {
+                continue;
+            }
+            for (Vulnerability vulnerability : component.getVulnerabilities()) {
+                Double scored = worst(vulnerability);
+                if (scored != null && scored < threshold) {
+                    continue;
+                }
+                found.add(new Finding(List.of(vulnerability.getId(), component.getId()), "vulnerability",
+                        scored == null ? "reported with no CVSS score" : "scores " + scored,
+                        values("score", scored == null ? "none" : scored, "threshold", threshold),
+                        List.of(), (scored == null || scored >= 7.0) ? Severity.ERROR : Severity.WARN));
+            }
+        }
+        return found;
+    }
+
+    /** The highest CVSS score a vulnerability was rated at, null where the document rates it none. */
+    private Double worst(Vulnerability vulnerability) {
+        Double worst = null;
+        for (Object rating : ratings(vulnerability)) {
+            if (!(rating instanceof Map)) {
+                continue;
+            }
+            Map<?,?> rated = (Map<?,?>) rating;
+            // the ratings of a vulnerability are not all CVSS: an EPSS probability is a rating too, and
+            // it is a number between 0 and 1 that would read as a harmless CVSS score
+            if (!String.valueOf(rated.get("method")).toUpperCase(Locale.ROOT).startsWith("CVSS")) {
+                continue;
+            }
+            Double scored = score(rated.get("score"));
+            if (scored != null && (worst == null || scored > worst)) {
+                worst = scored;
+            }
+        }
+        return worst;
+    }
+
+    /** What the document says about a vulnerability, as the ratings it carries. */
+    private List<?> ratings(Vulnerability vulnerability) {
+        Object ratings = vulnerability.getProperty("ratings");
+        return (ratings instanceof List) ? (List<?>) ratings : List.of();
+    }
+
+    /** A value as a score, null where it is not a number. */
+    private static Double score(Object value) {
+        if (value instanceof Number){
+            return Double.valueOf(((Number) value).doubleValue());
+        }
+        try{
+            return Double.valueOf(String.valueOf(value));
+        }catch(NumberFormatException notANumber){
+            return null;
+        }
     }
 
     /** Pairs as the values of a finding, keeping the order they are written in. */

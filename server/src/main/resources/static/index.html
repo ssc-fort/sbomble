@@ -174,6 +174,64 @@
   /* a provider that was asked and could not answer, see the error key of a block */
   dialog#data tr.failed td.v{color:var(--bad)}
   dialog#data .note{padding:1.2em .9em;color:var(--muted)}
+  /* the panel an analysis is run from, below the figure */
+  #analysis{margin:0 1.2rem 6rem;border:1px solid var(--border);border-radius:8px;overflow:hidden;
+    background:var(--bg)}
+  #analysis[hidden]{display:none}
+  /* While the panel is open the window is split: the figure keeps the top of it and scrolls there, the
+     panel takes the bottom and scrolls on its own, so a finding and the node it names are both in view.
+     The divider between them sets how much each gets. */
+  body.analysing{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+  body.analysing header,body.analysing #summary{flex:0 0 auto}
+  /* the figure keeps a scrollbar of its own in the split: panning to a node scrolls the viewport the
+     figure sits in, so it is that viewport, and not the page, that the room left over sizes */
+  body.analysing #main{flex:1 1 auto;min-height:0;overflow:hidden;padding-bottom:1.4rem;
+    display:flex;flex-direction:column}
+  body.analysing .diagram{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+  body.analysing .diagram .bar{flex:0 0 auto}
+  /* the legend is read once, and in the split its room is worth more to the figure */
+  body.analysing .legend{display:none}
+  body.analysing .diagram .vp{flex:1 1 auto;min-height:0;max-height:none}
+  body.analysing #analysis{flex:0 0 var(--panel,34vh);display:flex;
+    flex-direction:column;min-height:0;margin:0;border-radius:0;border-width:1px 0 0}
+  body.analysing #analysis .report{flex:1 1 auto;min-height:0;overflow:auto}
+  #analysis .grip{display:none}
+  body.analysing #analysis .grip{display:block;flex:0 0 6px;cursor:row-resize;background:var(--chrome);
+    border-bottom:1px solid var(--border)}
+  body.analysing #analysis .grip:hover{background:var(--accent);opacity:.5}
+  #analysis .bar{display:flex;gap:.35rem;align-items:center;padding:.4rem .5rem;flex-wrap:wrap;
+    background:var(--chrome);border-bottom:1px solid var(--border);font-size:.8rem;color:var(--muted)}
+  #analysis .bar .spacer{margin-left:auto}
+  /* what the analysis says about itself gives way to the controls rather than filling the bar */
+  #analysis .bar #analysisAbout{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;
+    white-space:nowrap}
+  #analysis select,#analysis input[type=text],#analysis input[type=number]{font:inherit;
+    font-size:.85rem;padding:.3rem .5rem;border:1px solid var(--border);border-radius:6px;
+    background:var(--bg);color:var(--fg)}
+  #analysis select:focus,#analysis input:focus{outline:none;border-color:var(--accent)}
+  #analysis form{display:flex;gap:.9rem;flex-wrap:wrap;align-items:center;padding:.5rem .6rem;
+    border-bottom:1px solid var(--border);font-size:.85rem}
+  #analysis form:empty{display:none}
+  #analysis form label{display:inline-flex;gap:.4rem;align-items:center}
+  #analysis form input[type=checkbox]{margin:0;accent-color:var(--accent)}
+  /* no scroller of its own: the page is the one that scrolls, and a wide table scrolls sideways */
+  #analysis .report{padding:.1rem .9rem .9rem;overflow-x:auto}
+  #analysis .report:empty{display:none}
+  #analysis .report h1{font-size:1.3rem;border:0}
+  #analysis .report h2{font-size:1.05rem}
+  #analysis .report h3{font-size:.95rem}
+  #analysis .report table{border-collapse:collapse;margin:.6rem 0;font-size:.85rem}
+  #analysis .report th,#analysis .report td{border:1px solid var(--border);padding:.3em .6em;
+    text-align:left;vertical-align:top}
+  #analysis .report th{background:var(--chrome)}
+  #analysis .report pre{background:var(--code-bg);padding:.6em .8em;border-radius:6px;overflow:auto;
+    font:0.85em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  #analysis .report a.node{color:var(--accent);cursor:pointer;text-decoration:underline dotted}
+  #analysis .report .figure{margin:.6rem 0;border:1px solid var(--border);border-radius:6px;
+    padding:.5rem;background:var(--bg);text-align:center;overflow:auto}
+  /* no width or height of its own: the viewBox keeps the shape, the box the room it may take */
+  #analysis .report .figure svg{display:inline-block;width:auto;height:auto;
+    max-width:100%;max-height:40vh}
   .legend{margin:1.2em 0;font-size:.85rem;color:var(--muted)}
   .legend table{border-collapse:collapse}
   .legend td{border:1px solid var(--border);padding:.3em .7em}
@@ -190,6 +248,7 @@
   <datalist id="node-suggestions"></datalist>
   <label class="btn" id="uploadBtn">Upload SBOM<input type="file" id="file" accept=".json,.xml,.cdx.json,.spdx.json,application/json,text/xml" hidden></label>
   <button id="reloadBtn" title="Fetch the figure from the server again">Reload</button>
+  <button id="analysisBtn" hidden title="Run an analysis over the SBOM that is loaded">Analyse</button>
   <label class="btn check" id="showTestsBox" hidden
          title="Draw the components that are only used to build or test the program"><input
          type="checkbox" id="showTests" checked>show test components</label>
@@ -212,6 +271,19 @@
 </div>
 <div id="summary"></div>
 <div id="main"></div>
+
+<section id="analysis" hidden>
+  <div class="grip" id="analysisGrip" title="Drag to give the figure or the analysis more room"></div>
+  <div class="bar">
+    <select id="analysisPick" title="The analyses the server offers"></select>
+    <button id="analysisRun">Run</button>
+    <span id="analysisAbout"></span>
+    <span class="spacer"></span>
+    <button id="analysisHide" title="Close the panel">Close</button>
+  </div>
+  <form id="analysisForm" autocomplete="off"></form>
+  <div class="report" id="analysisReport"></div>
+</section>
 
 <script src="mermaid.min.js"></script>
 <script>
@@ -294,6 +366,11 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
   async function load(){
     try{
       var sbom = await fetchSbom();
+      // the panel is about the document that was loaded, so a new one closes it and drops its report
+      analysisPanel.hidden = true;
+      document.body.classList.remove('analysing');
+      analysisReport.textContent = '';
+      analysisBtn.hidden = !sbom;
       if(!sbom){ setName(''); showSummary(null); showTestsBox.hidden = true; showEmpty(); return; }
       setName(sbom.source + ' · ' + sbom.componentCount + ' components');
       // nothing to show or hide unless the SBOM has test dependencies, see /sbom
@@ -1348,6 +1425,381 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
   document.getElementById('dataClose').addEventListener('click', function(){ dataDialog.close(); });
   // a click on the backdrop closes the popup
   dataDialog.addEventListener('click', function(e){ if(e.target === dataDialog){ dataDialog.close(); } });
+
+  // ---- the panel an analysis is run from ----------------------------------
+  var analysisPanel = document.getElementById('analysis');
+  var analysisBtn = document.getElementById('analysisBtn');
+  var analysisPick = document.getElementById('analysisPick');
+  var analysisForm = document.getElementById('analysisForm');
+  var analysisReport = document.getElementById('analysisReport');
+  var analysisAbout = document.getElementById('analysisAbout');
+  var analysisRun = document.getElementById('analysisRun');
+  // what each analysis says about itself, by id, as /analyses answered
+  var analyses = null;
+
+  /** The analyses the server offers, in the picker, with the form of the first one. */
+  async function loadAnalyses(){
+    if(analyses){ return; }
+    var res = await fetch('analyses', {headers:{'Accept':'application/json'}});
+    if(!res.ok){ throw new Error('GET /analyses failed with ' + res.status); }
+    analyses = await res.json();
+    analysisPick.textContent = '';
+    analyses.forEach(function(analysis){
+      var option = document.createElement('option');
+      option.value = analysis.id;
+      option.textContent = analysis.name || analysis.id;
+      analysisPick.appendChild(option);
+    });
+    analysisRun.disabled = analyses.length === 0;
+    if(!analyses.length){ analysisAbout.textContent = 'the server offers no analysis'; return; }
+    await pickAnalysis();
+  }
+
+  /** The form of the analysis that is picked, built from the schema it states. */
+  async function pickAnalysis(){
+    var picked = analysisPick.value;
+    var about = analyses.filter(function(analysis){ return analysis.id === picked; })[0];
+    analysisAbout.textContent = (about && about.about) || '';
+    analysisForm.textContent = '';
+    analysisReport.textContent = '';
+    var res = await fetch('analysis/' + encodeURIComponent(picked) + '/form',
+                          {headers:{'Accept':'application/json'}});
+    if(!res.ok){ throw new Error('GET /analysis/' + picked + '/form failed with ' + res.status); }
+    buildForm(await res.json());
+  }
+
+  /**
+   * The controls of a form, from the json schema an analysis states: a checkbox for a boolean, a
+   * number field for a number, a picker where the schema lists the values it takes, a text field
+   * otherwise. A property is labelled with its title where it has one, and starts at its default.
+   */
+  function buildForm(schema){
+    var properties = (schema && schema.properties) || {};
+    Object.keys(properties).forEach(function(name){
+      var property = properties[name] || {};
+      var input;
+      if(Array.isArray(property.enum)){
+        input = document.createElement('select');
+        property.enum.forEach(function(value){
+          var option = document.createElement('option');
+          option.value = String(value);
+          option.textContent = String(value);
+          input.appendChild(option);
+        });
+      } else if(property.type === 'boolean'){
+        input = document.createElement('input');
+        input.type = 'checkbox';
+        input.checked = property.default === true;
+      } else if(property.type === 'number' || property.type === 'integer'){
+        input = document.createElement('input');
+        input.type = 'number';
+        if(property.minimum !== undefined){ input.min = property.minimum; }
+        if(property.maximum !== undefined){ input.max = property.maximum; }
+      } else {
+        input = document.createElement('input');
+        input.type = 'text';
+      }
+      input.name = name;
+      input.setAttribute('data-kind', property.type || 'string');
+      if(property.default !== undefined && input.type !== 'checkbox'){
+        input.value = String(property.default);
+      }
+      var label = document.createElement('label');
+      if(input.type === 'checkbox'){
+        label.appendChild(input);
+        label.appendChild(document.createTextNode(property.title || name));
+      } else {
+        label.appendChild(document.createTextNode(property.title || name));
+        label.appendChild(input);
+      }
+      analysisForm.appendChild(label);
+    });
+  }
+
+  /** The form as the json object the analysis is asked with. A field left empty states nothing. */
+  function formValues(){
+    var values = {};
+    analysisForm.querySelectorAll('[name]').forEach(function(input){
+      var kind = input.getAttribute('data-kind');
+      if(input.type === 'checkbox'){ values[input.name] = input.checked; return; }
+      if(input.value === ''){ return; }
+      values[input.name] = (kind === 'number' || kind === 'integer')
+                         ? Number(input.value) : input.value;
+    });
+    return values;
+  }
+
+  /** Runs the analysis that is picked and shows its report. */
+  async function runAnalysis(){
+    var picked = analysisPick.value;
+    if(!picked){ return; }
+    analysisReport.textContent = '';
+    analysisReport.appendChild(note('running ' + picked + ' …'));
+    var values = formValues();
+    var url = 'analysis/' + encodeURIComponent(picked) + '/md';
+    if(Object.keys(values).length){
+      url += '?form=' + encodeURIComponent(JSON.stringify(values));
+    }
+    try{
+      var res = await fetch(url, {headers:{'Accept':'text/markdown'}});
+      if(!res.ok){ throw new Error('the analysis failed with ' + res.status); }
+      await renderReport(await res.text());
+      if(!analysisReport.childNodes.length){
+        analysisReport.appendChild(note('The analysis found nothing.'));
+      }
+    }catch(e){
+      analysisReport.textContent = '';
+      var err = document.createElement('div');
+      err.className = 'err';
+      err.textContent = (e && e.message) ? e.message : String(e);
+      analysisReport.appendChild(err);
+    }
+  }
+
+  /**
+   * The report as elements: the headings, lists, paragraphs, fences and tables the default rendering
+   * writes, and a mermaid fence as a figure. Everything is set as text, so what an analysis wrote is
+   * never interpreted as markup.
+   */
+  async function renderReport(markdown){
+    analysisReport.textContent = '';
+    var lines = String(markdown).replace(/\r\n?/g, '\n').split('\n');
+    var figures = [], fence = null, list = null, para = null, table = null;
+    function endFence(){
+      if(!fence){ return; }
+      analysisReport.appendChild(fence);
+      if(fence.className === 'figure'){ figures.push(fence); }
+      fence = null;
+    }
+    function flush(){
+      if(para){ analysisReport.appendChild(para); para = null; }
+      if(list){ analysisReport.appendChild(list); list = null; }
+      if(table){ analysisReport.appendChild(table); table = null; }
+    }
+    for(var at = 0; at < lines.length; at++){
+      var line = lines[at];
+      var open = /^\s*```\s*(\S*)/.exec(line);
+      if(open){
+        if(fence){ endFence(); }
+        else {
+          flush();
+          var mermaidFence = open[1].toLowerCase() === 'mermaid';
+          fence = document.createElement(mermaidFence ? 'div' : 'pre');
+          if(mermaidFence){ fence.className = 'figure'; }
+        }
+        continue;
+      }
+      if(fence){ fence.textContent += line + '\n'; continue; }
+      if(!line.trim()){ flush(); continue; }
+      var heading = /^(#{1,3})\s+(.*)$/.exec(line);
+      if(heading){
+        flush();
+        var head = document.createElement('h' + heading[1].length);
+        inline(head, heading[2]);
+        analysisReport.appendChild(head);
+        continue;
+      }
+      // a table is a row of cells with the delimiter row under the first of them
+      if(line.indexOf('|') === 0 || /^\s*\|/.test(line)){
+        if(!table && /^\s*\|[\s:|-]+\|\s*$/.test(lines[at + 1] || '')){
+          if(para){ analysisReport.appendChild(para); para = null; }
+          if(list){ analysisReport.appendChild(list); list = null; }
+          table = document.createElement('table');
+          table.appendChild(row(cells(line), 'th'));
+          at++;
+          continue;
+        }
+        if(table){ table.appendChild(row(cells(line), 'td')); continue; }
+      }
+      var item = /^\s*[-*]\s+(.*)$/.exec(line);
+      if(item){
+        if(para){ analysisReport.appendChild(para); para = null; }
+        if(table){ analysisReport.appendChild(table); table = null; }
+        if(!list){ list = document.createElement('ul'); }
+        var entry = document.createElement('li');
+        inline(entry, item[1]);
+        list.appendChild(entry);
+        continue;
+      }
+      if(list){ analysisReport.appendChild(list); list = null; }
+      if(table){ analysisReport.appendChild(table); table = null; }
+      if(!para){ para = document.createElement('p'); }
+      else { para.appendChild(document.createTextNode(' ')); }
+      inline(para, line.trim());
+    }
+    endFence();
+    flush();
+    for(var figure = 0; figure < figures.length; figure++){
+      await drawFigure(figures[figure]);
+    }
+    linkNodes();
+  }
+
+  /** The cells of a table row, with an escaped pipe read as the pipe it stands for. */
+  function cells(line){
+    var row = [], cell = '', text = line.trim();
+    for(var at = 0; at < text.length; at++){
+      var character = text.charAt(at);
+      if(character === '\\' && text.charAt(at + 1) === '|'){ cell += '|'; at++; continue; }
+      if(character === '|'){ row.push(cell); cell = ''; continue; }
+      cell += character;
+    }
+    row.push(cell);
+    // the pipes at the ends of the row open and close it rather than a cell
+    if(row.length && !row[0].trim()){ row.shift(); }
+    if(row.length && !row[row.length - 1].trim()){ row.pop(); }
+    return row;
+  }
+
+  /** One row of a table, its cells in the given kind of cell. */
+  function row(values, kind){
+    var line = document.createElement('tr');
+    values.forEach(function(value){
+      var cell = document.createElement(kind);
+      inline(cell, value.trim());
+      line.appendChild(cell);
+    });
+    return line;
+  }
+
+  /** A line of markdown in an element: what is in backticks as code, the rest as text. */
+  function inline(el, text){
+    String(text).split(/(`[^`]*`)/).forEach(function(part){
+      if(!part){ return; }
+      if(part.charAt(0) === '`' && part.length > 1){
+        var code = document.createElement('code');
+        code.textContent = part.slice(1, -1);
+        el.appendChild(code);
+      } else {
+        el.appendChild(document.createTextNode(part.replace(/\\\|/g, '|')));
+      }
+    });
+  }
+
+  /** The figure a mermaid fence states, its source where mermaid cannot draw it. */
+  async function drawFigure(holder){
+    var source = holder.textContent;
+    holder.textContent = '';
+    if(!mermaidReady){ holder.appendChild(fenceSource(source)); return; }
+    try{
+      var drawn = await mermaid.render('mmd-' + (mmCounter++), source);
+      holder.innerHTML = drawn.svg;
+      // mermaid sizes a figure for the main viewport, which pans and zooms; here it has to fit the
+      // panel, so the drawing keeps only its viewBox and the box scales it
+      var svg = holder.querySelector('svg');
+      if(svg){
+        svg.removeAttribute('width');
+        svg.removeAttribute('height');
+        svg.style.maxWidth = '';
+        if(!svg.getAttribute('viewBox')){ svg.style.width = 'auto'; }
+      }
+    }catch(e){
+      holder.textContent = '';
+      holder.appendChild(fenceSource(source));
+    }
+  }
+
+  function fenceSource(source){
+    var pre = document.createElement('pre');
+    pre.textContent = source;
+    return pre;
+  }
+
+  /**
+   * The nodes of the figure by the id that addresses them -- a component, a license or a
+   * vulnerability -- as the figure carries it in `data-id`. A component that is drawn more than once
+   * answers with the copy that is expanded.
+   */
+  function figureNodes(){
+    var svg = document.querySelector('#main .diagram svg');
+    var model = svg ? svg.__model : null;
+    if(!model){ return null; }
+    var byId = {};
+    Object.keys(model.idToG).forEach(function(node){
+      var carrier = model.idToG[node].querySelector('span[data-id]');
+      var id = carrier ? carrier.getAttribute('data-id') : null;
+      if(id && !(id in byId)){ byId[id] = model.firstCopy[id] || node; }
+    });
+    return { model: model, byId: byId };
+  }
+
+  /**
+   * Turns every id in the report that the figure draws into a link to that node. An id the figure does
+   * not hold -- a test dependency the reader left out, a truncated graph -- stays the text it is.
+   */
+  function linkNodes(){
+    var figure = figureNodes();
+    if(!figure){ return; }
+    analysisReport.querySelectorAll('code').forEach(function(code){
+      var node = figure.byId[code.textContent];
+      if(!node){ return; }
+      var link = document.createElement('a');
+      link.className = 'node';
+      link.href = '#';
+      link.title = 'Show this in the figure';
+      link.appendChild(code.cloneNode(true));
+      link.addEventListener('click', function(e){
+        e.preventDefault();
+        goToNode(figure.model, node);
+      });
+      code.replaceWith(link);
+    });
+  }
+
+  analysisBtn.addEventListener('click', async function(){
+    analysisPanel.hidden = false;
+    document.body.classList.add('analysing');
+    try{
+      await loadAnalyses();
+    }catch(e){
+      analysisReport.textContent = '';
+      var err = document.createElement('div');
+      err.className = 'err';
+      err.textContent = (e && e.message) ? e.message : String(e);
+      analysisReport.appendChild(err);
+    }
+    analysisPanel.scrollIntoView({ block:'nearest', behavior:'smooth' });
+  });
+  document.getElementById('analysisHide').addEventListener('click', function(){
+    analysisPanel.hidden = true;
+    document.body.classList.remove('analysing');
+  });
+  analysisPick.addEventListener('change', function(){ pickAnalysis(); });
+  analysisRun.addEventListener('click', function(){ runAnalysis(); });
+
+  // ---- the divider between the figure and the panel -----------------------
+  var dragging = false;
+  document.getElementById('analysisGrip').addEventListener('mousedown', function(e){
+    e.preventDefault();
+    dragging = true;
+    document.body.style.userSelect = 'none';
+  });
+  // the panel keeps at least its bar and its form, and leaves the figure a band of 120 pixels under
+  // what the header and the toolbars take. The top of the figure's viewport is what those take, and
+  // it is still the right number after a resize left the viewport itself with no height at all
+  function panelHeight(height){
+    var vp = document.querySelector('.diagram .vp');
+    var taken = vp ? vp.getBoundingClientRect().top : 150;
+    return Math.max(Math.min(height, window.innerHeight - taken - 140), 120);
+  }
+  document.addEventListener('mousemove', function(e){
+    if(!dragging){ return; }
+    analysisPanel.style.setProperty('--panel',
+        panelHeight(window.innerHeight - e.clientY) + 'px');
+  });
+  // a window made smaller holds a height the divider was dragged to before, so it is clamped again
+  window.addEventListener('resize', function(){
+    var dragged = analysisPanel.style.getPropertyValue('--panel');
+    if(dragged){
+      analysisPanel.style.setProperty('--panel', panelHeight(parseFloat(dragged)) + 'px');
+    }
+  });
+  document.addEventListener('mouseup', function(){
+    if(!dragging){ return; }
+    dragging = false;
+    document.body.style.userSelect = '';
+    fitAll();
+  });
 
   // ---- drag & drop --------------------------------------------------------
   var dc=0;
