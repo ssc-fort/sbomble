@@ -11,6 +11,7 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.ServiceConfigurationError;
 import java.util.ServiceLoader;
 import java.util.function.Function;
@@ -35,7 +36,7 @@ import java.util.function.Predicate;
  *
  * @author jens dietrich
  */
-public final class Services {
+public final class Services implements Registry {
 
     public static final Logger LOGGER = LoggerFactory.getLogger(Services.class);
 
@@ -109,7 +110,20 @@ public final class Services {
         LOGGER.info("{} component, {} license and {} vulnerability data providers and {} analyses are "
                 + "in use", Integer.valueOf(components.size()), Integer.valueOf(licenses.size()),
                 Integer.valueOf(vulnerabilities.size()), Integer.valueOf(analyses.size()));
-        return new Services(components, licenses, vulnerabilities, analyses);
+        Services loaded = new Services(components, licenses, vulnerabilities, analyses);
+        // the services are in use from here, so this is where one can be told about the others: every
+        // declaration has been checked, and what is kept is known
+        for (Service service : usable) {
+            try {
+                service.resolved(loaded);
+            }
+            catch (RuntimeException | LinkageError x) {
+                LOGGER.error("service " + id(service) + " (" + service.getClass().getName() + ") failed "
+                        + "while it was given the services it depends on. It is still in use, and what "
+                        + "it does without them is its own business", x);
+            }
+        }
+        return loaded;
     }
 
     /**
@@ -323,6 +337,16 @@ public final class Services {
     /** The vulnerability data providers that are in use. */
     public List<VulnerabilityDataProvider> vulnerabilityDataProviders() {
         return vulnerabilityDataProviders;
+    }
+
+    @Override
+    public Optional<ComponentDataProvider> componentData(String id) {
+        for (ComponentDataProvider provider : componentDataProviders) {
+            if (id != null && id.equals(id(provider))) {
+                return Optional.of(provider);
+            }
+        }
+        return Optional.empty();
     }
 
     /** The analyses that are in use: the ones that started and whose dependencies are satisfied. */

@@ -88,6 +88,17 @@ public interface Service {
         return Map.of();
     }
 
+    /**
+     * The services this one may use, handed over once every service has been loaded. A service that
+     * declared a dependency in {@link #getDependencies()} keeps what it needs here.
+     *
+     * <p>It cannot be done in {@link #init(Context)}, which runs while the services are still being
+     * loaded: which of them are kept is not known until every declaration has been checked. Called
+     * once, on a service that is in use. A service that throws here is logged and kept.</p>
+     *
+     * @param registry the services, by id
+     */
+    default void resolved(Registry registry) {}
 
     /**
      * Allow plugins to use the central logging system through this factory.

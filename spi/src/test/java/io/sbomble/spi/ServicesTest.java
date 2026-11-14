@@ -71,6 +71,8 @@ public class ServicesTest {
         final String id;
         boolean closed;
         Map<String,Predicate<Version>> dependencies = Map.of();
+        Registry resolvedWith;
+        RuntimeException throwOnResolved;
 
         ExampleAnalysis(String id) { this.id = id; }
         @Override public String id() { return id; }
@@ -79,6 +81,10 @@ public class ServicesTest {
         @Override public void available() {}
         @Override public void close() { closed = true; }
         @Override public Map<String,Predicate<Version>> getDependencies() { return dependencies; }
+        @Override public void resolved(Registry registry) {
+            resolvedWith = registry;
+            if (throwOnResolved != null) { throw throwOnResolved; }
+        }
         @Override public String getFormSchema() { return "{\"type\":\"object\"}"; }
         @Override public Result analyse(Sbom sbom, Map<String,Object> form) {
             return new Result(null, List.of());
@@ -189,6 +195,28 @@ public class ServicesTest {
         analysis.dependencies = Map.of("absent", version -> true);
         Services services = Services.load(id -> EMPTY_CONTEXT, List.of(analysis));
         assertTrue(services.analysisProviders().isEmpty());
+    }
+
+    /** A service is given the registry, and finds what it declared in it and nothing else. */
+    @Test
+    public void testAServiceIsGivenWhatItDependsOn() {
+        Example provider = new Example("provider");
+        ExampleAnalysis analysis = new ExampleAnalysis("analysis");
+        analysis.dependencies = Map.of("provider", version -> true);
+        Services services = Services.load(id -> EMPTY_CONTEXT, List.of(provider, analysis));
+        assertSame(services, analysis.resolvedWith);
+        assertSame(provider, analysis.resolvedWith.componentData("provider").orElseThrow());
+        assertTrue(services.componentData("absent").isEmpty());
+        assertTrue(services.componentData(null).isEmpty());
+    }
+
+    /** A service that throws while it is given them is kept: what it does without them is its own. */
+    @Test
+    public void testAServiceThatThrowsWhileItIsResolvedIsKept() {
+        ExampleAnalysis analysis = new ExampleAnalysis("analysis");
+        analysis.throwOnResolved = new IllegalStateException("cannot resolve");
+        Services services = Services.load(id -> EMPTY_CONTEXT, List.of(analysis));
+        assertEquals(List.of(analysis), services.analysisProviders());
     }
 
     /** A dependency is satisfied when the service is there and its version passes the constraint. */
