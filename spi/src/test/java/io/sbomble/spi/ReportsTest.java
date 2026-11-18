@@ -54,7 +54,7 @@ public class ReportsTest {
                 finding(List.of("pkg:pypi/zlib@1.2"), "gpl-license", "GPL-2.0 under an MIT component",
                         Map.of(), List.of(), Severity.WARN)));
         assertEquals("""
-                ## gpl-license
+                ## gpl license
 
                 | severity | nodes | description |
                 | --- | --- | --- |
@@ -94,7 +94,7 @@ public class ReportsTest {
                 finding(List.of("c"), "versions-behind", "d", values("behind", 4, "source", "deps.dev"),
                         List.of(), null)));
         assertEquals("""
-                ## versions-behind
+                ## versions behind
 
                 | nodes | description | behind | source |
                 | --- | --- | --- | --- |
@@ -112,12 +112,42 @@ public class ReportsTest {
                 finding(List.of("c"), "versions-behind", "d", values("unit", "minor", "behind", 1),
                         List.of(), null)));
         assertEquals("""
-                ## versions-behind
+                ## versions behind
 
                 | nodes | description | behind | unit |
                 | --- | --- | --- | --- |
                 | `a` | b | 2 | major |
                 | `c` | d | 1 | minor |
+                """, Reports.markdown(result));
+    }
+
+    /** A key is headed as lowercase words: camelCase, acronyms, underscores and hyphens are split. */
+    @Test
+    public void testAKeyIsHeadedAsWords() {
+        assertEquals("spdx listed", Reports.heading("spdxListed"));
+        assertEquals("spdx listed", Reports.heading("SPDXListed"));
+        assertEquals("spdx listed", Reports.heading("spdx_listed"));
+        assertEquals("spdx listed", Reports.heading("spdx-listed"));
+        assertEquals("months since", Reports.heading("monthsSince"));
+        assertEquals("dependent repos", Reports.heading("dependentRepos"));
+        assertEquals("cvss3 score", Reports.heading("cvss3Score"));
+        assertEquals("behind", Reports.heading("behind"));
+        assertEquals("behind", Reports.heading("Behind"));
+        assertEquals("_", Reports.heading("_"));
+    }
+
+    /** The heading of a column is the key as words, the cells are still read by the key. */
+    @Test
+    public void testAValueColumnIsHeadedAsWords() {
+        Result result = new Result(null, List.of(
+                finding(List.of("MIT"), "permissive", "b", values("components", 2, "spdxListed", true),
+                        List.of(), null)));
+        assertEquals("""
+                ## permissive
+
+                | nodes | description | components | spdx listed |
+                | --- | --- | --- | --- |
+                | `MIT` | b | 2 | true |
                 """, Reports.markdown(result));
     }
 
@@ -128,7 +158,7 @@ public class ReportsTest {
                 finding(List.of(), "minimum-elements", "no supplier is named", Map.of(), List.of(),
                         Severity.ERROR)));
         assertEquals("""
-                ## minimum-elements
+                ## minimum elements
 
                 | severity | description |
                 | --- | --- |
@@ -143,7 +173,7 @@ public class ReportsTest {
                 finding(List.of("a"), "unknown-license", "the license is not SPDX listed", Map.of(),
                         List.of("/components/3/licenses/0", "/components/4/licenses/0"), Severity.WARN)));
         assertEquals("""
-                ## unknown-license
+                ## unknown license
 
                 | severity | nodes | description | context |
                 | --- | --- | --- | --- |
@@ -174,7 +204,7 @@ public class ReportsTest {
                 finding(List.of(), "minimum-elements", "no supplier is named", Map.of(), List.of(),
                         null)));
         assertEquals("""
-                ## minimum-elements
+                ## minimum elements
 
                 | description |
                 | --- |
@@ -204,7 +234,7 @@ public class ReportsTest {
         assertEquals("""
                 1 component flagged
 
-                ## gpl-license
+                ## gpl license
 
                 | severity | nodes | description |
                 | --- | --- | --- |

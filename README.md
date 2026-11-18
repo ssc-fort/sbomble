@@ -204,8 +204,10 @@ with, and the result:
 ```
 
 `GET /analysis/{id}/md` is the same run as markdown: the summary as a paragraph, then a table per kind
-in the order the kinds first appear, each row a finding. The columns are severity, nodes and
-description, then a column per key the findings of that kind measured, then context, and a column that
+in the order the kinds first appear, headed by the kind as lowercase words (`not-spdx-listed` as "not
+spdx listed"), each row a finding. The columns are severity, nodes and
+description, then a column per key the findings of that kind measured (headed by the key as lowercase
+words, e.g. `spdxListed` as "spdx listed"), then context, and a column that
 no finding of that kind fills is left out -- no severity column on a table of measurements, no nodes
 column when every finding is about the document. A node id, a context and a severity are written in
 backticks, so that a client can find them in the rendered report. An analysis that wants prose or a

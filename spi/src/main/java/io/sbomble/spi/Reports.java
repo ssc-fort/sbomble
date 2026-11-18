@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -44,7 +45,8 @@ public final class Reports {
             if (markdown.length() > 0) {
                 markdown.append('\n');
             }
-            markdown.append("## ").append(kind.getKey()).append("\n\n").append(table(kind.getValue()));
+            markdown.append("## ").append(heading(kind.getKey())).append("\n\n")
+                    .append(table(kind.getValue()));
         }
         return markdown.toString();
     }
@@ -97,12 +99,28 @@ public final class Reports {
         }
         columns.add(new Column(DESCRIPTION, null));
         for (String key : keys) {
-            columns.add(new Column(key, key));
+            columns.add(new Column(heading(key), key));
         }
         if (context) {
             columns.add(new Column(CONTEXT, null));
         }
         return columns;
+    }
+
+    /**
+     * The heading of a table for a kind, or of a column for a key: written as lowercase words. A
+     * capital that follows a lowercase letter or a digit starts a word, and so does the last capital of
+     * a run that is followed by a lowercase letter. An underscore or a hyphen is a space. So
+     * <code>spdxListed</code>, <code>SPDXListed</code> and <code>spdx_listed</code> are all headed
+     * "spdx listed". A key that has no letters or digits is headed as it is.
+     */
+    static String heading(String key) {
+        String words = key.replaceAll("([\\p{Ll}\\p{Nd}])(\\p{Lu})", "$1 $2")
+                .replaceAll("(\\p{Lu}+)(\\p{Lu}\\p{Ll})", "$1 $2")
+                .replaceAll("[_\\-\\s]+", " ")
+                .strip()
+                .toLowerCase(Locale.ROOT);
+        return words.isEmpty() ? key : words;
     }
 
     /** One finding as a row, a cell per column. */

@@ -89,14 +89,14 @@ no findings renders empty.
 ```markdown
 41 components checked, 12 flagged
 
-## versions-behind
+## versions behind
 
 | nodes | description | behind | unit |
 | --- | --- | --- | --- |
 | `pkg:pypi/flask@1.1` | two majors behind the latest release | 2 | major |
 | `pkg:pypi/jinja2@2.11` | one major behind the latest release | 1 | major |
 
-## licence-conflict
+## licence conflict
 
 | severity | nodes | description |
 | --- | --- | --- |
@@ -105,12 +105,15 @@ no findings renders empty.
 
 The rules:
 
-- a table per kind, kinds in the order they first appear, each under the kind as an `##` heading,
+- a table per kind, kinds in the order they first appear, each under the kind as an `##` heading
+  (written as lowercase words, like a value column below),
   and a table is a GitHub flavoured markdown one, header row and delimiter row as the example
 - the fixed columns first -- severity, nodes, description -- then a column per key used in that
   kind's values, then context. The value columns are in the order the findings of that kind first
   use them, so a key a later finding introduces is appended, and a finding that does not carry a
   key leaves that cell empty
+- a value column is headed by its key written as lowercase words: `spdxListed` is headed "spdx
+  listed", `last_release` "last release". The json keeps the keys as they are
 - a column is left out when no row of that kind fills it: no severity column on a table of
   measurements, no nodes column when every finding is about the document, no context column when
   nothing named a place. Description is the exception and stays
