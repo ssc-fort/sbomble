@@ -182,8 +182,8 @@ report from them, so an analysis writes no tables of its own. A finding is:
 - `description`, what was found, in one sentence
 - `values`, what was measured, such as `{"behind": 3, "unit": "major"}`. A value is a string, a boolean
   or a number, because it is a cell of a table
-- `context`, where it was found: a json pointer into the document, a path through the dependency graph,
-  or anything else the analysis can name
+- `context`, a path of node ids in the domain model, from the root component through dependencies to
+  the node the finding is about, e.g. `[root, a, b]`. Empty for a finding about the document
 - `severity`, `INFO`, `WARN` or `ERROR`, or null for a measurement rather than a problem
 
 `GET /analysis/{id}/json` is an analysis run as data -- the analysis, the document it ran over, the form it ran

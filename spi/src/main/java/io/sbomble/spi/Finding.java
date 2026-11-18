@@ -20,9 +20,10 @@ import java.util.Objects;
  * @param description what was found, in one sentence
  * @param values what was measured, if anything, e.g. <code>{"behind": 3, "unit": "major"}</code>. A
  *               value is a string, a boolean or a number. Empty if nothing was measured
- * @param context the places the finding sits, as strings the analysis chooses: a json pointer into the
- *                document, a path through the dependency graph, or anything else it can name. Empty if
- *                it names no place
+ * @param context a path of node ids in the domain model. The path starts at the root component and
+ *                follows dependencies to the node the finding is about, e.g.
+ *                <code>[root, a, b]</code> for a finding about <code>b</code>, a dependency of
+ *                <code>a</code>. Empty for a finding about the document
  * @param severity how much it matters, or null for a measurement rather than a problem
  *
  * @author jens dietrich

@@ -33,9 +33,9 @@ public record Finding (
   description. A value is a string, a boolean or a number, since it is a cell of a table. Findings
   of one kind should carry the same keys, and no key is one of the fixed column names. Empty if
   nothing was measured
-- `context` are the location of the finding, as strings the analysis chooses: e.g. a json pointer into
-  the document, a path through the dependency graph. The server does
-  not read them. Empty if the analysis names no location
+- `context` is a path of node ids in the domain model. The path starts at the root component and
+  follows dependencies to the node the finding is about, e.g. `[root, a, b]` for a finding about `b`,
+  a dependency of `a`. The server does not read it. Empty for a finding about the document
 - `severity` is how much it matters, as the analysis judges. The server does not check it or act on
   it. 
 
