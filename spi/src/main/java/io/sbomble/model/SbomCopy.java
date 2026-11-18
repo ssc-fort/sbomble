@@ -19,8 +19,9 @@ import java.util.Set;
  *
  * <p>The copy is deep. It copies every node that can be reached from the SBOM: the root, the imported
  * components, their dependencies, duplicates, licenses and vulnerabilities, and the components those
- * licenses and vulnerabilities name. It also copies the properties of each node and the metadata,
- * including the maps, lists and sets in them. Nothing in the copy refers to the server's model.</p>
+ * licenses and vulnerabilities name. It also copies the properties and the locations of each node and
+ * the metadata, including the maps, lists and sets in them. Nothing in the copy refers to the server's
+ * model, except the locations, which cannot be changed.</p>
  *
  * <p>The setters of this class throw {@link UnsupportedOperationException}. The nodes in it are plain
  * copies: their setters work, and change only the copy.</p>
@@ -91,6 +92,12 @@ public final class SbomCopy extends Sbom {
     }
 
     @Override
+    public void addLocation(Location location) {
+        check();
+        super.addLocation(location);
+    }
+
+    @Override
     public String toString() {
         return "Sbom[" + getId() + "]";
     }
@@ -125,9 +132,16 @@ public final class SbomCopy extends Sbom {
         return value;
     }
 
-    private static void copyProperties(Node from, Node to) {
+    /**
+     * Copies the properties and the locations of a node. A {@link Location} cannot be changed, so the
+     * copy shares them with the original.
+     */
+    private static void copyNode(Node from, Node to) {
         for (Map.Entry<String,Object> property : from.getProperties().entrySet()) {
             to.setProperty(property.getKey(), copyValue(property.getValue()));
+        }
+        for (Location location : from.getLocations()) {
+            to.addLocation(location);
         }
     }
 
@@ -223,20 +237,20 @@ public final class SbomCopy extends Sbom {
             // the components of a license and of a vulnerability first, in the order the original has
             // them: adding a license to a component below then finds the component already there
             for (Map.Entry<License,License> license : licenses.entrySet()) {
-                copyProperties(license.getKey(), license.getValue());
+                copyNode(license.getKey(), license.getValue());
                 for (Component component : license.getKey().getComponents()) {
                     license.getValue().addComponent(components.get(component));
                 }
             }
             for (Map.Entry<Vulnerability,Vulnerability> vulnerability : vulnerabilities.entrySet()) {
-                copyProperties(vulnerability.getKey(), vulnerability.getValue());
+                copyNode(vulnerability.getKey(), vulnerability.getValue());
                 for (Component component : vulnerability.getKey().getAffectedComponents()) {
                     vulnerability.getValue().addAffectedComponent(components.get(component));
                 }
             }
             for (Component component : order) {
                 Component target = components.get(component);
-                copyProperties(component, target);
+                copyNode(component, target);
                 target.setPlaceholder(component.isPlaceholder());
                 for (Dependency edge : component.getDependencyEdges()) {
                     target.addDependency(components.get(edge.target()), edge.type());
@@ -255,7 +269,7 @@ public final class SbomCopy extends Sbom {
             for (Map.Entry<String,Object> entry : sbom.getMetadata().getEntries().entrySet()) {
                 copy.getMetadata().set(entry.getKey(), copyValue(entry.getValue()));
             }
-            copyProperties(sbom, copy);
+            copyNode(sbom, copy);
             copy.setRoot(components.get(sbom.getRoot()));
             for (Component component : sbom.getImportedComponents()) {
                 copy.addImportedComponent(components.get(component));

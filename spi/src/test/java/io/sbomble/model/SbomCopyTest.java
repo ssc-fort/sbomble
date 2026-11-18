@@ -370,6 +370,37 @@ public class SbomCopyTest {
         assertEquals("12.8.4", ((Map<String,Object>) originalComponents.get(0)).get("version"));
     }
 
+    @Test
+    public void testTheCopyKeepsLocations() {
+        sbom.addLocation(new Location(1, 200));
+        root.addLocation(new Location(10, 20));
+        library.addLocation(new Location(22, 32));
+        // a component the document lists twice: the original entry, then the duplicate's
+        shared.addLocation(new Location(40, 50));
+        duplicate.addLocation(new Location(60, 70));
+        mit.addLocation(new Location(30, 31));
+        cve.addLocation(new Location(80, 90));
+
+        SbomCopy copy = SbomCopy.of(sbom);
+        Component copiedLibrary = copy.getImportedComponents().get(0);
+        Component copiedShared = copy.getImportedComponents().get(1);
+        Component copiedDuplicate = copy.getImportedComponents().get(2);
+        assertEquals(sbom.getLocations(), copy.getLocations());
+        assertEquals(root.getLocations(), copy.getRoot().getLocations());
+        assertEquals(library.getLocations(), copiedLibrary.getLocations());
+        assertEquals(shared.getLocations(), copiedShared.getLocations());
+        assertEquals(duplicate.getLocations(), copiedDuplicate.getLocations());
+        assertEquals(shared.getEntryLocations(), copiedDuplicate.getEntryLocations());
+        assertEquals(mit.getLocations(), copiedLibrary.getLicenses().iterator().next().getLocations());
+        assertEquals(cve.getLocations(),
+                copiedLibrary.getVulnerabilities().iterator().next().getLocations());
+
+        // a location added to the copy is not added to the original
+        copiedLibrary.addLocation(new Location(100, 110));
+        assertEquals(List.of(new Location(22, 32)), library.getLocations());
+        assertThrows(UnsupportedOperationException.class, () -> copy.addLocation(new Location(5)));
+    }
+
     private static List<String> edges(Component component) {
         List<String> edges = new ArrayList<>();
         for (Dependency edge : component.getDependencyEdges()) {
