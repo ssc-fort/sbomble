@@ -36,10 +36,10 @@ public interface Analysis extends Service {
     /**
      * What this analysis finds in an SBOM.
      *
-     * <p>The SBOM is the server's own model and is not a copy: read it, do not change it, and do not keep
-     * it -- the next document replaces it, and the server may be importing one while this runs.</p>
+     * <p>The server passes a {@link io.sbomble.model.SbomCopy}: a copy of its model, not the model
+     * itself. Read it, do not change it, and do not keep it: the next document replaces it.</p>
      *
-     * @param sbom the SBOM to analyse, as the server read it
+     * @param sbom the SBOM to analyse, a copy of what the server read
      * @param form the filled in form, keyed as {@link #getFormSchema()} declares. A value is a string, a
      *             boolean, a number, a list or a map
      * @return what it found
@@ -61,7 +61,7 @@ public interface Analysis extends Service {
      * The report of this analysis over an SBOM, in markdown. An analysis overrides this to write its own
      * markdown around the tables, calling {@link #report(Result)} for the tables themselves.
      *
-     * @param sbom the SBOM to analyse, as the server read it
+     * @param sbom the SBOM to analyse, a copy of what the server read
      * @param form the filled in form, keyed as {@link #getFormSchema()} declares
      * @return the report, in markdown
      * @throws ServiceUnavailableException if the service is not available

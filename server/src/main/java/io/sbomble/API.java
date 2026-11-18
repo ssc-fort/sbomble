@@ -18,6 +18,7 @@ import io.sbomble.model.Component;
 import io.sbomble.model.Index;
 import io.sbomble.model.License;
 import io.sbomble.model.Sbom;
+import io.sbomble.model.SbomCopy;
 import io.sbomble.model.Vulnerability;
 import io.sbomble.sbom.SBOMParseException;
 import io.sbomble.spi.Analysis;
@@ -531,7 +532,7 @@ public class API {
             throws ServiceUnavailableException {
         LOGGER.debug("GET /analysis/{}/json", id);
         Analysis analysis = analysisById(id);
-        Sbom sbom = document();
+        SbomCopy sbom = document();
         Map<String,Object> filled = form(form);
         Result result = analysis.analyse(sbom, filled);
         Map<String,Object> described = new LinkedHashMap<>();
@@ -550,15 +551,15 @@ public class API {
         return described;
     }
 
-    /** The SBOM an analysis is run over. */
-    private Sbom document() {
+    /** The SBOM an analysis is run over: a copy of the one that is loaded. */
+    private SbomCopy document() {
         // read the document once: an analysis is promised an SBOM, so it must not see the null that a
         // concurrent upload or delete would leave between a check and a second call
         Sbom sbom = service.getSbom();
         if (sbom == null) {
             throw new NoSbomException();
         }
-        return sbom;
+        return SbomCopy.of(sbom);
     }
 
     /** The analysis with this id, among the ones in use. */
