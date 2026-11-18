@@ -216,6 +216,10 @@
   #analysis form input[type=checkbox]{margin:0;accent-color:var(--accent)}
   /* no scroller of its own: the page is the one that scrolls, and a wide table scrolls sideways */
   #analysis .report{padding:.1rem .9rem .9rem;overflow-x:auto}
+  #analysis .report.outdated{opacity:.45}
+  #analysis .stale{padding:.4rem .9rem 0;color:var(--muted);font-size:.85rem}
+  #analysis .stale[hidden]{display:none}
+  #analysisRun.due{outline:2px solid var(--accent);outline-offset:1px}
   #analysis .report:empty{display:none}
   #analysis .report h1{font-size:1.3rem;border:0}
   #analysis .report h2{font-size:1.05rem}
@@ -226,6 +230,7 @@
   #analysis .report th{background:var(--chrome)}
   #analysis .report pre{background:var(--code-bg);padding:.6em .8em;border-radius:6px;overflow:auto;
     font:0.85em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  #analysis .report a{color:var(--accent)}
   #analysis .report a.node{color:var(--accent);cursor:pointer;text-decoration:underline dotted}
   #analysis .report .figure{margin:.6rem 0;border:1px solid var(--border);border-radius:6px;
     padding:.5rem;background:var(--bg);text-align:center;overflow:auto}
@@ -282,6 +287,7 @@
     <button id="analysisHide" title="Close the panel">Close</button>
   </div>
   <form id="analysisForm" autocomplete="off"></form>
+  <div class="stale" id="analysisStale" hidden>Options changed, press Run to update the report.</div>
   <div class="report" id="analysisReport"></div>
 </section>
 
@@ -390,8 +396,7 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
    *
    * The links the summary carries become real links: `[text](url)` -- how the tools are written -- shows
    * `text` and links to the url, and a bare url -- how the specification of the format is written --
-   * links to itself. Only http(s) urls are turned into links, and the text of a link is always set as
-   * text, never as markup.
+   * links to itself, as {@link links} makes them.
    *
    * @param text the summary from `/metadatasummary`
    * @param hashes what `/hash` answered, algorithm to value, null or empty if there is none
@@ -399,20 +404,7 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
   function showSummary(text, hashes){
     summaryBar.textContent = '';
     if(!text){ return; }
-    var links = /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|https?:\/\/[^\s)]+/g;
-    var at = 0, match;
-    while((match = links.exec(text)) !== null){
-      summaryBar.appendChild(document.createTextNode(text.slice(at, match.index)));
-      var link = document.createElement('a');
-      // a [text](url) link shows its text, a bare url shows itself
-      link.href = (match[2] !== undefined) ? match[2] : match[0];
-      link.textContent = (match[1] !== undefined) ? match[1] : match[0];
-      link.target = '_blank';
-      link.rel = 'noopener';
-      summaryBar.appendChild(link);
-      at = match.index + match[0].length;
-    }
-    summaryBar.appendChild(document.createTextNode(text.slice(at)));
+    links(summaryBar, text);
     // the checksums of the file the summary is about, so that what was viewed can be quoted exactly
     Object.keys(hashes || {}).forEach(function(algorithm){
       var hash = document.createElement('span');
@@ -1434,6 +1426,7 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
   var analysisReport = document.getElementById('analysisReport');
   var analysisAbout = document.getElementById('analysisAbout');
   var analysisRun = document.getElementById('analysisRun');
+  var analysisStale = document.getElementById('analysisStale');
   // what each analysis says about itself, by id, as /analyses answered
   var analyses = null;
 
@@ -1462,6 +1455,7 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     analysisAbout.textContent = (about && about.about) || '';
     analysisForm.textContent = '';
     analysisReport.textContent = '';
+    markStale(false);
     var res = await fetch('analysis/' + encodeURIComponent(picked) + '/form',
                           {headers:{'Accept':'application/json'}});
     if(!res.ok){ throw new Error('GET /analysis/' + picked + '/form failed with ' + res.status); }
@@ -1529,10 +1523,21 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     return values;
   }
 
+  /**
+   * Marks the report as made with other options than the form shows: the report is dimmed, a line
+   * says to press Run, and the Run button is highlighted.
+   */
+  function markStale(stale){
+    analysisStale.hidden = !stale;
+    analysisReport.classList.toggle('outdated', stale);
+    analysisRun.classList.toggle('due', stale);
+  }
+
   /** Runs the analysis that is picked and shows its report. */
   async function runAnalysis(){
     var picked = analysisPick.value;
     if(!picked){ return; }
+    markStale(false);
     analysisReport.textContent = '';
     analysisReport.appendChild(note('running ' + picked + ' …'));
     var values = formValues();
@@ -1671,9 +1676,58 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
         code.textContent = part.slice(1, -1);
         el.appendChild(code);
       } else {
-        el.appendChild(document.createTextNode(part.replace(/\\\|/g, '|')));
+        links(el, part.replace(/\\\|/g, '|'));
       }
     });
+  }
+
+  /**
+   * Text with its links made real, as in the summary bar: `[text](url)` shows `text` and links to the
+   * url, and a bare url links to itself. Only http(s) urls become links, and the text of a link is set
+   * as text, never as markup.
+   *
+   * A bare url ends where GitHub ends one: at a space or a <, then without trailing punctuation (see
+   * {@link bareUrl}).
+   */
+  function links(el, text){
+    var pattern = /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|https?:\/\/[^\s<]+/g;
+    var at = 0, match;
+    while((match = pattern.exec(text)) !== null){
+      el.appendChild(document.createTextNode(text.slice(at, match.index)));
+      var bare = match[2] === undefined;
+      var url = bare ? bareUrl(match[0]) : match[2];
+      var link = document.createElement('a');
+      link.href = url;
+      link.textContent = bare ? url : match[1];
+      link.target = '_blank';
+      link.rel = 'noopener';
+      el.appendChild(link);
+      at = match.index + (bare ? url.length : match[0].length);
+      // what was trimmed off a bare url is text, and the search goes on after the url
+      pattern.lastIndex = at;
+    }
+    el.appendChild(document.createTextNode(text.slice(at)));
+  }
+
+  /**
+   * A bare url without the punctuation that follows it in a sentence, by the rule of the GitHub
+   * Flavored Markdown spec (Autolinks (extension)): trailing ? ! . , : * _ ~ are dropped, so is a
+   * closing ) the url does not open, and so is an entity reference at the end, such as &amp;. So
+   * "(see https://x.org/a)" links to https://x.org/a and https://en.wikipedia.org/wiki/Foo_(bar) keeps
+   * its bracket.
+   */
+  function bareUrl(url){
+    for(;;){
+      var last = url.charAt(url.length - 1);
+      if(/[?!.,:*_~]/.test(last)){ url = url.slice(0, -1); continue; }
+      var entity = /&[A-Za-z0-9]+;$/.exec(url);
+      if(entity){ url = url.slice(0, entity.index); continue; }
+      if(last === ')' && url.split('(').length < url.split(')').length){
+        url = url.slice(0, -1);
+        continue;
+      }
+      return url;
+    }
   }
 
   /** The figure a mermaid fence states, its source where mermaid cannot draw it. */
@@ -1766,6 +1820,12 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
   });
   analysisPick.addEventListener('change', function(){ pickAnalysis(); });
   analysisRun.addEventListener('click', function(){ runAnalysis(); });
+  // the report is only updated when Run is pressed: a changed option marks it as out of date
+  function optionChanged(){ if(analysisReport.childNodes.length){ markStale(true); } }
+  analysisForm.addEventListener('input', optionChanged);
+  analysisForm.addEventListener('change', optionChanged);
+  // Enter in a field runs the analysis, instead of submitting the form and reloading the page
+  analysisForm.addEventListener('submit', function(event){ event.preventDefault(); runAnalysis(); });
 
   // ---- the divider between the figure and the panel -----------------------
   var dragging = false;
