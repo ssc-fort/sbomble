@@ -38,6 +38,12 @@ import java.util.regex.Pattern;
  * <p>Fields a package is imported from are not also kept as properties of the component: what the
  * document says about a license or a vulnerability belongs to the license or vulnerability node.</p>
  *
+ * <p>Every node is also given the lines of the document the entry it was imported from was written on,
+ * taken from the {@link Locations} index that was filled in while the document was read: the entry of a
+ * package, the <code>licenseDeclared</code> or <code>licenseConcluded</code> field a license was named
+ * in, and the external reference a vulnerability was recovered from. A license or a vulnerability that
+ * several packages name collects one location per package that names it.</p>
+ *
  * @author jens dietrich
  */
 public class SpdxParser {
@@ -96,6 +102,22 @@ public class SpdxParser {
      * @throws SBOMParseException if the document is not a supported SPDX document
      */
     public Sbom parse(JsonNode document, String source, DomainModel model) throws SBOMParseException {
+        return parse(document, source, model, Locations.NONE);
+    }
+
+    /**
+     * Imports an SPDX document into the domain model, recording for every node the lines of the document
+     * the entry it was imported from was written on.
+     *
+     * @param document the root of the parsed document
+     * @param source where the document came from, typically a file name
+     * @param model the domain model the document is imported into
+     * @param locations where the parts of the parsed document were written, see {@link Locations}
+     * @return the imported SBOM
+     * @throws SBOMParseException if the document is not a supported SPDX document
+     */
+    public Sbom parse(JsonNode document, String source, DomainModel model, Locations locations)
+            throws SBOMParseException {
         if (document == null || !document.isObject()) {
             throw new SBOMParseException("not an SPDX document: " + source);
         }
@@ -112,7 +134,7 @@ public class SpdxParser {
         Map<String,Component> componentsBySpdxId = new LinkedHashMap<>();
 
         for (JsonNode packageNode : Json.array(document, "packages")) {
-            importPackage(packageNode, model, sbom, componentsBySpdxId, extractedLicenseNames);
+            importPackage(packageNode, model, sbom, componentsBySpdxId, extractedLicenseNames, locations);
         }
 
         Component root = findRoot(document, source, model, sbom, componentsBySpdxId);
@@ -157,7 +179,7 @@ public class SpdxParser {
 
     private Component importPackage(JsonNode node, DomainModel model, Sbom sbom,
                                     Map<String,Component> componentsBySpdxId,
-                                    Map<String,String> extractedLicenseNames) {
+                                    Map<String,String> extractedLicenseNames, Locations locations) {
         String name = Json.text(node, "name");
         String version = Json.text(node, "versionInfo");
         String purl = null;
@@ -177,6 +199,9 @@ public class SpdxParser {
         }
         String id = Ids.componentId(purl, cpe, name, version);
         Component component = model.importComponent(id);
+        // where this package is: a second package for an id the document already used becomes a
+        // duplicate, and records the lines of its own entry rather than those of the first one
+        locations.addTo(component, node);
         Json.copyProperties(node, component, PACKAGE_RELATIONSHIP_FIELDS);
         component.setPropertyIfAbsent(Component.NAME, name);
         component.setPropertyIfAbsent(Component.VERSION, version);
@@ -188,20 +213,25 @@ public class SpdxParser {
         if (spdxId != null) {
             componentsBySpdxId.put(spdxId, component);
         }
-        importLicenses(node, model, component, extractedLicenseNames);
-        List<JsonNode> vulnerabilityRefs = importVulnerabilities(externalRefs, model, component);
+        importLicenses(node, model, component, extractedLicenseNames, locations);
+        List<JsonNode> vulnerabilityRefs = importVulnerabilities(externalRefs, model, component, locations);
         keepExternalRefs(component, externalRefs, vulnerabilityRefs);
         return component;
     }
 
     private void importLicenses(JsonNode node, DomainModel model, Component component,
-                                Map<String,String> extractedLicenseNames) {
-        addLicenses(Json.text(node, "licenseDeclared"), model, component, extractedLicenseNames);
-        addLicenses(Json.text(node, "licenseConcluded"), model, component, extractedLicenseNames);
+                                Map<String,String> extractedLicenseNames, Locations locations) {
+        // the license is declared by a field of this package, so that field is where it is declared -- and
+        // the package itself is the fallback for a serialisation that does not locate a plain value
+        addLicenses(Json.text(node, "licenseDeclared"), model, component, extractedLicenseNames,
+                Json.child(node, "licenseDeclared"), node, locations);
+        addLicenses(Json.text(node, "licenseConcluded"), model, component, extractedLicenseNames,
+                Json.child(node, "licenseConcluded"), node, locations);
     }
 
     private void addLicenses(String expression, DomainModel model, Component component,
-                             Map<String,String> extractedLicenseNames) {
+                             Map<String,String> extractedLicenseNames, JsonNode field, JsonNode packageNode,
+                             Locations locations) {
         for (String part : LicenseExpressions.split(expression)) {
             String name = extractedLicenseNames.get(part);
             if (!LicenseExpressions.namesALicense(name)) {
@@ -214,6 +244,7 @@ public class SpdxParser {
                 continue;
             }
             License license = model.resolveLicense(id);
+            locations.addTo(license, field, packageNode);
             // only what the document records: a license the document names keeps that name and the
             // reference it was declared under, one it does not name is known by its id alone
             license.setPropertyIfAbsent(Component.NAME, name);
@@ -231,7 +262,7 @@ public class SpdxParser {
      * reference says becomes a property of the vulnerability node.
      */
     private List<JsonNode> importVulnerabilities(List<JsonNode> externalRefs, DomainModel model,
-                                                 Component component) {
+                                                 Component component, Locations locations) {
         List<JsonNode> consumed = new ArrayList<>();
         for (JsonNode reference : externalRefs) {
             String category = lower(Json.text(reference, "referenceCategory"));
@@ -247,6 +278,9 @@ public class SpdxParser {
             }
             consumed.add(reference);
             Vulnerability vulnerability = model.resolveVulnerability(id);
+            // SPDX has no vulnerability model: the external reference of this package is the only place
+            // the document mentions it, so a vulnerability collects one location per package it affects
+            locations.addTo(vulnerability, reference);
             vulnerability.setPropertyIfAbsent("id", id);
             vulnerability.setPropertyIfAbsent("source", locator);
             vulnerability.setPropertyIfAbsent("referenceType", Json.text(reference, "referenceType"));

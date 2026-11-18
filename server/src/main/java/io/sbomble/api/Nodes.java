@@ -6,6 +6,7 @@ package io.sbomble.api;
 import io.sbomble.model.Component;
 import io.sbomble.model.DuplicatedComponent;
 import io.sbomble.model.License;
+import io.sbomble.model.Location;
 import io.sbomble.model.Sbom;
 import io.sbomble.model.Vulnerability;
 
@@ -18,6 +19,14 @@ import java.util.Set;
 
 /**
  * Converts domain model nodes into the maps that are serialised as the JSON returned by the API.
+ *
+ * <p>Where a node was defined in the SBOM source document is part of what it is and is served with the
+ * id and the type: <code>location</code> is the first place the document defines it, and
+ * <code>locations</code> every place, present when there is more than one. A component is located by
+ * every entry the document has for its id -- its own and those of its duplicates -- because a duplicate
+ * is a further entry for the same id and the entries are what tells them apart. Both are absent for a
+ * node no location is known for. This is not what the document says, it is where the document says it,
+ * so it is not an answer of a data provider, see <code>io.sbomble.spi.sbom</code>.</p>
  *
  * <p>A node is served as what it is and what the data providers answered about it, nothing else: the
  * fields and the relationships that used to be built here are what the provider that reads the SBOM
@@ -46,25 +55,47 @@ public final class Nodes {
      * @param properties what the data providers answered, by provider id, see {@link NodeProperties}
      */
     public static Map<String,Object> component(Component component, Map<String,Object> properties) {
-        return node(component.getCanonicalComponent().getId(), TYPE_COMPONENT, properties);
+        Component canonical = component.getCanonicalComponent();
+        // every entry the document has for this id, the duplicates included -- a duplicate is a further
+        // entry for the same component, and the entries are exactly what tells the occurrences apart
+        return node(canonical.getId(), TYPE_COMPONENT, canonical.getEntryLocations(), properties);
     }
 
     /** The representation of a vulnerability, see {@link #component(Component, Map)}. */
     public static Map<String,Object> vulnerability(Vulnerability vulnerability,
                                                    Map<String,Object> properties) {
-        return node(vulnerability.getId(), TYPE_VULNERABILITY, properties);
+        return node(vulnerability.getId(), TYPE_VULNERABILITY, vulnerability.getLocations(), properties);
     }
 
     /** The representation of a license, see {@link #component(Component, Map)}. */
     public static Map<String,Object> license(License license, Map<String,Object> properties) {
-        return node(license.getId(), TYPE_LICENSE, properties);
+        return node(license.getId(), TYPE_LICENSE, license.getLocations(), properties);
     }
 
-    private static Map<String,Object> node(String id, String type, Map<String,Object> properties) {
+    private static Map<String,Object> node(String id, String type, List<Location> locations,
+                                           Map<String,Object> properties) {
         Map<String,Object> result = new LinkedHashMap<>();
         result.put("id", id);
         result.put("type", type);
+        if (locations != null && !locations.isEmpty()) {
+            result.put("location", location(locations.get(0)));
+            if (locations.size() > 1) {
+                List<Map<String,Object>> all = new ArrayList<>();
+                for (Location location : locations) {
+                    all.add(location(location));
+                }
+                result.put("locations", all);
+            }
+        }
         result.put("properties", properties);
+        return result;
+    }
+
+    /** A range of lines of the SBOM source document, as it is served. */
+    public static Map<String,Object> location(Location location) {
+        Map<String,Object> result = new LinkedHashMap<>();
+        result.put("firstLine", Integer.valueOf(location.getFirstLine()));
+        result.put("lastLine", Integer.valueOf(location.getLastLine()));
         return result;
     }
 
