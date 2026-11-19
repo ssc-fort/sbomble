@@ -306,7 +306,16 @@ public final class Services implements Registry {
                     + "id is and is not available", x);
             return false;
         }
+        if (id == null) {
+            LOGGER.error("a service of " + service.getClass().getName() + " has no id and is not available");
+            return false;
+        }
         try {
+            if (service.getVersion() == null) {
+                LOGGER.error("service {} ({}) has no version and will not be used", id,
+                        service.getClass().getName());
+                return false;
+            }
             service.init(contexts.apply(id));
             service.available();
             LOGGER.info("service {} ({}) is available: {}", id, service.getClass().getName(),
