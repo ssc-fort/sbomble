@@ -355,8 +355,9 @@ public class MermaidGeneratorTest {
         assertTrue(mermaid.matches("(?s).*\\n {4}" + apache + "\\(\\[\"[^\"]*Apache-2.0\"\\]\\)\\n.*"),
                 mermaid);
 
-        // one node per license per component: the root, commons-lang3 and legacy-utils declare Apache-2.0,
-        // middleware and legacy-utils declare MIT
+        // one node per license per listing that declares something new: the root, commons-lang3 and
+        // legacy-utils declare Apache-2.0, middleware and legacy-utils declare MIT, and the second
+        // listing of commons-lang3 declares what the first already shows
         assertEquals(3, occurrences(mermaid, "Apache-2.0\"])"));
         assertEquals(2, occurrences(mermaid, "MIT\"])"));
     }
@@ -371,16 +372,33 @@ public class MermaidGeneratorTest {
         assertFalse(mermaid.contains("classDef license fill:#ADD8E6"), mermaid);
     }
 
-    /** Like vulnerabilities, licenses are drawn under the copy that is expanded, and only there. */
+    /**
+     * Both listings of commons-lang3 declare Apache-2.0, so only the first draws it. A listing that
+     * declares something else is drawn, see {@link FigureVisibilityTest}.
+     */
     @Test
-    public void testLicensesAreDrawnUnderTheExpandedCopyOnly() throws Exception {
+    public void testACopyDoesNotRepeatTheLicensesAlreadyDrawn() throws Exception {
         String mermaid = render(TestResources.DUPLICATES_CYCLONEDX_JSON);
-        String expanded = nodeOf(mermaid, "&lt;&lt;copy 1/2&gt;&gt;<br/>commons-lang3@3.12.0");
-        String other = nodeOf(mermaid, "&lt;&lt;copy 2/2&gt;&gt;<br/>commons-lang3@3.12.0");
-        Matcher edge = Pattern.compile("^ {4}" + other + " --> (n\\d+)$", Pattern.MULTILINE)
+        String first = nodeOf(mermaid, "&lt;&lt;copy 1/2&gt;&gt;<br/>commons-lang3@3.12.0");
+        String second = nodeOf(mermaid, "&lt;&lt;copy 2/2&gt;&gt;<br/>commons-lang3@3.12.0");
+        assertEquals(List.of("Apache-2.0"), licensesUnder(mermaid, first), mermaid);
+        assertEquals(List.of(), licensesUnder(mermaid, second), mermaid);
+    }
+
+    /** The licenses the figure draws as children of this node, in the order they are drawn. */
+    private List<String> licensesUnder(String mermaid, String nodeId) {
+        List<String> licenses = new ArrayList<>();
+        Matcher edge = Pattern.compile("^ {4}" + nodeId + " --> (n\\d+)$", Pattern.MULTILINE)
                               .matcher(mermaid);
-        assertFalse(edge.find(), "the copy that is not expanded has children: " + mermaid);
-        assertTrue(mermaid.contains(expanded + " --> "), mermaid);
+        while (edge.find()) {
+            String target = edge.group(1);
+            Matcher label = Pattern.compile("^ {4}" + target + "\\(\\[\"[^\"]*?([^\">]*)\"\\]\\)$",
+                                            Pattern.MULTILINE).matcher(mermaid);
+            if (label.find() && "license".equals(classOf(mermaid, target))) {
+                licenses.add(label.group(1));
+            }
+        }
+        return licenses;
     }
 
     /** Every license of the model occurs in the figure. */
