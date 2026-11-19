@@ -1445,6 +1445,12 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
   var analysisStale = document.getElementById('analysisStale');
   // what each analysis says about itself, by id, as /analyses answered
   var analyses = null;
+  // the run in flight, so that a new run or a new pick can cancel it
+  var analysisRequest = null;
+
+  function cancelRun(){
+    if(analysisRequest){ analysisRequest.abort(); analysisRequest = null; }
+  }
 
   /** The analyses the server offers, in the picker, with the form of the first one. */
   async function loadAnalyses(){
@@ -1466,6 +1472,7 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
 
   /** The form of the analysis that is picked, built from the schema it states. */
   async function pickAnalysis(){
+    cancelRun();
     var picked = analysisPick.value;
     var about = analyses.filter(function(analysis){ return analysis.id === picked; })[0];
     analysisAbout.textContent = (about && about.about) || '';
@@ -1561,14 +1568,17 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     if(Object.keys(values).length){
       url += '?form=' + encodeURIComponent(JSON.stringify(values));
     }
+    cancelRun();
+    var request = analysisRequest = new AbortController();
     try{
-      var res = await fetch(url, {headers:{'Accept':'text/markdown'}});
+      var res = await fetch(url, {headers:{'Accept':'text/markdown'}, signal:request.signal});
       if(!res.ok){ throw new Error('the analysis failed with ' + res.status); }
       await renderReport(await res.text());
       if(!analysisReport.childNodes.length){
         analysisReport.appendChild(note('The analysis found nothing.'));
       }
     }catch(e){
+      if(e && e.name === 'AbortError'){ return; }
       analysisReport.textContent = '';
       var err = document.createElement('div');
       err.className = 'err';
