@@ -138,7 +138,7 @@ public class ExampleAnalysis implements Analysis {
         Double threshold = score(options.get("severityThreshold"));
         findings.addAll(vulnerable(sbom, threshold == null ? 7.0 : threshold, includeTests));
         // the document itself is there too, for an analysis that wants what the model does not keep
-        context.document().ifPresent(document -> findings.add(new Finding(List.of(), "document",
+        context.document().ifPresent(document -> findings.add(new Finding(List.of(sbom.getId()), "document",
                 "the document as it arrived",
                 values("bytes", document.size(), "mediaType", document.mediaType()), List.of(),
                 null)));
