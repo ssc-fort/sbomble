@@ -232,6 +232,7 @@
     font:0.85em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
   #analysis .report a{color:var(--accent)}
   #analysis .report a.node{color:var(--accent);cursor:pointer;text-decoration:underline dotted}
+  #analysis .report a.source{font-size:.8em;color:var(--muted)}
   #analysis .report .figure{margin:.6rem 0;border:1px solid var(--border);border-radius:6px;
     padding:.5rem;background:var(--bg);text-align:center;overflow:auto}
   /* no width or height of its own: the viewBox keeps the shape, the box the room it may take */
@@ -371,9 +372,13 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
   }
 
   // ---- loading and rendering ---------------------------------------------
+  // the id of the SBOM that is loaded, from GET /sbom. A finding about the document names it as its node
+  var sbomId = null;
+
   async function load(){
     try{
       var sbom = await fetchSbom();
+      sbomId = sbom ? sbom.id : null;
       // the panel is about the document that was loaded, so a new one closes it and drops its report
       analysisPanel.hidden = true;
       document.body.classList.remove('analysing');
@@ -1789,13 +1794,41 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
   }
 
   /**
+   * The lines a node is defined on, as `/source?lines=` takes them, joined over every copy the figure
+   * draws of it: a license is drawn once per component that declares it, and each copy carries only its
+   * own declaration. Null if no copy has a location.
+   */
+  function locationsOf(model, id){
+    var ranges = [];
+    Object.keys(model.idToG).forEach(function(node){
+      var carrier = model.idToG[node].querySelector('span[data-id]');
+      if(!carrier || carrier.getAttribute('data-id') !== id){ return; }
+      (carrier.getAttribute('data-loc') || '').split(',').forEach(function(range){
+        range = range.trim();
+        if(range && ranges.indexOf(range) === -1){ ranges.push(range); }
+      });
+    });
+    return ranges.length ? ranges.join(',') : null;
+  }
+
+  /**
    * Turns every id in the report that the figure draws into a link to that node. An id the figure does
    * not hold -- a test dependency the reader left out, a truncated graph -- stays the text it is.
+   *
+   * A node the figure has a location for also gets a second link after it, "source", that opens the
+   * document with the lines the node is defined on marked (see {@link locationsOf}).
+   *
+   * The id of the SBOM, which a finding about the document names as its node, is not drawn: it gets
+   * only a "source" link, to the whole document.
    */
   function linkNodes(){
     var figure = figureNodes();
-    if(!figure){ return; }
     analysisReport.querySelectorAll('code').forEach(function(code){
+      if(sbomId && code.textContent === sbomId){
+        code.after(document.createTextNode(' '), sourceLink(null, 'Open the SBOM document'));
+        return;
+      }
+      if(!figure){ return; }
       var node = figure.byId[code.textContent];
       if(!node){ return; }
       var link = document.createElement('a');
@@ -1808,7 +1841,24 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
         goToNode(figure.model, node);
       });
       code.replaceWith(link);
+      var loc = locationsOf(figure.model, code.textContent);
+      if(loc){
+        link.after(document.createTextNode(' '),
+                sourceLink(loc, 'Open the SBOM document with the lines this node is defined on marked'));
+      }
     });
+  }
+
+  /** A "source" link that opens the document in a new tab, with these lines marked, or none if null. */
+  function sourceLink(lines, title){
+    var source = document.createElement('a');
+    source.className = 'source';
+    source.href = lines ? 'source?lines=' + encodeURIComponent(lines) : 'source';
+    source.target = '_blank';
+    source.rel = 'noopener';
+    source.title = title;
+    source.textContent = 'source';
+    return source;
   }
 
   analysisBtn.addEventListener('click', async function(){

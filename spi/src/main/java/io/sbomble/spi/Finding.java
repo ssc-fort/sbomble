@@ -12,9 +12,9 @@ import java.util.Objects;
  * Something an analysis found in an SBOM: a problem it is reporting, or a measurement it took.
  *
  * @param nodes the ids of the things this is about, as the API addresses them -- a component, a license
- *              or a vulnerability. Empty for a finding about the document, one for a finding about a
- *              single node, two for one about a pair, such as a license of one component conflicting
- *              with a license of another
+ *              or a vulnerability. The id of the SBOM ({@link io.sbomble.model.Sbom#getId()}) for a
+ *              finding about the document, one for a finding about a single node, two for one about a
+ *              pair, such as a license of one component conflicting with a license of another
  * @param kind what sort of finding this is, a short stable string the analysis chooses, e.g.
  *             <code>gpl-license</code>. Findings of one kind are counted and grouped together
  * @param description what was found, in one sentence

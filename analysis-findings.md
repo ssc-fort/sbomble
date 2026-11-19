@@ -21,9 +21,9 @@ public record Finding (
 ```
 
 - `nodes` are the ids of the things the finding is about, as the API addresses them: a component, a
-  licence or a vulnerability, which are the nodes the figure draws. Empty if the finding is about
-  the document, one for a finding about a single node, two for one about a pair, e.g. a licence of
-  one component conflicting with a licence of another
+  licence or a vulnerability, which are the nodes the figure draws. The id of the SBOM if the
+  finding is about the document, one for a finding about a single node, two for one about a pair,
+  e.g. a licence of one component conflicting with a licence of another
 - `kind` is a short stable string naming what sort of finding this is, e.g. `gpl-licence` or
   `versions-behind`. Findings of one kind can be counted, filtered and grouped, which a description
   does not allow. The analysis chooses its own kinds
@@ -115,7 +115,7 @@ The rules:
 - a value column is headed by its key written as lowercase words: `spdxListed` is headed "spdx
   listed", `last_release` "last release". The json keeps the keys as they are
 - a column is left out when no row of that kind fills it: no severity column on a table of
-  measurements, no nodes column when every finding is about the document, no context column when
+  measurements, no nodes column when no finding names a node, no context column when
   nothing named a place. Description is the exception and stays
 - a node id, a context and a severity are written in backticks, and nodes and context join with a
   comma and a space inside their cell

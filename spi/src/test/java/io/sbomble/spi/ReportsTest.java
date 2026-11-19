@@ -151,9 +151,9 @@ public class ReportsTest {
                 """, Reports.markdown(result));
     }
 
-    /** Findings about the document have no nodes, so there is no nodes column. */
+    /** Findings that name no node have no nodes column. */
     @Test
-    public void testADocumentFindingHasNoNodesColumn() {
+    public void testFindingsWithoutNodesHaveNoNodesColumn() {
         Result result = new Result(null, List.of(
                 finding(List.of(), "minimum-elements", "no supplier is named", Map.of(), List.of(),
                         Severity.ERROR)));

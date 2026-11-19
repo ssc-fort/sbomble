@@ -177,8 +177,8 @@ An analysis reads the SBOM that is loaded and reports what it found. It returns 
 `io.sbomble.spi.Result`, a summary and a list of `io.sbomble.spi.Finding` -- and the SPI renders the
 report from them, so an analysis writes no tables of its own. A finding is:
 
-- `nodes`, the ids of the things it is about, as the API addresses them: empty for a finding about the
-  document, one for a finding about a node, two for one about a pair
+- `nodes`, the ids of the things it is about, as the API addresses them: the id of the SBOM for a
+  finding about the document, one for a finding about a node, two for one about a pair
 - `kind`, a short stable string the analysis chooses, such as `gpl-license`. Findings of one kind are
   grouped and counted together, which a description does not allow
 - `description`, what was found, in one sentence
@@ -211,7 +211,7 @@ spdx listed"), each row a finding. The columns are severity, nodes and
 description, then a column per key the findings of that kind measured (headed by the key as lowercase
 words, e.g. `spdxListed` as "spdx listed"), then context, and a column that
 no finding of that kind fills is left out -- no severity column on a table of measurements, no nodes
-column when every finding is about the document. A node id, a context and a severity are written in
+column when no finding names a node. A node id, a context and a severity are written in
 backticks, so that a client can find them in the rendered report. An analysis that wants prose or a
 mermaid figure around the tables overrides `getAnalysisReport` and calls `report(Result)` for the tables
 themselves; `/json` is unaffected by that and always answers with the findings.
