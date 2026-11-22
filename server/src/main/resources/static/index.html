@@ -425,6 +425,13 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     if(!res.ok){ throw new Error('GET /hash failed with ' + res.status); }
     return await res.json();
   }
+  /** The number of components, each counted once, null if the server does not say. */
+  async function fetchComponentTotal(){
+    try{
+      var res = await fetch('components?limit=1', {headers:{'Accept':'application/json'}});
+      return res.ok ? (await res.json()).total : null;
+    }catch(_){ return null; }
+  }
   async function uploadSbom(file){
     var body = new FormData();
     body.append('file', file, file.name);
@@ -455,13 +462,22 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
       tableGeneration++;   // a fetch of the tables still under way is of the document before
       tablesBtn.hidden = !sbom;
       if(!sbom){ setName(''); showSummary(null); showTestsBox.hidden = true; showEmpty(); return; }
-      setName(sbom.source + ' · ' + sbom.componentCount + ' components');
+      // /sbom counts every copy of a component, /components each component once, as the tables do
+      var distinct = await fetchComponentTotal();
+      setName(sbom.source + ' · ' + (distinct === null || distinct === sbom.componentCount
+          ? sbom.componentCount + ' components'
+          : distinct + ' components (' + sbom.componentCount + ' with copies)'));
       // nothing to show or hide unless the SBOM has test dependencies, see /sbom
       showTestsBox.hidden = !(sbom.testComponentCount > 0);
       showSummary(await fetchSummary(), await fetchHash());
       var source = await fetchMermaid();
       if(source === null){ showEmpty(); return; }
       await render(source);
+      // with the test components hidden, the count is of what the figure draws, as the tables then are
+      if(!showTests.checked && !showTestsBox.hidden && distinct !== null){
+        setName(sbom.source + ' · ' + drawnComponents().length + ' of ' + distinct
+            + ' components, test components hidden');
+      }
     }catch(e){
       showError(e);
     }
@@ -2073,7 +2089,8 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     ],
     vulnerabilities: [
       { title:'id', cls:'id', sort:function(v){ return v.id; } },
-      { title:'affected', cls:'num', sort:function(v){ return v.affectedComponents || 0; } },
+      // every count in the tables is of components counted once, the copies column aside
+      { title:'affected', cls:'num', sort:function(v){ return v.components.length; } },
       { title:'components', sort:function(v){ return v.components.length; },
         text:function(v){ return names(v.components); },
         cell:function(td, v){ componentRefs(td, v.components); } }
@@ -2081,7 +2098,7 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     licenses: [
       { title:'id', cls:'id', sort:function(l){ return l.id; } },
       { title:'name', sort:function(l){ return l.name || ''; } },
-      { title:'used by', cls:'num', sort:function(l){ return l.components || 0; } },
+      { title:'used by', cls:'num', sort:function(l){ return l.users.length; } },
       { title:'components', sort:function(l){ return l.users.length; },
         text:function(l){ return names(l.users); },
         cell:function(td, l){ componentRefs(td, l.users); } }
@@ -2089,6 +2106,37 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
   };
   var KIND = { components:'component', vulnerabilities:'vulnerability', licenses:'license' };
   var TAB = { component:'components', vulnerability:'vulnerabilities', license:'licenses' };
+
+  /** The ids of the components the figure draws, each once. */
+  function drawnComponents(){
+    var ids = {};
+    document.querySelectorAll('#main .diagram svg span[data-kind="component"]').forEach(function(s){
+      ids[s.getAttribute('data-id')] = true;
+    });
+    return Object.keys(ids);
+  }
+
+  /**
+   * The rows the tables show. With the test components hidden, the server leaves out of the figure the
+   * test components and what is only reached through them, and the list endpoints cannot do the same:
+   * the tables then take the components the figure draws, and the licenses and vulnerabilities of those.
+   */
+  function visibleRows(){
+    if(showTests.checked || showTestsBox.hidden){ return tableData; }
+    var drawn = {};
+    drawnComponents().forEach(function(id){ drawn[id] = true; });
+    var keep = function(c){ return drawn[c.id]; };
+    var only = function(rows, key){
+      return rows.map(function(r){
+        var copy = Object.assign({}, r);
+        copy[key] = r[key].filter(keep);
+        return copy;
+      }).filter(function(r){ return r[key].length; });
+    };
+    return { components: tableData.components.filter(keep),
+             vulnerabilities: only(tableData.vulnerabilities, 'components'),
+             licenses: only(tableData.licenses, 'users') };
+  }
 
   /** Links to rows of another table, by id, each of which shows that row. */
   function refs(td, ids, tab){
@@ -2136,18 +2184,19 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
   }
 
   function drawTable(){
+    var data = tableData ? visibleRows() : null;
     tablesPanel.querySelectorAll('.tab').forEach(function(b){
       var tab = b.getAttribute('data-tab');
       b.classList.toggle('on', tab === tableTab);
-      b.querySelector('.n').textContent = tableData ? tableData[tab].length : '';
+      b.querySelector('.n').textContent = data ? data[tab].length : '';
     });
     tablesBody.textContent = '';
-    if(!tableData){ return; }
+    if(!data){ return; }
     var columns = COLUMNS[tableTab];
     var sort = tableSort[tableTab] || { key:0, dir:1 };
     var q = (tablesFilter.value || '').trim().toLowerCase();
     // a row matches on what its cells show
-    var rows = tableData[tableTab].filter(function(r){
+    var rows = data[tableTab].filter(function(r){
       if(!q){ return true; }
       var text = columns.map(function(col){ return col.text ? col.text(r) : col.sort(r); }).join(' ');
       return text.toLowerCase().indexOf(q) !== -1;
@@ -2158,7 +2207,7 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
       var order = (typeof x === 'number') ? x - y : String(x).localeCompare(String(y));
       return order * sort.dir;
     });
-    tablesCount.textContent = q ? rows.length + ' of ' + tableData[tableTab].length : '';
+    tablesCount.textContent = q ? rows.length + ' of ' + data[tableTab].length : '';
     if(!rows.length){
       var note = document.createElement('div');
       note.className = 'note';
