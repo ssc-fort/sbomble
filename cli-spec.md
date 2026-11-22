@@ -81,45 +81,43 @@ sbomble api sbom -X DELETE
 A task command does a whole job, and may call several endpoints.
 
 ```
-sbomble check bom.json --policy .sbomble.yml
+sbomble check bom.json
 ```
 
 This serves the CI pipeline and the developer.
-It loads the SBOM, runs the analyses the policy file names, applies the policy, prints a report and exits with `0` for pass and `1` for fail.
+It loads the SBOM, runs the analyses the project file names, applies the policy, prints a report and exits with `0` for pass and `1` for fail.
 
 ```
 sbomble report bom.json > report.md
 ```
 
 This serves the reviewer.
-It loads the SBOM, runs every installed analysis and writes one markdown report ([#23](https://github.com/ssc-fort/sbomble/issues/23)).
+It loads the SBOM, runs the analyses the project file names and writes one markdown report ([#23](https://github.com/ssc-fort/sbomble/issues/23)).
+
+Both read the project file, `.sbomble.yml`, from the current directory. `--config <file>` names another.
 
 The researcher uses `sbomble api` with `--jq`, in scripts.
 
 The details are to be designed.
 
 
-## The Policy File
+## The Project File
 
-### Motivation
-
-A CI build should fail when an analysis reports a finding the project does not accept. A finding has a `kind`, a `severity` (`INFO`, `WARN` or `ERROR`, or none for a measurement), a `description`, the `nodes` it is about, `values` and a `context`.
-The severity is set by the analysis plugin.
-A policy says which findings fail the build. A waiver is a finding the project has accepted.
-
-### The file
-
-The policy is a file at the project's root, `.sbomble.yml`. The CLI applies it.
+The project file is `.sbomble.yml`, at the project's root.
+It says which analyses run, with their inputs, and holds the policy.
+`check` and `report` both read the analyses. Only `check` applies the policy.
 
 ```yaml
+analyses:                   # the analyses to run, each with its inputs
+  license-audit:
+    includeTests: false
+    unknownIsAnError: true
+  project-health: {}        # the defaults
 fail-on: ERROR              # findings at or above this severity fail the build
-analyses:                   # the analyses to run, absent means every installed analysis
-  - license-audit
-  - project-health
 override:                   # the project's own severity for a kind
   license-audit:
     copyleft: ERROR
-    cla: ignore
+    uncategorised: ignore
 waive:                      # accepted findings
   - analysis: license-audit
     kind: copyleft
@@ -128,8 +126,21 @@ waive:                      # accepted findings
     expires: 2027-03-01
 ```
 
-Without a file, `check` runs every installed analysis and fails on `ERROR`.
+Without a file, every installed analysis runs with its defaults, and `check` fails on `ERROR`.
 `--fail-on` on the command line overrides the file.
+
+### Analyses
+
+`analyses` maps an analysis id to its inputs.
+The inputs are the form of the analysis, the values its form schema (`GET /analysis/{id}/form`) defines.
+An input the file leaves out takes the default the schema gives.
+Without `analyses`, every installed analysis runs with its defaults.
+
+### The policy
+
+A CI build should fail when an analysis reports a finding the project does not accept. A finding has a `kind`, a `severity` (`INFO`, `WARN` or `ERROR`, or none for a measurement), a `description`, the `nodes` it is about, `values` and a `context`.
+The severity is set by the analysis plugin.
+A policy says which findings fail the build: `fail-on`, `override` and `waive`. A waiver is a finding the project has accepted.
 
 ### Waivers
 
@@ -143,8 +154,7 @@ CEL has a Go and a Java implementation, so such rules could also run in the serv
 
 ### To be resolved
 
-1. an analysis takes a form, so the file gives the form for each analysis it names
-2. a file that names an analysis that is not installed either fails or skips it
+1. a file that names an analysis that is not installed either fails or skips it
 
 
 ## Open Questions
