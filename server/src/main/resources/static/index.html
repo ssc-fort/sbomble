@@ -238,6 +238,55 @@
   /* no width or height of its own: the viewBox keeps the shape, the box the room it may take */
   #analysis .report .figure svg{display:inline-block;width:auto;height:auto;
     max-width:100%;max-height:40vh}
+  /* the panel with the tables of components, vulnerabilities and licenses, below the figure. It splits
+     the window the way the analysis panel does, so a row and the node it names are both in view */
+  #tables{margin:0 1.2rem 6rem;border:1px solid var(--border);border-radius:8px;overflow:hidden;
+    background:var(--bg)}
+  #tables[hidden]{display:none}
+  body.tabling{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+  body.tabling header,body.tabling #summary{flex:0 0 auto}
+  body.tabling #main{flex:1 1 auto;min-height:0;overflow:hidden;padding-bottom:1.4rem;
+    display:flex;flex-direction:column}
+  body.tabling .diagram{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+  body.tabling .diagram .bar{flex:0 0 auto}
+  body.tabling .legend{display:none}
+  body.tabling .diagram .vp{flex:1 1 auto;min-height:0;max-height:none}
+  body.tabling #tables{flex:0 0 var(--panel,40vh);display:flex;flex-direction:column;min-height:0;
+    margin:0;border-radius:0;border-width:1px 0 0}
+  /* maximised, the tables take the room the figure had */
+  body.tabling.tables-max #main{display:none}
+  body.tabling.tables-max #tables{flex:1 1 auto}
+  body.tabling.tables-max #tables .grip{display:none}
+  /* both panels open: they share what the figure leaves */
+  body.analysing.tabling #analysis,body.analysing.tabling #tables{flex-basis:var(--panel,28vh)}
+  #tables .grip{display:none}
+  body.tabling #tables .grip{display:block;flex:0 0 6px;cursor:row-resize;background:var(--chrome);
+    border-bottom:1px solid var(--border)}
+  body.tabling #tables .grip:hover{background:var(--accent);opacity:.5}
+  #tables .bar{display:flex;gap:.35rem;align-items:center;padding:.4rem .5rem;flex-wrap:wrap;
+    background:var(--chrome);border-bottom:1px solid var(--border);font-size:.8rem;color:var(--muted)}
+  #tables .bar .spacer{margin-left:auto}
+  #tables .tab.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+  #tables .tab .n{color:var(--muted);font-weight:400;margin-left:.3em}
+  #tables .body{flex:1 1 auto;min-height:0;overflow:auto}
+  #tables table{border-collapse:collapse;width:100%;font-size:.85rem}
+  #tables th{position:sticky;top:0;background:var(--chrome);text-align:left;cursor:pointer;
+    border-bottom:1px solid var(--border);padding:.4em .7em;white-space:nowrap;user-select:none}
+  #tables th:hover{color:var(--accent)}
+  #tables th.asc::after{content:' \25b4'}
+  #tables th.desc::after{content:' \25be'}
+  #tables td{border-bottom:1px solid var(--border);padding:.35em .7em;vertical-align:top}
+  #tables td.id{font:0.86em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;word-break:break-all}
+  #tables td.num{text-align:right;white-space:nowrap}
+  #tables tbody tr{cursor:pointer}
+  #tables tbody tr:hover td{background:var(--code-bg)}
+  #tables tbody tr.sel td{background:var(--drop)}
+  #tables tbody tr.absent td.id{color:var(--muted)}
+  #tables a{color:var(--accent);cursor:pointer;text-decoration:none}
+  #tables a:hover{text-decoration:underline}
+  #tables .ref{display:inline-block;margin:0 .5em .1em 0;
+    font:0.86em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  #tables .note{padding:1.2em .9em;color:var(--muted)}
   .legend{margin:1.2em 0;font-size:.85rem;color:var(--muted)}
   .legend table{border-collapse:collapse}
   .legend td{border:1px solid var(--border);padding:.3em .7em}
@@ -255,6 +304,7 @@
   <label class="btn" id="uploadBtn">Upload SBOM<input type="file" id="file" accept=".json,.xml,.cdx.json,.spdx.json,application/json,text/xml" hidden></label>
   <button id="reloadBtn" title="Fetch the figure from the server again">Reload</button>
   <button id="analysisBtn" hidden title="Run an analysis over the SBOM that is loaded">Analyse</button>
+  <button id="tablesBtn" hidden title="Show the components, vulnerabilities and licenses as tables">Tables</button>
   <label class="btn check" id="showTestsBox" hidden
          title="Draw the components that are only used to build or test the program"><input
          type="checkbox" id="showTests" checked>show test components</label>
@@ -292,6 +342,21 @@
   <form id="analysisForm" autocomplete="off"></form>
   <div class="stale" id="analysisStale" hidden>Options changed, press Run to update the report.</div>
   <div class="report" id="analysisReport"></div>
+</section>
+
+<section id="tables" hidden>
+  <div class="grip" id="tablesGrip" title="Drag to give the figure or the tables more room"></div>
+  <div class="bar">
+    <button class="tab" data-tab="components">Components<span class="n"></span></button>
+    <button class="tab" data-tab="vulnerabilities">Vulnerabilities<span class="n"></span></button>
+    <button class="tab" data-tab="licenses">Licenses<span class="n"></span></button>
+    <input type="search" id="tablesFilter" placeholder="Filter rows…" autocomplete="off" spellcheck="false">
+    <span id="tablesCount"></span>
+    <span class="spacer"></span>
+    <button id="tablesMax" title="Give the tables the whole window">Maximise</button>
+    <button id="tablesHide" title="Close the panel">Close</button>
+  </div>
+  <div class="body" id="tablesBody"></div>
 </section>
 
 <script src="mermaid.min.js"></script>
@@ -384,6 +449,11 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
       document.body.classList.remove('analysing');
       analysisReport.textContent = '';
       analysisBtn.hidden = !sbom;
+      // the tables are of the document that was loaded too
+      closeTables();
+      tableData = null;
+      tableGeneration++;   // a fetch of the tables still under way is of the document before
+      tablesBtn.hidden = !sbom;
       if(!sbom){ setName(''); showSummary(null); showTestsBox.hidden = true; showEmpty(); return; }
       setName(sbom.source + ' · ' + sbom.componentCount + ' components');
       // nothing to show or hide unless the SBOM has test dependencies, see /sbom
@@ -694,6 +764,9 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     if(pin) borderEdge(pin.el);
     (model.outEdges[ref] || []).forEach(function(o){ borderEdge(o.el); });
     scount.textContent = 'selected: ' + (model.base[ref] || '') + ' — Enter for search';
+    // the row of what was selected, if the tables are open
+    var carrier = model.idToG[id] ? model.idToG[id].querySelector('span[data-id]') : null;
+    if(carrier){ markRow(carrier.getAttribute('data-kind'), carrier.getAttribute('data-id')); }
   }
 
   function applySearch(){
@@ -1908,26 +1981,308 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
   // the panel keeps at least its bar and its form, and leaves the figure a band of 120 pixels under
   // what the header and the toolbars take. The top of the figure's viewport is what those take, and
   // it is still the right number after a resize left the viewport itself with no height at all
-  function panelHeight(height){
+  // With the analysis and the table panel both open, what one panel may take is also less what the
+  // other takes.
+  function panelHeight(height, other){
     var vp = document.querySelector('.diagram .vp');
     var taken = vp ? vp.getBoundingClientRect().top : 150;
-    return Math.max(Math.min(height, window.innerHeight - taken - 140), 120);
+    var beside = (other && !other.hidden) ? other.getBoundingClientRect().height : 0;
+    return Math.max(Math.min(height, window.innerHeight - taken - beside - 140), 120);
   }
   document.addEventListener('mousemove', function(e){
     if(!dragging){ return; }
+    // the panel's height is from the pointer to its own bottom: the table panel may sit below it
     analysisPanel.style.setProperty('--panel',
-        panelHeight(window.innerHeight - e.clientY) + 'px');
+        panelHeight(analysisPanel.getBoundingClientRect().bottom - e.clientY, tablesPanel) + 'px');
   });
-  // a window made smaller holds a height the divider was dragged to before, so it is clamped again
+  // a window made smaller holds a height a divider was dragged to before, so it is clamped again
   window.addEventListener('resize', function(){
-    var dragged = analysisPanel.style.getPropertyValue('--panel');
-    if(dragged){
-      analysisPanel.style.setProperty('--panel', panelHeight(parseFloat(dragged)) + 'px');
-    }
+    [[analysisPanel, tablesPanel], [tablesPanel, analysisPanel]].forEach(function(pair){
+      var dragged = pair[0].style.getPropertyValue('--panel');
+      if(dragged){
+        pair[0].style.setProperty('--panel', panelHeight(parseFloat(dragged), pair[1]) + 'px');
+      }
+    });
   });
   document.addEventListener('mouseup', function(){
     if(!dragging){ return; }
     dragging = false;
+    document.body.style.userSelect = '';
+    fitAll();
+  });
+
+  // ---- the tables of components, vulnerabilities and licenses -------------
+  var tablesPanel = document.getElementById('tables');
+  var tablesBtn = document.getElementById('tablesBtn');
+  var tablesBody = document.getElementById('tablesBody');
+  var tablesFilter = document.getElementById('tablesFilter');
+  var tablesCount = document.getElementById('tablesCount');
+  var tablesMax = document.getElementById('tablesMax');
+  var tableData = null;          // the rows of the three tables, fetched once per document
+  var tableGeneration = 0;       // counts the documents loaded, so a fetch that outlived its own is dropped
+  var tableTab = 'components';   // the table that is shown
+  var tableSort = {};            // per table: { key, dir }
+  var tableSelected = {};        // per table: the id of the row that is selected
+
+  /** Every entry of a paged list endpoint, e.g. GET /components, fetched page by page. */
+  async function fetchAll(endpoint, key){
+    var entries = [], offset = 0;
+    for(;;){
+      var res = await fetch(endpoint + '?offset=' + offset, {headers:{'Accept':'application/json'}});
+      if(!res.ok){ throw new Error('GET /' + endpoint + ' failed with ' + res.status); }
+      var page = await res.json();
+      var rows = page[key] || [];
+      entries = entries.concat(rows);
+      offset += rows.length;
+      if(!rows.length || offset >= page.total){ return entries; }
+    }
+  }
+
+  /**
+   * The rows of the three tables. The list endpoints give a component its licenses and vulnerabilities by
+   * id, but a vulnerability and a license only the number of components they concern, so which ones
+   * those are is worked out here from the components.
+   */
+  async function loadTables(){
+    var lists = await Promise.all([fetchAll('components', 'components'),
+                                   fetchAll('vulnerabilities', 'vulnerabilities'),
+                                   fetchAll('licenses', 'licenses')]);
+    var byVulnerability = {}, byLicense = {};
+    lists[0].forEach(function(c){
+      (c.vulnerabilities || []).forEach(function(v){ (byVulnerability[v] = byVulnerability[v] || []).push(c); });
+      (c.licenses || []).forEach(function(l){ (byLicense[l] = byLicense[l] || []).push(c); });
+    });
+    lists[1].forEach(function(v){ v.components = byVulnerability[v.id] || []; });
+    lists[2].forEach(function(l){ l.users = byLicense[l.id] || []; });
+    return { components: lists[0], vulnerabilities: lists[1], licenses: lists[2] };
+  }
+
+  // the columns of each table: the header, the value it sorts by, and how a cell is drawn
+  var COLUMNS = {
+    components: [
+      { title:'name', sort:function(c){ return c.name || ''; } },
+      { title:'version', sort:function(c){ return c.version || ''; } },
+      { title:'id', cls:'id', sort:function(c){ return c.id; } },
+      { title:'licenses', sort:function(c){ return (c.licenses || []).length; },
+        text:function(c){ return (c.licenses || []).join(' '); },
+        cell:function(td, c){ refs(td, c.licenses, 'licenses'); } },
+      { title:'vulnerabilities', sort:function(c){ return (c.vulnerabilities || []).length; },
+        text:function(c){ return (c.vulnerabilities || []).join(' '); },
+        cell:function(td, c){ refs(td, c.vulnerabilities, 'vulnerabilities'); } },
+      { title:'copies', cls:'num', sort:function(c){ return c.duplicateCount || 0; } }
+    ],
+    vulnerabilities: [
+      { title:'id', cls:'id', sort:function(v){ return v.id; } },
+      { title:'affected', cls:'num', sort:function(v){ return v.affectedComponents || 0; } },
+      { title:'components', sort:function(v){ return v.components.length; },
+        text:function(v){ return names(v.components); },
+        cell:function(td, v){ componentRefs(td, v.components); } }
+    ],
+    licenses: [
+      { title:'id', cls:'id', sort:function(l){ return l.id; } },
+      { title:'name', sort:function(l){ return l.name || ''; } },
+      { title:'used by', cls:'num', sort:function(l){ return l.components || 0; } },
+      { title:'components', sort:function(l){ return l.users.length; },
+        text:function(l){ return names(l.users); },
+        cell:function(td, l){ componentRefs(td, l.users); } }
+    ]
+  };
+  var KIND = { components:'component', vulnerabilities:'vulnerability', licenses:'license' };
+  var TAB = { component:'components', vulnerability:'vulnerabilities', license:'licenses' };
+
+  /** Links to rows of another table, by id, each of which shows that row. */
+  function refs(td, ids, tab){
+    (ids || []).forEach(function(id){ td.appendChild(rowLink(id, tab, id)); });
+  }
+  function names(components){
+    return components.map(function(c){ return c.name + (c.version ? '@' + c.version : ''); }).join(' ');
+  }
+  function componentRefs(td, components){
+    components.forEach(function(c){
+      td.appendChild(rowLink(c.id, 'components', c.name + (c.version ? '@' + c.version : '')));
+    });
+  }
+  function rowLink(id, tab, text){
+    var a = document.createElement('a');
+    a.className = 'ref';
+    a.textContent = text;
+    a.title = id;
+    a.addEventListener('click', function(e){
+      e.preventDefault(); e.stopPropagation();
+      showRow(tab, id);
+    });
+    return a;
+  }
+
+  /** Switches to a table and selects a row of it, and the node in the figure. */
+  function showRow(tab, id){
+    tableTab = tab;
+    tableSelected[tab] = id;
+    tablesFilter.value = '';
+    drawTable();
+    var tr = tablesBody.querySelector('tr[data-id="' + CSS.escape(id) + '"]');
+    if(tr){ tr.scrollIntoView({ block:'nearest' }); }
+    goToFigure(id);
+  }
+
+  /** Takes the figure to the node with this id, if it draws it; false if it does not. */
+  function goToFigure(id){
+    var figure = figureNodes();
+    var node = figure ? figure.byId[id] : null;
+    if(!node){ return false; }
+    if(document.body.classList.contains('tables-max')){ setMax(false); }
+    goToNode(figure.model, node);
+    return true;
+  }
+
+  function drawTable(){
+    tablesPanel.querySelectorAll('.tab').forEach(function(b){
+      var tab = b.getAttribute('data-tab');
+      b.classList.toggle('on', tab === tableTab);
+      b.querySelector('.n').textContent = tableData ? tableData[tab].length : '';
+    });
+    tablesBody.textContent = '';
+    if(!tableData){ return; }
+    var columns = COLUMNS[tableTab];
+    var sort = tableSort[tableTab] || { key:0, dir:1 };
+    var q = (tablesFilter.value || '').trim().toLowerCase();
+    // a row matches on what its cells show
+    var rows = tableData[tableTab].filter(function(r){
+      if(!q){ return true; }
+      var text = columns.map(function(col){ return col.text ? col.text(r) : col.sort(r); }).join(' ');
+      return text.toLowerCase().indexOf(q) !== -1;
+    });
+    var key = columns[sort.key].sort;
+    rows.sort(function(a, b){
+      var x = key(a), y = key(b);
+      var order = (typeof x === 'number') ? x - y : String(x).localeCompare(String(y));
+      return order * sort.dir;
+    });
+    tablesCount.textContent = q ? rows.length + ' of ' + tableData[tableTab].length : '';
+    if(!rows.length){
+      var note = document.createElement('div');
+      note.className = 'note';
+      note.textContent = q ? 'No rows match.' : 'The SBOM has none.';
+      tablesBody.appendChild(note);
+      return;
+    }
+    var figure = figureNodes();
+    var table = document.createElement('table');
+    var head = table.createTHead().insertRow();
+    columns.forEach(function(col, i){
+      var th = document.createElement('th');
+      th.textContent = col.title;
+      if(i === sort.key){ th.className = sort.dir > 0 ? 'asc' : 'desc'; }
+      th.addEventListener('click', function(){
+        tableSort[tableTab] = { key:i, dir: (i === sort.key) ? -sort.dir : 1 };
+        drawTable();
+      });
+      head.appendChild(th);
+    });
+    var body = table.createTBody();
+    rows.forEach(function(r){
+      var tr = body.insertRow();
+      tr.setAttribute('data-id', r.id);
+      var drawn = figure && figure.byId[r.id];
+      tr.title = drawn ? 'Show this in the figure' : 'Not drawn in the figure';
+      if(!drawn){ tr.classList.add('absent'); }
+      if(tableSelected[tableTab] === r.id){ tr.classList.add('sel'); }
+      columns.forEach(function(col){
+        var td = tr.insertCell();
+        if(col.cls){ td.className = col.cls; }
+        if(col.cell){ col.cell(td, r); } else { td.textContent = col.sort(r); }
+      });
+      tr.addEventListener('click', function(){
+        tableSelected[tableTab] = r.id;
+        body.querySelectorAll('tr.sel').forEach(function(t){ t.classList.remove('sel'); });
+        tr.classList.add('sel');
+        // maximised, a click only selects: leaving the maximised view here would move the rows away
+        // from under a double click. Restore takes the figure to the row selected
+        if(!document.body.classList.contains('tables-max')){ goToFigure(r.id); }
+      });
+      // a double click shows everything the providers know about it, as a right click in the figure does
+      tr.addEventListener('dblclick', function(){
+        var kind = KIND[tableTab];
+        showDataDialog(detailsUrl(kind, r.id),
+                       kind.charAt(0).toUpperCase() + kind.slice(1) + ': ' + (r.name || r.id));
+      });
+    });
+    tablesBody.appendChild(table);
+  }
+
+  /** Marks the row of a node selected in the figure, in its table, if the tables are open. */
+  function markRow(kind, id){
+    var tab = TAB[kind];
+    if(!tab || tablesPanel.hidden){ return; }
+    tableSelected[tab] = id;
+    if(tab !== tableTab){ return; }
+    tablesBody.querySelectorAll('tr.sel').forEach(function(t){ t.classList.remove('sel'); });
+    var tr = tablesBody.querySelector('tr[data-id="' + CSS.escape(id) + '"]');
+    if(tr){ tr.classList.add('sel'); tr.scrollIntoView({ block:'nearest' }); }
+  }
+
+  function setMax(max){
+    document.body.classList.toggle('tables-max', max);
+    tablesMax.textContent = max ? 'Restore' : 'Maximise';
+    if(!max){ fitAll(); }
+  }
+
+  function closeTables(){
+    tablesPanel.hidden = true;
+    document.body.classList.remove('tabling');
+    setMax(false);
+  }
+
+  tablesBtn.addEventListener('click', async function(){
+    tablesPanel.hidden = false;
+    document.body.classList.add('tabling');
+    try{
+      if(!tableData){
+        tablesBody.innerHTML = '<div class="note">loading …</div>';
+        var generation = tableGeneration;
+        var loaded = await loadTables();
+        if(generation !== tableGeneration){ return; }
+        tableData = loaded;
+      }
+      drawTable();
+    }catch(e){
+      tablesBody.textContent = '';
+      var err = document.createElement('div');
+      err.className = 'err';
+      err.textContent = (e && e.message) ? e.message : String(e);
+      tablesBody.appendChild(err);
+    }
+  });
+  tablesPanel.querySelectorAll('.tab').forEach(function(b){
+    b.addEventListener('click', function(){ tableTab = b.getAttribute('data-tab'); tablesFilter.value = ''; drawTable(); });
+  });
+  var filterT;
+  tablesFilter.addEventListener('input', function(){ clearTimeout(filterT); filterT = setTimeout(drawTable, 120); });
+  tablesMax.addEventListener('click', function(){
+    var max = document.body.classList.contains('tables-max');
+    setMax(!max);
+    // back from the maximised view, the figure shows the row that was selected there
+    if(max && tableSelected[tableTab]){ goToFigure(tableSelected[tableTab]); }
+  });
+  document.getElementById('tablesHide').addEventListener('click', closeTables);
+
+  // the divider between the figure and the tables, as the one of the analysis panel
+  var draggingTables = false;
+  document.getElementById('tablesGrip').addEventListener('mousedown', function(e){
+    e.preventDefault();
+    draggingTables = true;
+    document.body.style.userSelect = 'none';
+  });
+  document.addEventListener('mousemove', function(e){
+    if(!draggingTables){ return; }
+    // the height is from the pointer to the bottom of the panel, and leaves room for the analysis panel
+    // when both are open
+    var below = tablesPanel.getBoundingClientRect().bottom;
+    tablesPanel.style.setProperty('--panel', panelHeight(below - e.clientY, analysisPanel) + 'px');
+  });
+  document.addEventListener('mouseup', function(){
+    if(!draggingTables){ return; }
+    draggingTables = false;
     document.body.style.userSelect = '';
     fitAll();
   });
