@@ -50,6 +50,9 @@
   #main{max-width:none;margin:0;padding:1.4rem 1.2rem 6rem}
   #main>*{max-width:1000px;margin-left:0;margin-right:0}
   #main>.diagram{max-width:none}
+  /* while the next figure is drawn, the one shown is greyed out and a note says so */
+  #main.redrawing>.diagram,#main.redrawing>.legend{opacity:.35;filter:grayscale(1);pointer-events:none}
+  #main>.redraw-note{position:sticky;top:0;z-index:2;margin:0 0 .5rem;color:var(--muted)}
   #main h1{font-size:1.8rem;border-bottom:1px solid var(--border);padding-bottom:.3em}
   #main code{background:var(--code-bg);padding:.15em .35em;border-radius:5px;
     font:0.86em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
@@ -447,7 +450,18 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
   // the id of the SBOM that is loaded, from GET /sbom. A finding about the document names it as its node
   var sbomId = null;
 
+  /** Greys out the figure that is shown, with a note above it, until the next one replaces it. */
+  function markRedrawing(){
+    if(!main.querySelector('.diagram') || main.querySelector('.redraw-note')){ return; }
+    var note = document.createElement('p');
+    note.className = 'fname redraw-note';
+    note.textContent = 'drawing the figure …';
+    main.insertBefore(note, main.firstChild);
+    main.classList.add('redrawing');
+  }
+
   async function load(){
+    markRedrawing();   // the requests before the figure take a while too
     try{
       var sbom = await fetchSbom();
       sbomId = sbom ? sbom.id : null;
@@ -532,23 +546,45 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     summaryBar.appendChild(raw);
   }
 
+  /**
+   * Draws the figure. Mermaid lays it out in a container of its own, off-screen and hidden, and only the
+   * finished SVG is put into the page: laid out in place, the nodes would show unplaced, piled up in a
+   * corner, for as long as the layout takes. Until the new figure is ready, what was shown stays.
+   */
   async function render(source){
-    diagrams = []; clickStore = []; hlShapes = []; matchNodes = []; searchMode = 'search';
-    main.textContent = '';
     if(!mermaidReady){ showError(new Error('mermaid could not be initialised')); return; }
+    if(!main.querySelector('.diagram')){
+      main.innerHTML = '<p class="fname">drawing the figure …</p>';
+    }else{
+      markRedrawing();
+    }
+    var stage = document.createElement('div');
+    stage.style.cssText = 'position:absolute;left:-100000px;top:0;visibility:hidden';
+    document.body.appendChild(stage);
     var holder = document.createElement('div');
     holder.className = 'mermaid';
-    holder.id = 'mmd-' + (mmCounter++);
-    holder.textContent = source;
-    main.appendChild(holder);
+    var drawn = null, failure = null;
     try{
-      await mermaid.run({ nodes:[holder] });
-      wrapDiagram(holder);
+      drawn = await mermaid.render('mmd-' + (mmCounter++), source, stage);
     }catch(e){
+      failure = e;
+    }finally{
+      stage.remove();
+    }
+    diagrams = []; clickStore = []; hlShapes = []; matchNodes = []; searchMode = 'search';
+    main.classList.remove('redrawing');
+    main.textContent = '';
+    if(drawn){
+      holder.innerHTML = drawn.svg;
+      main.appendChild(holder);
+      // the click directives of the figure are bound by mermaid, once the SVG is in the page
+      if(drawn.bindFunctions){ drawn.bindFunctions(holder); }
+      wrapDiagram(holder);
+    }else{
       var err = document.createElement('div');
       err.className = 'err';
-      err.textContent = 'Mermaid error:\n' + (e && e.message ? e.message : String(e));
-      holder.replaceWith(err);
+      err.textContent = 'Mermaid error:\n' + (failure && failure.message ? failure.message : String(failure));
+      main.appendChild(err);
     }
     main.appendChild(legend());
     fitAll();              // auto-fit the diagram to the viewport width on load
