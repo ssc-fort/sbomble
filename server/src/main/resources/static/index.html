@@ -69,10 +69,6 @@
   .empty h2{border:0;color:var(--fg)}
   .empty kbd{background:var(--chrome);border:1px solid var(--border);border-bottom-width:2px;
     border-radius:5px;padding:.1em .45em;font-size:.85em}
-  #drop{position:fixed;inset:0;background:var(--drop);border:3px dashed var(--accent);
-    display:none;align-items:center;justify-content:center;font-size:1.4rem;color:var(--accent);
-    z-index:50;opacity:.96}
-  body.drag #drop{display:flex}
   .err{color:#cf222e;background:#ffebe9;border:1px solid #ff818266;padding:.8em 1em;border-radius:8px;
     font:0.9em ui-monospace,Menlo,monospace;white-space:pre-wrap}
   @media (prefers-color-scheme: dark){.err{background:#3d1418;border-color:#f8514966}}
@@ -304,8 +300,6 @@
   <span class="title">sbomble <span class="fname" id="fname"></span></span>
   <input type="search" id="search" placeholder="Search node labels…" autocomplete="off" spellcheck="false" list="node-suggestions">
   <datalist id="node-suggestions"></datalist>
-  <label class="btn" id="uploadBtn">Upload SBOM<input type="file" id="file" accept=".json,.xml,.cdx.json,.spdx.json,application/json,text/xml" hidden></label>
-  <button id="reloadBtn" title="Fetch the figure from the server again">Reload</button>
   <button id="analysisBtn" hidden title="Run an analysis over the SBOM that is loaded">Analyse</button>
   <button id="tablesBtn" hidden title="Show the components, vulnerabilities and licenses as tables">Tables</button>
   <label class="btn check" id="showTestsBox" hidden
@@ -313,7 +307,6 @@
          type="checkbox" id="showTests" checked>show test components</label>
   <span class="fname" id="scount"></span>
 </header>
-<div id="drop">Drop an SBOM to upload it</div>
 
 <dialog id="data">
   <div class="head"><b id="dataTitle"></b><span id="dataId"></span>
@@ -390,8 +383,6 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
   var main = document.getElementById('main');
   var summaryBar = document.getElementById('summary');
   var fnameEl = document.getElementById('fname');
-  var fileInput = document.getElementById('file');
-  var reloadBtn = document.getElementById('reloadBtn');
   var showTests = document.getElementById('showTests');
   var showTestsBox = document.getElementById('showTestsBox');
   var diagrams = [];
@@ -435,16 +426,6 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
       return res.ok ? (await res.json()).total : null;
     }catch(_){ return null; }
   }
-  async function uploadSbom(file){
-    var body = new FormData();
-    body.append('file', file, file.name);
-    var res = await fetch('sbom', {method:'POST', body:body});
-    if(!res.ok){
-      var message = 'upload failed with ' + res.status;
-      try{ var problem = await res.json(); if(problem && problem.error){ message = problem.error; } }catch(_){}
-      throw new Error(message);
-    }
-  }
 
   // ---- loading and rendering ---------------------------------------------
   // the id of the SBOM that is loaded, from GET /sbom. A finding about the document names it as its node
@@ -461,6 +442,9 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
   }
 
   async function load(){
+    // the checkbox is the one thing that starts a load once the page is open, so while one runs it is
+    // disabled: two loads under way at once would each draw, and either could be the one left shown
+    showTests.disabled = true;
     markRedrawing();   // the requests before the figure take a while too
     try{
       var sbom = await fetchSbom();
@@ -494,6 +478,8 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
       }
     }catch(e){
       showError(e);
+    }finally{
+      showTests.disabled = false;
     }
   }
 
@@ -857,27 +843,8 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     } else if(e.key === 'Escape'){ searchInput.value = ''; applySearch(); }
   });
 
-  // ---- uploading ----------------------------------------------------------
   function setName(n){ fnameEl.textContent = n ? '— ' + n : ''; }
 
-  async function upload(file){
-    main.textContent = '';
-    var busy = document.createElement('p'); busy.className = 'fname';
-    busy.textContent = 'importing ' + file.name + ' …';
-    main.appendChild(busy);
-    try{
-      await uploadSbom(file);
-      await load();
-    }catch(e){
-      setName('');
-      showError(e);
-    }
-  }
-
-  fileInput.addEventListener('change', function(){
-    if(fileInput.files[0]){ upload(fileInput.files[0]); fileInput.value = ''; }
-  });
-  reloadBtn.addEventListener('click', function(){ load(); });
   showTests.addEventListener('change', function(){ load(); });
 
   // ---- the menu a right click on a node opens -----------------------------
@@ -2372,16 +2339,6 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     fitAll();
   });
 
-  // ---- drag & drop --------------------------------------------------------
-  var dc=0;
-  window.addEventListener('dragenter',function(e){ e.preventDefault(); dc++; document.body.classList.add('drag'); });
-  window.addEventListener('dragover',function(e){ e.preventDefault(); });
-  window.addEventListener('dragleave',function(e){ e.preventDefault(); if(--dc<=0) document.body.classList.remove('drag'); });
-  window.addEventListener('drop',function(e){
-    e.preventDefault(); dc=0; document.body.classList.remove('drag');
-    var f=e.dataTransfer.files[0]; if(f){ upload(f); }
-  });
-
   function showError(e){
     var err = document.createElement('div');
     err.className = 'err';
@@ -2392,11 +2349,8 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
 
   function showEmpty(){
     main.innerHTML = '<div class="empty"><h2>No SBOM loaded</h2>'
-      + '<p>Drop an SBOM anywhere on this page, or use <b>Upload SBOM</b>.</p>'
-      + '<p style="font-size:.9em">CycloneDX (JSON, XML) and SPDX (JSON) are supported. '
-      + 'The server views one SBOM at a time &mdash; uploading replaces the one that is loaded.</p>'
-      + '<p style="font-size:.85em;opacity:.8">An SBOM can also be given to the server on the command line: '
-      + '<code>java -jar sbomble.jar my-sbom.json</code></p>'
+      + '<p>Give the server an SBOM on the command line: <code>java -jar sbomble.jar my-sbom.json</code></p>'
+      + '<p style="font-size:.9em">CycloneDX (JSON, XML) and SPDX (JSON) are supported.</p>'
       + '</div>';
   }
 
