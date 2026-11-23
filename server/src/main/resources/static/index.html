@@ -231,7 +231,12 @@
     font:0.85em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
   #analysis .report a{color:var(--accent)}
   #analysis .report a.node{color:var(--accent);cursor:pointer;text-decoration:underline dotted}
-  #analysis .report a.source{font-size:.8em;color:var(--muted)}
+  #analysis .report a.source{color:var(--muted)}
+  #analysis .report a.source:hover{color:var(--accent)}
+  /* the icon is a mask over the link's colour, so it is muted like the text around it and follows the theme */
+  #analysis .report a.source .icon{display:inline-block;width:1em;height:1em;vertical-align:-.15em;
+    background:currentColor;-webkit-mask:url(icons/file-code-icon.svg) center/contain no-repeat;
+    mask:url(icons/file-code-icon.svg) center/contain no-repeat}
   #analysis .report .figure{margin:.6rem 0;border:1px solid var(--border);border-radius:6px;
     padding:.5rem;background:var(--bg);text-align:center;overflow:auto}
   /* no width or height of its own: the viewBox keeps the shape, the box the room it may take */
@@ -1959,7 +1964,11 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     source.target = '_blank';
     source.rel = 'noopener';
     source.title = title;
-    source.textContent = 'source';
+    source.setAttribute('aria-label', 'source');
+    var icon = document.createElement('span');
+    icon.className = 'icon';
+    icon.setAttribute('aria-hidden', 'true');
+    source.appendChild(icon);
     return source;
   }
 
