@@ -212,6 +212,9 @@
     border-bottom:1px solid var(--border);font-size:.85rem}
   #analysis form:empty{display:none}
   #analysis form label{display:inline-flex;gap:.4rem;align-items:center}
+  #analysis form label.multiple{flex-direction:column;align-items:flex-start;max-width:32rem}
+  #analysis form label.multiple select{width:100%}
+  #analysis form label.multiple small{color:var(--muted)}
   #analysis form input[type=checkbox]{margin:0;accent-color:var(--accent)}
   /* no scroller of its own: the page is the one that scrolls, and a wide table scrolls sideways */
   #analysis .report{padding:.1rem .9rem .9rem;overflow-x:auto}
@@ -1584,15 +1587,26 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
 
   /**
    * The controls of a form, from the json schema an analysis states: a checkbox for a boolean, a
-   * number field for a number, a picker where the schema lists the values it takes, a text field
-   * otherwise. A property is labelled with its title where it has one, and starts at its default.
+   * number field for a number, a picker where the schema lists the values it takes (multiple
+   * selections for an enum array), a text field otherwise. A property is labelled with its title where it has one, and starts at its default.
    */
   function buildForm(schema){
     var properties = (schema && schema.properties) || {};
     Object.keys(properties).forEach(function(name){
       var property = properties[name] || {};
       var input;
-      if(Array.isArray(property.enum)){
+      if(property.type === 'array' && property.items && Array.isArray(property.items.enum)){
+        input = document.createElement('select');
+        input.multiple = true;
+        input.size = Math.min(6, Math.max(2, property.items.enum.length));
+        property.items.enum.forEach(function(value){
+          var option = document.createElement('option');
+          option.value = String(value);
+          option.textContent = String(value);
+          option.selected = Array.isArray(property.default) && property.default.indexOf(value) !== -1;
+          input.appendChild(option);
+        });
+      } else if(Array.isArray(property.enum)){
         input = document.createElement('select');
         property.enum.forEach(function(value){
           var option = document.createElement('option');
@@ -1615,7 +1629,7 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
       }
       input.name = name;
       input.setAttribute('data-kind', property.type || 'string');
-      if(property.default !== undefined && input.type !== 'checkbox'){
+      if(property.default !== undefined && input.type !== 'checkbox' && !input.multiple){
         input.value = String(property.default);
       }
       var label = document.createElement('label');
@@ -1625,6 +1639,13 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
       } else {
         label.appendChild(document.createTextNode(property.title || name));
         label.appendChild(input);
+      }
+      if(input.multiple){
+        label.classList.add('multiple');
+        var hint = document.createElement('small');
+        hint.textContent = (property.description ? property.description + ' ' : '')
+                         + 'Use Ctrl/⌘ to select multiple values.';
+        label.appendChild(hint);
       }
       analysisForm.appendChild(label);
     });
@@ -1636,6 +1657,10 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     analysisForm.querySelectorAll('[name]').forEach(function(input){
       var kind = input.getAttribute('data-kind');
       if(input.type === 'checkbox'){ values[input.name] = input.checked; return; }
+      if(input.multiple){
+        values[input.name] = Array.from(input.selectedOptions, function(option){ return option.value; });
+        return;
+      }
       if(input.value === ''){ return; }
       values[input.name] = (kind === 'number' || kind === 'integer')
                          ? Number(input.value) : input.value;
