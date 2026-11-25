@@ -215,8 +215,10 @@
   #analysis .bar{display:flex;gap:.35rem;align-items:center;padding:.4rem .5rem;flex-wrap:wrap;
     background:var(--chrome);border-bottom:1px solid var(--border);font-size:.8rem;color:var(--muted)}
   #analysis .bar .spacer{margin-left:auto}
-  /* what the analysis says about itself gives way to the controls rather than filling the bar */
-  #analysis .bar #analysisAbout{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;
+  /* what the analysis says about itself gives way to the controls rather than filling the bar: it takes
+     the room left on the row and is cut short there, so a long one does not push Close onto a row of its
+     own. The whole of it is in its tooltip */
+  #analysis .bar #analysisAbout{min-width:0;flex:1 1 0;overflow:hidden;text-overflow:ellipsis;
     white-space:nowrap}
   #analysis select,#analysis input[type=text],#analysis input[type=number]{font:inherit;
     font-size:.85rem;padding:.3rem .5rem;border:1px solid var(--border);border-radius:6px;
@@ -1589,6 +1591,7 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     var picked = analysisPick.value;
     var about = analyses.filter(function(analysis){ return analysis.id === picked; })[0];
     analysisAbout.textContent = (about && about.about) || '';
+    analysisAbout.title = analysisAbout.textContent;
     analysisForm.textContent = '';
     analysisReport.textContent = '';
     markStale(false);
