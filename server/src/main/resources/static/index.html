@@ -1847,19 +1847,22 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
 
   /**
    * Text with its links made real, as in the summary bar: `[text](url)` shows `text` and links to the
-   * url, and a bare url links to itself. Only http(s) urls become links, and the text of a link is set
-   * as text, never as markup.
+   * url, and a bare url links to itself. Only http(s) urls and, in `[text](url)`, relative urls (such
+   * as specs/x.html#id) become links, and the text of a link is set as text, never as markup. A url is
+   * judged by what the browser resolves it to, not by how it is written, so one the browser would read
+   * as javascript: or data: (after dropping a leading control character, say) stays text.
    *
    * A bare url ends where GitHub ends one: at a space or a <, then without trailing punctuation (see
    * {@link bareUrl}).
    */
   function links(el, text){
-    var pattern = /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|https?:\/\/[^\s<]+/g;
+    var pattern = /\[([^\]]+)\]\(([^)\s]+)\)|https?:\/\/[^\s<]+/gi;
     var at = 0, match;
     while((match = pattern.exec(text)) !== null){
-      el.appendChild(document.createTextNode(text.slice(at, match.index)));
       var bare = match[2] === undefined;
       var url = bare ? bareUrl(match[0]) : match[2];
+      if(!webUrl(url)){ continue; }
+      el.appendChild(document.createTextNode(text.slice(at, match.index)));
       var link = document.createElement('a');
       link.href = url;
       link.textContent = bare ? url : match[1];
@@ -1871,6 +1874,16 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
       pattern.lastIndex = at;
     }
     el.appendChild(document.createTextNode(text.slice(at)));
+  }
+
+  /** Whether the browser resolves a url, against this page, to an http(s) url. */
+  function webUrl(url){
+    try{
+      var protocol = new URL(url, document.baseURI).protocol;
+      return protocol === 'http:' || protocol === 'https:';
+    }catch(e){
+      return false;
+    }
   }
 
   /**
