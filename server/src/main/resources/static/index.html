@@ -65,6 +65,17 @@
     repeating-linear-gradient(45deg,transparent,transparent 11px,rgba(127,127,127,.04) 11px,rgba(127,127,127,.04) 12px)}
   .diagram .vp.grabbing{cursor:grabbing}
   .diagram .vp svg{display:block;max-width:none!important;height:auto}
+  /* While a figure is shown, the window is a column, as with a panel open: the figure takes the room the
+     header, the summary and the legend leave, so the legend is always in view below it rather than past
+     the bottom of the window (issue 27). The panel rules further down hide the legend and add the panel. */
+  body:has(#main>.diagram){display:flex;flex-direction:column;height:100vh;overflow:hidden}
+  body:has(#main>.diagram) header,body:has(#main>.diagram) #summary{flex:0 0 auto}
+  body:has(#main>.diagram) #main{flex:1 1 auto;min-height:0;overflow:hidden;padding-bottom:1.4rem;
+    display:flex;flex-direction:column}
+  body:has(#main>.diagram) .diagram{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+  body:has(#main>.diagram) .diagram .bar{flex:0 0 auto}
+  body:has(#main>.diagram) .diagram .vp{flex:1 1 auto;min-height:0;max-height:none}
+  body:has(#main>.diagram) #main>.legend{flex:0 0 auto}
   .empty{color:var(--muted);text-align:center;margin:14vh auto;max-width:36rem}
   .empty h2{border:0;color:var(--fg)}
   .empty kbd{background:var(--chrome);border:1px solid var(--border);border-bottom-width:2px;
