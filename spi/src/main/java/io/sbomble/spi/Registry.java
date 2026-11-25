@@ -20,4 +20,15 @@ public interface Registry {
      * @return the provider, empty if no component data provider reports that id
      */
     Optional<ComponentDataProvider> componentData(String id);
+
+    /**
+     * The vulnerability data provider with this id.
+     *
+     * @param id the id of the service, as {@link Service#id()} gives it
+     * @return the provider, empty if no vulnerability data provider reports that id. Empty by default,
+     *         for a registry that holds no vulnerability data providers
+     */
+    default Optional<VulnerabilityDataProvider> vulnerabilityData(String id) {
+        return Optional.empty();
+    }
 }

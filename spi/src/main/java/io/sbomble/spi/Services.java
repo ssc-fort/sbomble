@@ -358,6 +358,16 @@ public final class Services implements Registry {
         return Optional.empty();
     }
 
+    @Override
+    public Optional<VulnerabilityDataProvider> vulnerabilityData(String id) {
+        for (VulnerabilityDataProvider provider : vulnerabilityDataProviders) {
+            if (id != null && id.equals(id(provider))) {
+                return Optional.of(provider);
+            }
+        }
+        return Optional.empty();
+    }
+
     /** The analyses that are in use: the ones that started and whose dependencies are satisfied. */
     public List<Analysis> analysisProviders() {
         return analysisProviders;

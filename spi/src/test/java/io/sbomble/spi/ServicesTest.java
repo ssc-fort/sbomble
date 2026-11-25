@@ -210,6 +210,26 @@ public class ServicesTest {
         assertTrue(services.componentData(null).isEmpty());
     }
 
+    /** A vulnerability data provider is found in the registry by its id, and only as one. */
+    @Test
+    public void testAServiceIsGivenTheVulnerabilityDataProviderItDependsOn() {
+        VulnerabilityDataProvider provider = new VulnerabilityDataProvider() {
+            @Override public String id() { return "kev"; }
+            @Override public String name() { return "kev"; }
+            @Override public String about() { return "an example"; }
+            @Override public void available() {}
+            @Override public Map<String,Object> data(String node) { return Map.of("id", node); }
+        };
+        ExampleAnalysis analysis = new ExampleAnalysis("analysis");
+        analysis.dependencies = Map.of("kev", version -> true);
+        Services services = Services.load(id -> EMPTY_CONTEXT, List.of(provider, analysis));
+        assertEquals(List.of(analysis), services.analysisProviders());
+        assertSame(provider, analysis.resolvedWith.vulnerabilityData("kev").orElseThrow());
+        assertTrue(services.componentData("kev").isEmpty(), "it is not a component data provider");
+        assertTrue(services.vulnerabilityData("absent").isEmpty());
+        assertTrue(services.vulnerabilityData(null).isEmpty());
+    }
+
     /** A service that throws while it is given them is kept: what it does without them is its own. */
     @Test
     public void testAServiceThatThrowsWhileItIsResolvedIsKept() {
