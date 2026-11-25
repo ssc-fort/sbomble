@@ -42,6 +42,9 @@
   label.btn.check{display:inline-flex;align-items:center;gap:.4rem}
   label.btn.check input{margin:0;cursor:pointer;accent-color:var(--accent)}
   label.btn[hidden]{display:none}
+  /* a button that switches a panel on and off shows when it is on */
+  button[aria-pressed=true]{background:var(--chrome);border-color:var(--accent);color:var(--accent);
+    box-shadow:inset 0 1px 2px rgba(0,0,0,.15)}
   button[disabled]{opacity:.5;cursor:default}
   button[disabled]:hover{border-color:var(--border);color:var(--fg)}
   input[type=search]{font:inherit;font-size:.85rem;padding:.32rem .6rem;min-width:200px;
@@ -319,8 +322,8 @@
   <span class="title">sbomble <span class="fname" id="fname"></span></span>
   <input type="search" id="search" placeholder="Search node labels…" autocomplete="off" spellcheck="false" list="node-suggestions">
   <datalist id="node-suggestions"></datalist>
-  <button id="analysisBtn" hidden title="Run an analysis over the SBOM that is loaded">Analyse</button>
-  <button id="tablesBtn" hidden title="Show the components, vulnerabilities and licenses as tables">Tables</button>
+  <button id="analysisBtn" hidden aria-pressed="false" title="Show or hide the panel to run an analysis over the SBOM that is loaded">Analyse</button>
+  <button id="tablesBtn" hidden aria-pressed="false" title="Show or hide the components, vulnerabilities and licenses as tables">Tables</button>
   <label class="btn check" id="showTestsBox" hidden
          title="Draw the components that are only used to build or test the program"><input
          type="checkbox" id="showTests" checked>show test components</label>
@@ -469,8 +472,7 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
       var sbom = await fetchSbom();
       sbomId = sbom ? sbom.id : null;
       // the panel is about the document that was loaded, so a new one closes it and drops its report
-      analysisPanel.hidden = true;
-      document.body.classList.remove('analysing');
+      closeAnalysis();
       analysisReport.textContent = '';
       analysisBtn.hidden = !sbom;
       // the tables are of the document that was loaded too
@@ -2008,9 +2010,19 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     return source;
   }
 
+  /* The header button switches the panel on and off; the Close on the panel's own bar switches it off. The
+     panel keeps its report while it is hidden, so switching it back on shows what was there. */
+  function closeAnalysis(){
+    analysisPanel.hidden = true;
+    document.body.classList.remove('analysing');
+    analysisBtn.setAttribute('aria-pressed', 'false');
+  }
+
   analysisBtn.addEventListener('click', async function(){
+    if(!analysisPanel.hidden){ closeAnalysis(); return; }
     analysisPanel.hidden = false;
     document.body.classList.add('analysing');
+    analysisBtn.setAttribute('aria-pressed', 'true');
     try{
       await loadAnalyses();
     }catch(e){
@@ -2022,10 +2034,7 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     }
     analysisPanel.scrollIntoView({ block:'nearest', behavior:'smooth' });
   });
-  document.getElementById('analysisHide').addEventListener('click', function(){
-    analysisPanel.hidden = true;
-    document.body.classList.remove('analysing');
-  });
+  document.getElementById('analysisHide').addEventListener('click', closeAnalysis);
   analysisPick.addEventListener('change', function(){ pickAnalysis(); });
   analysisRun.addEventListener('click', function(){ runAnalysis(); });
   // the report is only updated when Run is pressed: a changed option marks it as out of date
@@ -2327,12 +2336,16 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
   function closeTables(){
     tablesPanel.hidden = true;
     document.body.classList.remove('tabling');
+    tablesBtn.setAttribute('aria-pressed', 'false');
     setMax(false);
   }
 
+  // switches the panel on and off, as the Analyse button does its panel
   tablesBtn.addEventListener('click', async function(){
+    if(!tablesPanel.hidden){ closeTables(); return; }
     tablesPanel.hidden = false;
     document.body.classList.add('tabling');
+    tablesBtn.setAttribute('aria-pressed', 'true');
     try{
       if(!tableData){
         tablesBody.innerHTML = '<div class="note">loading …</div>';
