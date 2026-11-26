@@ -48,19 +48,24 @@ cache, and without it every query goes to the ecosyste.ms API.
 
 ## Build and run
 
+Requirements: Java 17 or later, Maven, Python 3, git, and bash, curl and tar (for the SPDX license
+data). Fetching the data needs network access.
+
 From the root of sbomble:
 
 ```
 python3 scripts/fetch-data.py
 mvn -B package
-cp plugins/*/target/sbomble-*.jar ext/
+scripts/install-plugins.sh
 java -Dloader.path=ext -jar server/target/sbomble.jar <document>
 ```
 
+`scripts/install-plugins.sh` copies the plugin jars into `ext/`, creating it if it is not there, and
+removes other versions of the same plugins from `ext/` first, so the server does not load a plugin twice.
 Without `-Dloader.path=ext` the server loads no plugins.
 
 The plugins used to be built in repositories of their own, under other names. Remove those jars from
-`ext/` before copying these in, or the server loads the same providers and analyses twice:
+`ext/` by hand, or the server loads the same providers and analyses twice:
 
 | old jar | replaced by |
 | --- | --- |
@@ -68,7 +73,6 @@ The plugins used to be built in repositories of their own, under other names. Re
 | `sbomble-reproduciblecentral-data-*.jar`, `sbomble-reproducibility-*.jar` | `sbomble-reproducible-central-*.jar` |
 | `sbomble-vulnerability-data-*.jar`, `sbomble-known-exploited-*.jar` | `sbomble-vulnerabilities-*.jar` |
 | `sbomble-spdx-license-index-*.jar` | `sbomble-spdx-licenses-*.jar` |
-| `sbomble-license-audit-*.jar`, `sbomble-minimum-elements-*.jar` of another version | the ones of this build |
 
 To build one plugin and the SPI it needs: `mvn -pl plugins/<module> -am package`.
 

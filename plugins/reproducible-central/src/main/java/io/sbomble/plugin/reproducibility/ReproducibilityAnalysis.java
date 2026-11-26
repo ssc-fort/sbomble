@@ -53,6 +53,7 @@ public class ReproducibilityAnalysis implements Analysis {
     private static final String NOTE = "note";
     private static final String SOURCE_URL = "sbomble.source.url";
     private static final String SOURCE_VERSION = "sbomble.source.version";
+    private static final String SOURCE_PUBLISHED = "sbomble.source.published";
 
     static final String NOT_REPRODUCED = "not-reproduced";
     static final String REPRODUCED = "reproduced";
@@ -136,8 +137,11 @@ public class ReproducibilityAnalysis implements Analysis {
 
         List<Component> checked = checked(sbom, includeTests);
         Map<String,List<Finding>> byKind = new LinkedHashMap<>();
+        // which copy of Reproducible Central answered: the same for every component, so the first answer
+        // that says is enough
+        Map<String,Object> source = new LinkedHashMap<>();
         for (Component component : checked) {
-            Finding finding = rebuild(component);
+            Finding finding = rebuild(component, source);
             byKind.computeIfAbsent(finding.kind(), kind -> new ArrayList<>()).add(finding);
         }
 
@@ -145,7 +149,7 @@ public class ReproducibilityAnalysis implements Analysis {
         for (String kind : ORDER) {
             findings.addAll(byKind.getOrDefault(kind, List.of()));
         }
-        return new Result(summary(checked.size(), byKind), findings);
+        return new Result(summary(checked.size(), byKind, source), findings);
     }
 
     /** The form, with the defaults the schema states filled in where the client left a key out. */
@@ -178,8 +182,10 @@ public class ReproducibilityAnalysis implements Analysis {
      *
      * <p>A provider that is down is left to the caller: it is the same answer for every component after it.
      * A component whose own lookup failed is reported as not checked, and the rest of the report stands.</p>
+     *
+     * @param source where the answer says it came from is put here, unless an earlier answer said so
      */
-    private Finding rebuild(Component component) throws ServiceUnavailableException {
+    private Finding rebuild(Component component, Map<String,Object> source) throws ServiceUnavailableException {
         Map<String,Object> data;
         try {
             data = rebuilds.data(component.getId());
@@ -189,6 +195,13 @@ public class ReproducibilityAnalysis implements Analysis {
             getLogger(getClass()).warn("the Reproducible Central lookup for {} failed", component.getId(),
                     failed);
             return notChecked(component, "the lookup failed");
+        }
+        if (data != null && source.isEmpty() && data.get(SOURCE_VERSION) != null) {
+            for (String key : List.of(SOURCE_URL, SOURCE_VERSION, SOURCE_PUBLISHED)) {
+                if (data.get(key) != null) {
+                    source.put(key, String.valueOf(data.get(key)));
+                }
+            }
         }
         if (data == null || !Boolean.TRUE.equals(data.get(ATTEMPTED))) {
             Object note = data == null ? null : data.get(NOTE);
@@ -246,12 +259,36 @@ public class ReproducibilityAnalysis implements Analysis {
         return version == null || version.isBlank() ? name : name + "@" + version;
     }
 
-    /** How many components were covered, and how many of each kind: the first line of the report. */
-    private static String summary(int components, Map<String,List<Finding>> byKind) {
+    /**
+     * How many components were covered, how many of each kind, and which copy of Reproducible Central said
+     * so: the first line of the report.
+     */
+    private static String summary(int components, Map<String,List<Finding>> byKind, Map<String,Object> source) {
         return components + (components == 1 ? " component" : " components") + ": "
                 + count(byKind, REPRODUCED) + " reproduced, "
                 + count(byKind, NOT_REPRODUCED) + " not reproduced, "
-                + count(byKind, NOT_CHECKED) + " not checked.";
+                + count(byKind, NOT_CHECKED) + " not checked" + source(source) + ".";
+    }
+
+    /**
+     * Which copy of Reproducible Central the report is from: the day of its commit, which says how current
+     * it is, and the commit, linked where the repository is known. Empty where no answer said, e.g. where no
+     * component was looked up.
+     */
+    private static String source(Map<String,Object> source) {
+        Object commit = source.get(SOURCE_VERSION);
+        if (commit == null) {
+            return "";
+        }
+        String full = commit.toString();
+        String shortCommit = full.length() > 7 ? full.substring(0, 7) : full;
+        Object url = source.get(SOURCE_URL);
+        String commitText = url == null ? "commit " + shortCommit
+                : "[commit " + shortCommit + "](" + url + "/tree/" + full + ")";
+        Object published = source.get(SOURCE_PUBLISHED);
+        String day = published == null || published.toString().length() < 10 ? null
+                : published.toString().substring(0, 10);
+        return ", by Reproducible Central" + (day == null ? "" : " as of " + day) + " (" + commitText + ")";
     }
 
     private static int count(Map<String,List<Finding>> byKind, String kind) {
