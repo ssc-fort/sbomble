@@ -17,6 +17,7 @@ and the server (see `pom.xml`).
 | `spdx-licenses` | license data from the [SPDX license list](https://github.com/spdx/license-list-data) | none |
 | `license-audit` | nothing | [license-audit](license-audit/license-audit.md) |
 | `minimum-elements` | nothing | [minimum-elements](minimum-elements/minimum-elements.md) |
+| `functionalities` | the functionalities a Maven, npm or PyPI package uses, from static analysis of its code (`io.sbomble.plugin.classification.ComponentClassificationProvider`) | [unexpected-functionalities](functionalities/README.md#unexpected-functionality-analysis) |
 
 Each module's README says more about its data provider.
 
@@ -30,6 +31,7 @@ Each module's README says more about its data provider.
 | [project-health](ecosystems/project-health.md) | release dates, maintainers, dependents, stars and advisories per component, with findings for stale, archived and unmaintained packages | `includeTests`, `staleAfterMonths` |
 | [reproducibility](reproducible-central/reproducibility.md) | a table each of the components not reproduced, reproduced and not checked, with a link to the comparison record | `includeTests` |
 | [known-exploited](vulnerabilities/known-exploited.md) | the vulnerabilities the document states that are in the CISA KEV catalog, with when they were added and the due date | `includeTests` |
+| [unexpected-functionalities](functionalities/README.md#unexpected-functionality-analysis) | the dependencies that use a functionality you selected as unexpected, with the callsites and a dependency path, and the dependencies that could not be assessed | `categories`, `includeTests` |
 
 Results are served at `analysis/<id>/md` and `analysis/<id>/json`.
 
@@ -73,6 +75,7 @@ The plugins used to be built in repositories of their own, under other names. Re
 | `sbomble-reproduciblecentral-data-*.jar`, `sbomble-reproducibility-*.jar` | `sbomble-reproducible-central-*.jar` |
 | `sbomble-vulnerability-data-*.jar`, `sbomble-known-exploited-*.jar` | `sbomble-vulnerabilities-*.jar` |
 | `sbomble-spdx-license-index-*.jar` | `sbomble-spdx-licenses-*.jar` |
+| `sbomble-component-classification-*.jar` | `sbomble-functionalities-*.jar` |
 
 To build one plugin and the SPI it needs: `mvn -pl plugins/<module> -am package`.
 

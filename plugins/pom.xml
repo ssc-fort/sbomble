@@ -43,6 +43,7 @@
     <module>spdx-licenses</module>
     <module>license-audit</module>
     <module>minimum-elements</module>
+    <module>functionalities</module>
   </modules>
 
   <dependencies>

@@ -13,6 +13,10 @@ vulnerabilities/src/main/resources/kev.properties
 # What the SPDX fetch script leaves behind if it is interrupted while it swaps in a new release
 spdx-licenses/src/main/resources/.licensedata.*
 
+# The packages the functionalities plugin is tested against, which the root .gitignore would leave out
+!functionalities/src/test/resources/**/*.jar
+!functionalities/src/test/resources/**/*.tar.gz
+
 # Python's bytecode caches, written beside the fetch scripts
 __pycache__/
 

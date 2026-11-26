@@ -1,0 +1,76 @@
+# category	standard-library owner regex	call name regex	call kind regex	evidence detail
+structured-data	json(?:\.(?:decoder|encoder))?	load|loads|dump|dumps	.*	General JSON parsing/formatting, not object-graph serialization.
+structured-data	json(?:\.(?:decoder|encoder))?\.(?:JSONDecoder|JSONEncoder)	decode|raw_decode|encode|iterencode	.*	General JSON parsing/formatting.
+structured-data	csv	reader|writer|DictReader|DictWriter	.*	CSV structured-record parsing/formatting; stream provenance does not establish file I/O.
+structured-data	xml\.(?:etree\.ElementTree|dom\.minidom|sax)	parse|parseString|fromstring|fromstringlist|tostring|tostringlist|XML|iterparse	.*	General XML document/structure processing.
+structured-data	tomllib	load|loads	.*	TOML structured-data parsing.
+serialization	pickle|marshal	dump|dumps|load|loads	.*	Python object encoding/reconstruction; no archive or filesystem direction is inferred from a stream alone.
+filesystem-read	pathlib\.(?:Path|PosixPath|WindowsPath)	read_text|read_bytes	.*	File-content read API.
+filesystem-read	pathlib\.(?:Path|PosixPath|WindowsPath)	exists|is_file|is_dir|is_symlink|stat|lstat|owner|group|readlink|resolve	.*	Filesystem metadata/link-target query, not proof of file-content reads.
+filesystem-read	pathlib\.(?:Path|PosixPath|WindowsPath)	iterdir|glob|rglob|walk	.*	Directory listing/traversal, not proof of file-content reads.
+filesystem-read	os(?:\.path)?	stat|lstat|access|readlink|exists|lexists|isfile|isdir|islink|getsize|getmtime|getatime|getctime|realpath	.*	Filesystem metadata/permission/existence/link queries, not file-content reads.
+filesystem-read	os|glob	listdir|scandir|walk|glob|iglob	.*	Filesystem listing/traversal, not file-content reads.
+filesystem-read	io\.file	read|read1|readall|readinto|readline|readlines	.*	Content read through a receiver bound to a standard file-opening API.
+filesystem-write	pathlib\.(?:Path|PosixPath|WindowsPath)	write_text|write_bytes|touch|mkdir|unlink|rmdir|rename|replace|chmod|lchmod|symlink_to|hardlink_to	.*	Filesystem content or state mutation; no content-read direction is inferred.
+filesystem-write	os	remove|unlink|rmdir|removedirs|mkdir|makedirs|rename|renames|replace|chmod|chown|lchown|utime|link|symlink|truncate|ftruncate	.*	Filesystem deletion/creation/rename/link/metadata/content mutation.
+filesystem-write	io\.file	write|writelines|truncate	.*	File content/length mutation through a receiver bound to a standard open operation.
+filesystem-read	shutil	copy|copy2|copyfile|copytree	.*	File/directory copy source access; file copies can read contents.
+filesystem-write	shutil	copy|copy2|copyfile|copytree|move|rmtree|chown	.*	File copy destination or filesystem move/deletion/metadata mutation.
+filesystem-write	tempfile	mkstemp|mkdtemp|NamedTemporaryFile|TemporaryFile|TemporaryDirectory	.*	Creates a temporary filesystem entry; no read direction is inferred.
+persistence-caching	sqlite3	connect|Connection	.*	SQLite database connection API.
+persistence-caching	sqlite3\.Connection	execute|executemany|executescript|cursor|commit|rollback|backup|serialize|deserialize	.*	SQLite database/transaction operation.
+persistence-caching	shelve|dbm(?:\.[a-z0-9_]+)?	open	.*	Persistent key/value storage API.
+persistence-caching	functools	lru_cache|cache	.*	In-memory result caching; not disk persistence.
+configuration-secrets	os	getenv|putenv|unsetenv	.*	Reads/applies environment configuration, not process execution by itself.
+configuration-secrets	os\.environ	get|setdefault|update|pop|clear|copy	.*	Environment configuration access/mutation through an explicit callsite.
+configuration-secrets	configparser(?:\.ConfigParser)?	ConfigParser|read|read_file|read_string|read_dict|get|getint|getfloat|getboolean|write	.*	Configuration parsing/access; generic streams do not establish filesystem directions.
+logging-observability	logging(?:\.Logger)?	getLogger|basicConfig|debug|info|warning|warn|error|exception|critical|fatal|log|addHandler|setLevel	.*	Standard application logging or logger configuration.
+logging-observability	warnings	warn|warn_explicit|showwarning	.*	Runtime warning/diagnostic emission.
+logging-observability	traceback	print_exc|print_exception|format_exc|format_exception|extract_stack	.*	Exception/stack diagnostics.
+reflection-dynamic-loading	builtins	getattr|setattr|delattr|hasattr|vars|dir|globals|locals|__import__	.*	Runtime object/member/namespace inspection or dynamic import.
+reflection-dynamic-loading	importlib(?:\.util)?	import_module|reload|find_spec|module_from_spec|spec_from_file_location	.*	Dynamic module discovery/loading API.
+reflection-dynamic-loading	inspect	.+	.*	Runtime signature, object, stack, or member introspection.
+reflection-dynamic-loading	typing	get_type_hints|get_origin|get_args	.*	Runtime annotation/type metadata inspection.
+code-generation-execution	builtins	eval|exec|compile	.*	Dynamic Python expression/code compilation or evaluation; input source is not executed by the analyser.
+code-generation-execution	ast	parse	.*	Parses Python code into an AST for code-processing workflows.
+build-development	py_compile|compileall	compile|compile_dir|compile_file|compile_path	.*	Python bytecode compilation/development tooling.
+build-development	venv|ensurepip	create|EnvBuilder|bootstrap	.*	Python environment/tool provisioning API.
+process-os	subprocess	run|Popen|call|check_call|check_output|getoutput|getstatusoutput	.*	Operating-system subprocess execution; no code-generation label is inferred.
+process-os	os	system|popen|fork|forkpty|kill|killpg|exec[a-z]+|spawn[a-z]+|posix_spawn|posix_spawnp|getpid|getppid|uname|chdir|fchdir|getcwd|_exit	.*	Process execution/signaling or operating-system inspection/environment operation.
+process-os	platform	.+	.*	Operating-system/platform inspection.
+process-os	signal	signal|raise_signal|pthread_kill|kill|alarm|setitimer	.*	Signal/timer interaction with operating-system processes.
+network-client	urllib\.request	urlopen|urlretrieve	.*	URL-opening client API; protocol/handler choice is runtime-dependent. Known file/data/blob literals are excluded.
+network-client	http\.client\.(?:HTTPConnection|HTTPSConnection)	connect|request|send|getresponse	.*	Standard HTTP client transport operation.
+network-client	socket	create_connection|getaddrinfo|gethostbyname|gethostbyname_ex	.*	Outbound socket creation or hostname/address resolution.
+network-client	socket\.socket	connect|connect_ex	.*	Outbound socket connection API.
+network-server	socket\.socket	listen|accept	.*	Socket listener or incoming-connection acceptance.
+network-server	asyncio	start_server|start_unix_server	.*	Starts an asynchronous server listener.
+network-client	asyncio	open_connection|open_unix_connection	.*	Opens an asynchronous client connection.
+messaging-ipc	multiprocessing	Pipe|Queue|SimpleQueue|JoinableQueue	.*	Interprocess pipe or queue creation.
+messaging-ipc	multiprocessing\.connection	Client|Listener	.*	Interprocess connection/listener API.
+concurrency-scheduling	asyncio	run|create_task|ensure_future|gather|wait|wait_for|sleep|TaskGroup|Semaphore|Lock|Event|Queue	.*	Asynchronous scheduling/task coordination.
+concurrency-scheduling	threading(?:\.[A-Za-z_]+)?|multiprocessing(?:\.(?:Process|Pool))?|concurrent\.futures(?:\.[A-Za-z_]+)?	Thread|Timer|Process|Pool|ThreadPoolExecutor|ProcessPoolExecutor|Lock|RLock|Condition|Event|Semaphore|start|join|acquire|release|wait|notify|notify_all|submit|map|shutdown	.*	Standard thread/process task coordination or synchronization.
+concurrency-scheduling	time	sleep	.*	Pauses/schedules execution.
+cryptography	hashlib	md5|sha1|sha224|sha256|sha384|sha512|sha3_[0-9]+|shake_[0-9]+|blake2b|blake2s|new|pbkdf2_hmac|scrypt|file_digest	.*	Cryptographic hashing/key derivation; algorithm suitability is unassessed.
+cryptography	hmac|secrets	new|digest|compare_digest|token_bytes|token_hex|token_urlsafe|randbelow|randbits|choice	.*	MAC/secure random/token generation or constant-time comparison.
+cryptography	ssl(?:\.SSLContext)?	create_default_context|SSLContext|load_cert_chain|load_verify_locations|wrap_socket	.*	TLS cryptographic context/certificate operation; connection role is not inferred.
+binary-archives	base64|binascii|struct	.+	.*	Explicit binary/base64/hex/packed-data encoding or decoding; not object serialization by itself.
+binary-archives	zlib|gzip|bz2|lzma|zipfile(?:\.ZipFile)?|tarfile(?:\.TarFile)?	compress|decompress|open|GzipFile|BZ2File|LZMAFile|ZipFile|TarFile|extract|extractall|add|write|writestr|read|namelist|infolist|iterdir	.*	Compression/archive operation; generic file objects alone do not establish a filesystem direction.
+binary-archives	io\.BytesIO	getvalue|read|write|readinto	.*	In-memory byte-buffer processing; no filesystem direction is implied.
+text-processing	re	compile|match|fullmatch|search|findall|finditer|split|sub|subn|escape	.*	Regular-expression/text processing; regex compilation is not code execution.
+text-processing	builtins\.str	split|rsplit|splitlines|join|replace|strip|lstrip|rstrip|lower|upper|casefold|find|index|format|encode	.*	String processing/encoding on a statically identified string receiver.
+text-processing	shlex|textwrap|unicodedata|codecs	.+	.*	Text tokenization, formatting, Unicode, or character-encoding operation.
+collections-algorithms	builtins	sorted|reversed|iter|next|map|filter|zip|enumerate|list|dict|set|frozenset|tuple	.*	In-memory collection/iterator utility; not persistent storage.
+collections-algorithms	collections(?:\.(?:deque|Counter|defaultdict|OrderedDict))?|itertools|heapq|bisect	.+	.*	In-memory data structure/algorithm/iterator operation.
+time-localization	datetime(?:\.(?:date|datetime|time|timedelta))?|calendar|zoneinfo|locale|gettext|time	now|today|fromtimestamp|strptime|strftime|date|datetime|time|timedelta|time_ns|monotonic|perf_counter|localtime|gmtime|ZoneInfo|setlocale|localeconv|gettext|ngettext|translation|month|calendar	.*	Date/time, timezone, locale, or translation operation.
+numerical-data-ml	math|cmath|statistics|decimal(?:\.Decimal)?|fractions(?:\.Fraction)?|random	.+	.*	Standard numerical/statistical/pseudorandom operation; this alone does not establish ML functionality.
+native-hardware	ctypes(?:\.(?:cdll|windll|oledll|pydll))?	CDLL|WinDLL|OleDLL|PyDLL|LoadLibrary|cast|memmove|memset|string_at|wstring_at	.*	Foreign/native library or direct-memory operation.
+native-hardware	mmap	mmap	.*	Memory mapping API; filesystem direction depends on descriptor/access mode and is not inferred.
+testing-verification	unittest(?:\.(?:TestCase|TestSuite|TestLoader|TextTestRunner))?|doctest	main|TestCase|TestSuite|TestLoader|TextTestRunner|assert[A-Za-z]+|fail|run|discover|loadTestsFrom[A-Za-z]+|testmod|testfile|run_docstring_examples	.*	Standard test/assertion/doctest framework operation.
+ui-rendering-templates	builtins	input|print	.*	Standard interactive/input or textual user-output operation; not file I/O by itself.
+collections-algorithms	builtins\.(?:dict|list|set|tuple)	get|setdefault|update|pop|popitem|clear|keys|values|items|append|extend|insert|remove|sort|reverse|index|count|add|discard|union|intersection	.*	In-memory collection operation on a statically identified standard receiver.
+application-composition	atexit	register|unregister	.*	Application exit/lifecycle hook registration.
+media-documents	wave	open	.*	Standard WAV audio-format reader/writer API; no filesystem direction is inferred without independent evidence.
+ui-rendering-templates	tkinter(?:\.[A-Za-z_]+)?	Tk|Toplevel|Frame|Label|Button|Entry|Canvas|Text|mainloop|pack|grid|place|configure|bind	.*	Standard Tk GUI/widget construction or interaction, where available.
+ui-rendering-templates	argparse(?:\.ArgumentParser)?	ArgumentParser|add_argument|add_subparsers|parse_args|parse_known_args|print_help|format_help|print_usage	.*	Standard command-line parsing/help/user-interface API.
+text-processing	builtins\.(?:bytes|bytearray)	decode|split|rsplit|splitlines|join|replace|strip|lower|upper	.*	Byte-string text/token/character-decoding operation on an identified standard receiver.
