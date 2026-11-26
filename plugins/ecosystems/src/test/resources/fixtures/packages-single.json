@@ -1,0 +1,51 @@
+[
+  {
+    "id": 12345,
+    "name": "base62",
+    "ecosystem": "npm",
+    "namespace": null,
+    "description": "JavaScript Base62 encode/decoder",
+    "homepage": "https://github.com/base62/base62.js",
+    "licenses": "MIT",
+    "normalized_licenses": ["MIT"],
+    "repository_url": "https://github.com/base62/base62.js",
+    "keywords_array": ["base62", "encode", "decode", "number"],
+    "status": null,
+    "versions_count": 18,
+    "latest_release_number": "2.0.2",
+    "downloads": 1580000,
+    "downloads_period": "last-month",
+    "dependent_packages_count": 54,
+    "dependent_repos_count": 3400,
+    "repo_metadata": {
+      "full_name": "base62/base62.js",
+      "stargazers_count": 158,
+      "forks_count": 24,
+      "open_issues_count": 0,
+      "subscribers_count": 9,
+      "language": "JavaScript",
+      "archived": false,
+      "tags": [
+        {"name": "v2.0.2", "sha": "aaa"},
+        {"name": "v2.0.1", "sha": "bbb"},
+        {"name": "v2.0.0", "sha": "ccc"}
+      ],
+      "scorecard": {
+        "score": 3.3,
+        "checks": [{"name": "Maintained", "score": 0}, {"name": "Branch-Protection", "score": 0}]
+      }
+    },
+    "maintainers": [
+      {"uuid": "11", "login": "andrewnez", "name": "Andrew Nesbitt"},
+      {"uuid": "12", "login": "fnd", "name": null}
+    ],
+    "advisories": [],
+    "versions_url": "https://packages.ecosyste.ms/api/v1/registries/npmjs.org/packages/base62/versions",
+    "registry": {
+      "name": "npmjs.org",
+      "url": "https://www.npmjs.com",
+      "ecosystem": "npm"
+    },
+    "purl": "pkg:npm/base62"
+  }
+]

@@ -1,0 +1,22 @@
+# The data the providers bundle. Large and regenerable, so not committed: run the module's fetch-data
+# script, or scripts/fetch-data.py for all of them, before building. The SPDX license data is the
+# exception and is committed.
+ecosystems/src/main/resources/critical-packages.db*
+reproducible-central/src/main/resources/reproducible-central/
+reproducible-central/src/main/resources/reproducible-central.properties
+vulnerabilities/src/main/resources/ghsa/
+vulnerabilities/src/main/resources/cve2ghsa.tsv
+vulnerabilities/src/main/resources/ghsa.properties
+vulnerabilities/src/main/resources/kev/
+vulnerabilities/src/main/resources/kev.properties
+
+# What the SPDX fetch script leaves behind if it is interrupted while it swaps in a new release
+spdx-licenses/src/main/resources/.licensedata.*
+
+# Python's bytecode caches, written beside the fetch scripts
+__pycache__/
+
+# The local copies the fetch scripts download and build the data from
+reproducible-central/.reproducible-central
+vulnerabilities/.ghsa
+vulnerabilities/.kev

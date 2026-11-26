@@ -1,0 +1,159 @@
+# How a license string is mapped onto the licenses of the SPDX license list.
+#
+#   category <TAB> license string <TAB> expected license ids, comma separated, or "-" for no match
+#
+# Blank lines and lines starting with # are ignored. In the license string, \n is a newline, \t a tab
+# and \\ a backslash -- a document really does write a newline into its license field.
+#
+# Provenance, where a case has any. The documents are the ones in sbomble's example-sboms folder.
+#
+#   from <document>   the string is written in a license field of that document, exactly as it is here
+#   via <document>    the string is not in the document; it is the license node id sbomble arrives at
+#                     after reading that document's license field, which is what this plugin is asked
+#
+# A case with no marker is not from a document: it is here to pin down a rule.
+#
+# ---------------------------------------------------------------------------------------------------
+# simple -- an identifier or a name of the license list, naming exactly one license
+# ---------------------------------------------------------------------------------------------------
+#
+# the identifier, which is what a license node is normally known by
+# (from yamf, from xshady-log4shell; also via daleq)
+simple	Apache-2.0	Apache-2.0
+# (from yamf; also via daleq)
+simple	BSD-3-Clause	BSD-3-Clause
+simple	EPL-2.0	EPL-2.0
+simple	MIT	MIT
+# (via daleq, which writes it wrapped as "(MirOS)")
+simple	MirOS	MirOS
+#
+simple	0BSD	0BSD
+simple	CC-BY-4.0	CC-BY-4.0
+simple	GPL-2.0-only	GPL-2.0-only
+simple	LGPL-3.0-or-later	LGPL-3.0-or-later
+#
+# an identifier spdx has deprecated is still an identifier, and still answers
+simple	GPL-2.0	GPL-2.0
+#
+# the name, which is what a license the server does not recognise is known by
+simple	Apache License 2.0	Apache-2.0
+simple	MIT License	MIT
+simple	Eclipse Public License 2.0	EPL-2.0
+simple	The MirOS Licence	MirOS
+simple	BSD Zero Clause License	0BSD
+simple	Creative Commons Attribution 4.0 International	CC-BY-4.0
+#
+# spdx names this license "Common Public Attribution License 1.0", so the name without the version is not
+# one the list has -- but only one license carries it, so nothing was left open and it answers flat, like
+# any other license. It is the case that says ambiguity means more than one candidate, not merely that a
+# version had to be taken off the name.
+simple	Common Public Attribution License	CPAL-1.0
+#
+# a name two licenses share resolves to the one that is current, not to the deprecated GPL-2.0
+simple	GNU General Public License v2.0 only	GPL-2.0-only
+#
+# case and surrounding space do not matter
+simple	mit	MIT
+simple	APACHE-2.0	Apache-2.0
+simple	  MIT  	MIT
+#
+# nothing the license list has
+# (from yamf, written as a license name rather than an id -- spdx has no license called that)
+simple	Public-Domain	-
+# (via daleq) a real license, but spdx lists it as Unicode-DFS-2016 and Unicode-TOU, not under this name
+simple	Unicode/ICU License	-
+#
+simple	NOASSERTION	-
+simple	NONE	-
+simple	LicenseRef-something	-
+simple	Weird Corp Community License	-
+#
+# ---------------------------------------------------------------------------------------------------
+# unversioned -- a name that does not say which version of the license it means, so every version of it
+# ---------------------------------------------------------------------------------------------------
+#
+# (via daleq) what is left of javaparser's license field once the expression is read: the document writes
+# "(GNU Lesser General Public License OR Apache License OR  Version 2.0)", and this is one of the two
+# licenses the server makes of it
+unversioned	GNU Lesser General Public License	LGPL-2.1-only,LGPL-2.1-or-later,LGPL-3.0-only,LGPL-3.0-or-later
+#
+unversioned	GNU General Public License	GPL-1.0-only,GPL-1.0-or-later,GPL-2.0-only,GPL-2.0-or-later,GPL-3.0-only,GPL-3.0-or-later
+unversioned	Academic Free License	AFL-1.1,AFL-1.2,AFL-2.0,AFL-2.1,AFL-3.0
+unversioned	Apple Public Source License	APSL-1.0,APSL-1.1,APSL-1.2,APSL-2.0
+unversioned	Open Software License	OSL-1.0,OSL-1.1,OSL-2.0,OSL-2.1,OSL-3.0
+unversioned	GNU Library General Public License	LGPL-2.0-only,LGPL-2.0-or-later
+#
+# the deprecated GFDL-1.1, GFDL-1.2 and GFDL-1.3 are named without "only" or "or later", so they are
+# names of their own rather than duplicates -- they are left out because the family has current versions
+unversioned	GNU Free Documentation License	GFDL-1.1-only,GFDL-1.1-or-later,GFDL-1.2-only,GFDL-1.2-or-later,GFDL-1.3-only,GFDL-1.3-or-later
+#
+# a name that says the version but not whether later ones are meant is unversioned in the same way
+unversioned	GNU General Public License v2.0	GPL-2.0-only,GPL-2.0-or-later
+#
+# ---------------------------------------------------------------------------------------------------
+# expression -- the license field written as an expression. Only the wrapping is taken off: reading an
+# expression belongs to the server, which splits one before a license node is ever made of it.
+# ---------------------------------------------------------------------------------------------------
+#
+# (from daleq) wrapping an identifier, which is what cdxgen writes where the pom names an spdx id
+expression	(Apache-2.0)	Apache-2.0
+expression	(BSD-3-Clause)	BSD-3-Clause
+expression	(MIT)	MIT
+expression	(MirOS)	MirOS
+#
+# wrapped more than once, and quoted
+expression	((MIT))	MIT
+expression	"MIT"	MIT
+expression	("Apache-2.0")	Apache-2.0
+#
+# (from daleq) a name rather than an identifier, and not one the license list has. The server reads these
+# through its own dictionary -- "The MIT License" is the MIT License to it, and it knows the loose ways a
+# version is written -- and this plugin is asked about what that produced, not about this.
+expression	(Apache 2.0)	-
+expression	(The MIT License)	-
+expression	(The BSD License)	-
+expression	(Eclipse Public License v2.0)	-
+expression	(Unicode/ICU License)	-
+#
+# (from daleq) parentheses inside the value are part of the name and are not taken off
+expression	(BSD 3-Clause "New" or "Revised" License (BSD-3-Clause))	-
+#
+# (from daleq) an operator is not this plugin's business, whoever wrote it. cdxgen made these by joining
+# the license names of a pom with OR and splitting one of them on its comma, so they are not expressions
+# at all -- note the doubled space where the comma was.
+expression	(The Apache License OR  Version 2.0)	-
+expression	(Apache License OR  Version 2.0)	-
+expression	(GNU Lesser General Public License OR Apache License OR  Version 2.0)	-
+#
+# and the same where the expression is well formed: this plugin does not read one either way
+expression	MIT OR Apache-2.0	-
+expression	Apache-2.0 AND MIT	-
+expression	GPL-2.0-only WITH Classpath-exception-2.0	-
+expression	Apache-2.0 AND (MIT OR GPL-2.0-only)	-
+#
+# (from daleq) an empty yaml list, which a tool left in the license field
+expression	(--- []\n)	-
+#
+# ---------------------------------------------------------------------------------------------------
+# unversioned-expression -- the two together: a wrapped name that does not say which version it means.
+# The wrapping comes off first and what is left is looked for among the unversioned names, so the answer
+# is an array, and the name it reports as matched is the unwrapped string rather than the written one.
+# ---------------------------------------------------------------------------------------------------
+#
+# daleq's javaparser license is where the unwrapped form comes from, but no document writes these two
+# strings: they are what cdxgen would have produced had it wrapped a single name rather than joining two
+unversioned-expression	(GNU Lesser General Public License)	LGPL-2.1-only,LGPL-2.1-or-later,LGPL-3.0-only,LGPL-3.0-or-later
+unversioned-expression	(GNU General Public License)	GPL-1.0-only,GPL-1.0-or-later,GPL-2.0-only,GPL-2.0-or-later,GPL-3.0-only,GPL-3.0-or-later
+#
+# wrapped twice, and quoted rather than parenthesised
+unversioned-expression	((Academic Free License))	AFL-1.1,AFL-1.2,AFL-2.0,AFL-2.1,AFL-3.0
+unversioned-expression	"GNU Free Documentation License"	GFDL-1.1-only,GFDL-1.1-or-later,GFDL-1.2-only,GFDL-1.2-or-later,GFDL-1.3-only,GFDL-1.3-or-later
+#
+# the wrapping and the surrounding space both come off
+unversioned-expression	  (Apple Public Source License)  	APSL-1.0,APSL-1.1,APSL-1.2,APSL-2.0
+#
+# a name that says the version but not whether later ones are meant, wrapped
+unversioned-expression	(GNU General Public License v2.0)	GPL-2.0-only,GPL-2.0-or-later
+#
+# the wrapping comes off, but an operator still does not, so this names no license at all
+unversioned-expression	(GNU General Public License OR MIT)	-

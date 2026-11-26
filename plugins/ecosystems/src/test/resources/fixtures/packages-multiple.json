@@ -1,0 +1,24 @@
+[
+  {
+    "name": "left-pad",
+    "ecosystem": "npm",
+    "description": "String left pad",
+    "repository_url": "https://github.com/left-pad/left-pad",
+    "licenses": "WTFPL",
+    "normalized_licenses": ["WTFPL"],
+    "latest_release_number": "1.3.0",
+    "registry": {"name": "npmjs.org"},
+    "purl": "pkg:npm/left-pad"
+  },
+  {
+    "name": "left-pad",
+    "ecosystem": "cargo",
+    "description": "Left pad a string",
+    "repository_url": "https://github.com/left-pad/left-pad",
+    "licenses": "MIT",
+    "normalized_licenses": ["MIT"],
+    "latest_release_number": "0.1.0",
+    "registry": {"name": "crates.io"},
+    "purl": "pkg:cargo/left-pad"
+  }
+]

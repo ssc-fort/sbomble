@@ -22,23 +22,25 @@ in `server/src/main/resources/application.properties`.
 
 ```
 .         io.github.jensdietrich:sbomble-parent -- the aggregator, packaging pom. Builds nothing of its
-          own; `mvn package` and `mvn install` here build both modules below.
+          own; `mvn package` and `mvn install` here build the modules below.
 spi/      io.github.jensdietrich:sbomble-spi -- io.sbomble.spi and the io.sbomble.model types its
           methods speak in. A plain library, slf4j its only dependency, knows nothing of the server.
           This is what a plugin is built against.
 server/   io.github.jensdietrich:sbomble-server -- the server. Depends on sbomble-spi, and holds
           io.sbomble.spi.sbom, the providers that answer from the document, which are implementations
           of the interface rather than part of it.
+plugins/  io.github.jensdietrich:sbomble-plugins -- the plugins, one module and one jar each, built
+          against the sbomble-spi of the same build. Not released with the two above.
 ```
 
-Both are released together from the root aggregator. The split is what makes the interface usable as a
+The SPI and the server are released together from the root aggregator. The split is what makes the interface usable as a
 compile dependency: an executable jar keeps its classes under `BOOT-INF/classes`, where a compiler cannot
 find them, so the server could never be the artifact a plugin is written against.
 
 #### Artifact names and file names
 
 The server is published as **`sbomble-server`**, not `sbomble`. The coordinates name a component and
-there are now three of them, so `sbomble-server-0.0.7.jar` in a repository says which one it is where a
+there are several of them, so `sbomble-server-0.0.7.jar` in a repository says which one it is where a
 bare `sbomble-0.0.7.jar` would not -- and until 0.0.6 the artifact under that name was the executable jar,
 which is not usable as a dependency at all.
 
@@ -823,7 +825,7 @@ java -Dloader.path=ext -jar server/target/sbomble.jar example-sboms/daleq.json
 An analysis is a plugin of the same kind: `io.sbomble.spi.Analysis` with its own `META-INF/services`
 entry, built and deployed exactly as above. The example plugin carries one of each.
 
-`mvn install` at the root installs both artifacts; a plugin developed outside this repository resolves
+`mvn install` at the root installs the SPI, the server and the plugins; a plugin developed outside this repository resolves
 `sbomble-spi` from GitHub Packages instead and needs no local build of sbomble at all. The scope of the
 dependency is `provided`: the server brings the interface with it, and a plugin that bundled its own copy
 would implement interfaces the server does not recognise.

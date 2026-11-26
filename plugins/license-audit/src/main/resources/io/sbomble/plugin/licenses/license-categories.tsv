@@ -1,0 +1,796 @@
+# The license categories of the ScanCode LicenseDB, extracted from
+# https://scancode-licensedb.aboutcode.org/index.json by scripts/extract-license-categories.py.
+# Generated with ScanCode toolkit 33.0.0rc1 on 2026-11-03, from SPDX license list 3.28.
+#
+# The data is CC-BY-4.0, (c) nexB Inc. and others, and the categories are
+# the curators' judgment rather than a classification SPDX publishes.
+# Columns: the SPDX id, the category as the LicenseDB writes it, and
+# whether the entry is an exception rather than a license.
+#
+# spdxId	category	exception
+0BSD	Permissive	false
+389-exception	Copyleft Limited	true
+3D-Slicer-1.0	Permissive	false
+AAL	Permissive	false
+Abstyles	Permissive	false
+AdaCore-doc	Permissive	false
+Adobe-2006	Permissive	false
+Adobe-Display-PostScript	Permissive	false
+Adobe-Glyph	Permissive	false
+Adobe-Utopia	Permissive	false
+ADSL	Permissive	false
+Advanced-Cryptics-Dictionary	Permissive	false
+AFL-1.1	Permissive	false
+AFL-1.2	Permissive	false
+AFL-2.0	Permissive	false
+AFL-2.1	Permissive	false
+AFL-3.0	Permissive	false
+Afmparse	Permissive	false
+AGPL-1.0-only	Copyleft	false
+AGPL-1.0-or-later	Copyleft	false
+AGPL-3.0-only	Copyleft	false
+AGPL-3.0-or-later	Copyleft	false
+Aladdin	Non-Commercial	false
+ALGLIB-Documentation	Permissive	false
+AMD-newlib	Permissive	false
+AMDPLPA	Permissive	false
+AML	Permissive	false
+AML-glslang	Permissive	false
+AMPAS	Permissive	false
+ANTLR-PD	Permissive	false
+ANTLR-PD-fallback	Public Domain	false
+any-OSI	Unstated License	false
+any-OSI-perl-modules	Unstated License	false
+Apache-1.0	Permissive	false
+Apache-1.1	Permissive	false
+Apache-2.0	Permissive	false
+APAFML	Permissive	false
+APL-1.0	Copyleft	false
+App-s2p	Permissive	false
+APSL-1.0	Copyleft Limited	false
+APSL-1.1	Copyleft Limited	false
+APSL-1.2	Copyleft Limited	false
+APSL-2.0	Copyleft Limited	false
+Arphic-1999	Copyleft	false
+Artistic-1.0	Copyleft Limited	false
+Artistic-1.0-cl8	Copyleft Limited	false
+Artistic-1.0-Perl	Copyleft Limited	false
+Artistic-2.0	Copyleft Limited	false
+Artistic-dist	Copyleft Limited	false
+Aspell-RU	Permissive	false
+Asterisk-exception	Copyleft	true
+Asterisk-linking-protocols-exception	Copyleft Limited	true
+ASWF-Digital-Assets-1.0	Free Restricted	false
+ASWF-Digital-Assets-1.1	Free Restricted	false
+Autoconf-exception-2.0	Copyleft Limited	true
+Autoconf-exception-3.0	Copyleft Limited	true
+Autoconf-exception-generic	Copyleft Limited	true
+Autoconf-exception-generic-3.0	Copyleft Limited	true
+Autoconf-exception-macro	Copyleft Limited	true
+Baekmuk	Permissive	false
+Bahyph	Permissive	false
+Barr	Permissive	false
+bcrypt-Solar-Designer	Permissive	false
+Beerware	Permissive	false
+Bison-exception-1.24	Copyleft Limited	true
+Bison-exception-2.2	Copyleft Limited	true
+Bitstream-Charter	Permissive	false
+Bitstream-Vera	Permissive	false
+BitTorrent-1.0	Copyleft Limited	false
+BitTorrent-1.1	Copyleft Limited	false
+blessing	Public Domain	false
+BlueOak-1.0.0	Permissive	false
+Boehm-GC	Permissive	false
+Boehm-GC-without-fee	Permissive	false
+BOLA-1.1	Permissive	false
+Bootloader-exception	Copyleft Limited	true
+Borceux	Permissive	false
+Brian-Gladman-2-Clause	Permissive	false
+Brian-Gladman-3-Clause	Permissive	false
+BSD-1-Clause	Permissive	false
+BSD-2-Clause	Permissive	false
+BSD-2-Clause-Darwin	Permissive	false
+BSD-2-Clause-first-lines	Permissive	false
+BSD-2-Clause-Patent	Permissive	false
+BSD-2-Clause-pkgconf-disclaimer	Permissive	false
+BSD-2-Clause-Views	Permissive	false
+BSD-3-Clause	Permissive	false
+BSD-3-Clause-acpica	Permissive	false
+BSD-3-Clause-Attribution	Permissive	false
+BSD-3-Clause-Clear	Permissive	false
+BSD-3-Clause-flex	Permissive	false
+BSD-3-Clause-HP	Permissive	false
+BSD-3-Clause-LBNL	Permissive	false
+BSD-3-Clause-Modification	Permissive	false
+BSD-3-Clause-No-Military-License	Free Restricted	false
+BSD-3-Clause-No-Nuclear-License	Free Restricted	false
+BSD-3-Clause-No-Nuclear-License-2014	Free Restricted	false
+BSD-3-Clause-No-Nuclear-Warranty	Free Restricted	false
+BSD-3-Clause-Open-MPI	Permissive	false
+BSD-3-Clause-Sun	Permissive	false
+BSD-3-Clause-Tso	Permissive	false
+BSD-4-Clause	Permissive	false
+BSD-4-Clause-Shortened	Permissive	false
+BSD-4-Clause-UC	Permissive	false
+BSD-4.3RENO	Permissive	false
+BSD-4.3TAHOE	Permissive	false
+BSD-Advertising-Acknowledgement	Permissive	false
+BSD-Attribution-HPND-disclaimer	Permissive	false
+BSD-Inferno-Nettverk	Permissive	false
+BSD-Mark-Modifications	Permissive	false
+BSD-Protection	Copyleft	false
+BSD-Source-beginning-file	Permissive	false
+BSD-Source-Code	Permissive	false
+BSD-Systemics	Permissive	false
+BSD-Systemics-W3Works	Permissive	false
+BSL-1.0	Permissive	false
+Buddy	Permissive	false
+BUSL-1.1	Source-available	false
+bzip2-1.0.6	Permissive	false
+C-UDA-1.0	Free Restricted	false
+CAL-1.0	Copyleft	false
+CAL-1.0-Combined-Work-Exception	Copyleft Limited	false
+Caldera	Free Restricted	false
+Caldera-no-preamble	Permissive	false
+CAPEC-tou	Permissive	false
+Catharon	Permissive	false
+CATOSL-1.1	Copyleft Limited	false
+CC-BY-1.0	Permissive	false
+CC-BY-2.0	Permissive	false
+CC-BY-2.5	Permissive	false
+CC-BY-2.5-AU	Permissive	false
+CC-BY-3.0	Permissive	false
+CC-BY-3.0-AT	Permissive	false
+CC-BY-3.0-AU	Permissive	false
+CC-BY-3.0-DE	Permissive	false
+CC-BY-3.0-IGO	Permissive	false
+CC-BY-3.0-NL	Permissive	false
+CC-BY-3.0-US	Permissive	false
+CC-BY-4.0	Permissive	false
+CC-BY-NC-1.0	Non-Commercial	false
+CC-BY-NC-2.0	Non-Commercial	false
+CC-BY-NC-2.5	Non-Commercial	false
+CC-BY-NC-3.0	Non-Commercial	false
+CC-BY-NC-3.0-DE	Non-Commercial	false
+CC-BY-NC-4.0	Non-Commercial	false
+CC-BY-NC-ND-1.0	Non-Commercial	false
+CC-BY-NC-ND-2.0	Non-Commercial	false
+CC-BY-NC-ND-2.5	Non-Commercial	false
+CC-BY-NC-ND-3.0	Non-Commercial	false
+CC-BY-NC-ND-3.0-DE	Non-Commercial	false
+CC-BY-NC-ND-3.0-IGO	Non-Commercial	false
+CC-BY-NC-ND-4.0	Non-Commercial	false
+CC-BY-NC-SA-1.0	Non-Commercial	false
+CC-BY-NC-SA-2.0	Non-Commercial	false
+CC-BY-NC-SA-2.0-DE	Non-Commercial	false
+CC-BY-NC-SA-2.0-FR	Non-Commercial	false
+CC-BY-NC-SA-2.0-UK	Non-Commercial	false
+CC-BY-NC-SA-2.5	Non-Commercial	false
+CC-BY-NC-SA-3.0	Non-Commercial	false
+CC-BY-NC-SA-3.0-DE	Non-Commercial	false
+CC-BY-NC-SA-3.0-IGO	Non-Commercial	false
+CC-BY-NC-SA-4.0	Non-Commercial	false
+CC-BY-ND-1.0	Source-available	false
+CC-BY-ND-2.0	Source-available	false
+CC-BY-ND-2.5	Source-available	false
+CC-BY-ND-3.0	Source-available	false
+CC-BY-ND-3.0-DE	Source-available	false
+CC-BY-ND-4.0	Source-available	false
+CC-BY-SA-1.0	Copyleft Limited	false
+CC-BY-SA-2.0	Copyleft Limited	false
+CC-BY-SA-2.0-UK	Copyleft Limited	false
+CC-BY-SA-2.1-JP	Copyleft Limited	false
+CC-BY-SA-2.5	Copyleft Limited	false
+CC-BY-SA-3.0	Copyleft Limited	false
+CC-BY-SA-3.0-AT	Copyleft Limited	false
+CC-BY-SA-3.0-DE	Copyleft Limited	false
+CC-BY-SA-3.0-IGO	Copyleft Limited	false
+CC-BY-SA-4.0	Copyleft Limited	false
+CC-PDDC	Public Domain	false
+CC-PDM-1.0	Public Domain	false
+CC-SA-1.0	Copyleft	false
+CC0-1.0	Public Domain	false
+CDDL-1.0	Copyleft Limited	false
+CDDL-1.1	Copyleft Limited	false
+CDL-1.0	Copyleft Limited	false
+CDLA-Permissive-1.0	Permissive	false
+CDLA-Permissive-2.0	Permissive	false
+CDLA-Sharing-1.0	Copyleft Limited	false
+CECILL-1.0	Copyleft	false
+CECILL-1.1	Copyleft Limited	false
+CECILL-2.0	Copyleft Limited	false
+CECILL-2.1	Copyleft Limited	false
+CECILL-B	Permissive	false
+CECILL-C	Copyleft	false
+CERN-OHL-1.1	Permissive	false
+CERN-OHL-1.2	Permissive	false
+CERN-OHL-P-2.0	Permissive	false
+CERN-OHL-S-2.0	Copyleft	false
+CERN-OHL-W-2.0	Copyleft Limited	false
+CFITSIO	Permissive	false
+CGAL-linking-exception	Copyleft Limited	true
+check-cvs	Permissive	false
+checkmk	Permissive	false
+ClArtistic	Copyleft Limited	false
+Classpath-exception-2.0	Copyleft Limited	true
+Classpath-exception-2.0-short	Copyleft Limited	true
+Clips	Permissive	false
+CLISP-exception-2.0	Copyleft Limited	true
+CMU-Mach	Permissive	false
+CMU-Mach-nodoc	Permissive	false
+CNRI-Jython	Permissive	false
+CNRI-Python	Permissive	false
+CNRI-Python-GPL-Compatible	Permissive	false
+COIL-1.0	Permissive	false
+Community-Spec-1.0	Permissive	false
+Condor-1.1	Permissive	false
+copyleft-next-0.3.0	Copyleft	false
+copyleft-next-0.3.1	Copyleft	false
+Cornell-Lossless-JPEG	Permissive	false
+CPAL-1.0	Copyleft	false
+CPL-1.0	Copyleft Limited	false
+CPOL-1.02	Free Restricted	false
+Cronyx	Permissive	false
+Crossword	Permissive	false
+CryptoSwift	Permissive	false
+cryptsetup-OpenSSL-exception	Copyleft	true
+CrystalStacker	Permissive	false
+CUA-OPL-1.0	Copyleft Limited	false
+Cube	Permissive	false
+curl	Permissive	false
+cve-tou	Permissive	false
+D-FSL-1.0	Copyleft	false
+DEC-3-Clause	Permissive	false
+diffmark	Public Domain	false
+Digia-Qt-LGPL-exception-1.1	Copyleft Limited	true
+DigiRule-FOSS-exception	Copyleft Limited	true
+DL-DE-BY-2.0	Permissive	false
+DL-DE-ZERO-2.0	Permissive	false
+DOC	Permissive	false
+DocBook-DTD	Permissive	false
+DocBook-Schema	Permissive	false
+DocBook-Stylesheet	Permissive	false
+DocBook-XML	Permissive	false
+Dotseqn	Permissive	false
+DRL-1.0	Permissive	false
+DRL-1.1	Permissive	false
+DSDP	Permissive	false
+dtoa	Permissive	false
+dvipdfm	Permissive	false
+ECL-1.0	Permissive	false
+ECL-2.0	Permissive	false
+eCos-2.0	Copyleft Limited	true
+eCos-exception-2.0	Copyleft Limited	true
+EFL-1.0	Permissive	false
+EFL-2.0	Permissive	false
+eGenix	Permissive	false
+Elastic-2.0	Source-available	false
+Entessa	Permissive	false
+EPICS	Permissive	false
+EPL-1.0	Copyleft Limited	false
+EPL-2.0	Copyleft Limited	false
+erlang-otp-linking-exception	Copyleft Limited	true
+ErlPL-1.1	Copyleft	false
+ESA-PL-permissive-2.4	Permissive	false
+ESA-PL-strong-copyleft-2.4	Copyleft	false
+ESA-PL-weak-copyleft-2.4	Copyleft Limited	false
+etalab-2.0	Permissive	false
+EUDatagrid	Permissive	false
+EUPL-1.0	Copyleft	false
+EUPL-1.1	Copyleft Limited	false
+EUPL-1.2	Copyleft Limited	false
+Eurosym	Copyleft Limited	false
+Fair	Permissive	false
+Fawkes-Runtime-exception	Copyleft Limited	true
+FBM	Permissive	false
+FDK-AAC	Copyleft Limited	false
+Ferguson-Twofish	Permissive	false
+FLTK-exception	Copyleft Limited	true
+fmt-exception	Permissive	true
+Font-exception-2.0	Copyleft Limited	true
+Frameworx-1.0	Copyleft Limited	false
+FreeBSD-DOC	Permissive	false
+FreeImage	Copyleft Limited	false
+freertos-exception-2.0	Copyleft Limited	true
+FSFAP	Permissive	false
+FSFAP-no-warranty-disclaimer	Permissive	false
+FSFUL	Public Domain	false
+FSFULLR	Permissive	false
+FSFULLRSD	Permissive	false
+FSFULLRWD	Permissive	false
+FSL-1.1-ALv2	Non-Commercial	false
+FSL-1.1-MIT	Non-Commercial	false
+FTL	Permissive	false
+Furuseth	Permissive	false
+fwlw	Permissive	false
+Game-Programming-Gems	Permissive	false
+GCC-exception-2.0	Copyleft Limited	true
+GCC-exception-2.0-note	Copyleft Limited	true
+GCC-exception-3.1	Copyleft Limited	true
+GCR-docs	Copyleft Limited	false
+GD	Permissive	false
+generic-xts	Permissive	false
+GFDL-1.1-invariants-only	Copyleft Limited	false
+GFDL-1.1-invariants-or-later	Copyleft Limited	false
+GFDL-1.1-no-invariants-only	Copyleft Limited	false
+GFDL-1.1-no-invariants-or-later	Copyleft Limited	false
+GFDL-1.1-only	Copyleft Limited	false
+GFDL-1.1-or-later	Copyleft Limited	false
+GFDL-1.2-invariants-only	Copyleft Limited	false
+GFDL-1.2-invariants-or-later	Copyleft Limited	false
+GFDL-1.2-no-invariants-only	Copyleft Limited	false
+GFDL-1.2-no-invariants-or-later	Copyleft Limited	false
+GFDL-1.2-only	Copyleft Limited	false
+GFDL-1.2-or-later	Copyleft Limited	false
+GFDL-1.3-invariants-only	Copyleft Limited	false
+GFDL-1.3-invariants-or-later	Copyleft Limited	false
+GFDL-1.3-no-invariants-only	Copyleft Limited	false
+GFDL-1.3-no-invariants-or-later	Copyleft Limited	false
+GFDL-1.3-only	Copyleft Limited	false
+GFDL-1.3-or-later	Copyleft Limited	false
+Giftware	Permissive	false
+GL2PS	Copyleft Limited	false
+Glide	Copyleft	false
+Glulxe	Permissive	false
+GLWTPL	Permissive	false
+Gmsh-exception	Copyleft Limited	true
+GNAT-exception	Copyleft Limited	true
+GNOME-examples-exception	Permissive	true
+GNU-compiler-exception	Copyleft Limited	true
+gnu-javamail-exception	Copyleft Limited	true
+gnuplot	Copyleft Limited	false
+GPL-1.0-only	Copyleft	false
+GPL-1.0-or-later	Copyleft	false
+GPL-2.0-only	Copyleft	false
+GPL-2.0-or-later	Copyleft	false
+GPL-2.0-with-autoconf-exception	Copyleft Limited	true
+GPL-2.0-with-classpath-exception	Copyleft Limited	true
+GPL-2.0-with-font-exception	Copyleft Limited	true
+GPL-2.0-with-GCC-exception	Copyleft Limited	true
+GPL-3.0-389-ds-base-exception	Copyleft Limited	true
+GPL-3.0-interface-exception	Copyleft Limited	true
+GPL-3.0-linking-exception	Copyleft Limited	true
+GPL-3.0-linking-source-exception	Copyleft Limited	true
+GPL-3.0-only	Copyleft	false
+GPL-3.0-or-later	Copyleft	false
+GPL-3.0-with-autoconf-exception	Copyleft Limited	true
+GPL-3.0-with-GCC-exception	Copyleft Limited	true
+GPL-CC-1.0	Copyleft Limited	true
+Graphics-Gems	Permissive	false
+gSOAP-1.3b	Copyleft Limited	false
+GStreamer-exception-2005	Permissive	true
+GStreamer-exception-2008	Permissive	true
+gtkbook	Permissive	false
+Gutmann	Permissive	false
+harbour-exception	Copyleft Limited	true
+HaskellReport	Permissive	false
+HDF5	Permissive	false
+hdparm	Permissive	false
+HIDAPI	Permissive	false
+Hippocratic-2.1	Free Restricted	false
+HP-1986	Permissive	false
+HP-1989	Permissive	false
+HPND	Permissive	false
+HPND-DEC	Permissive	false
+HPND-doc	Permissive	false
+HPND-doc-sell	Permissive	false
+HPND-export-US	Free Restricted	false
+HPND-export-US-acknowledgement	Free Restricted	false
+HPND-export-US-modify	Permissive	false
+HPND-export2-US	Permissive	false
+HPND-Fenneberg-Livingston	Permissive	false
+HPND-INRIA-IMAG	Permissive	false
+HPND-Intel	Permissive	false
+HPND-Kevlin-Henney	Permissive	false
+HPND-Markus-Kuhn	Permissive	false
+HPND-merchantability-variant	Permissive	false
+HPND-MIT-disclaimer	Permissive	false
+HPND-Netrek	Permissive	false
+HPND-Pbmplus	Permissive	false
+HPND-sell-MIT-disclaimer-xserver	Permissive	false
+HPND-sell-regexpr	Permissive	false
+HPND-sell-variant	Permissive	false
+HPND-sell-variant-critical-systems	Permissive	false
+HPND-sell-variant-MIT-disclaimer	Permissive	false
+HPND-sell-variant-MIT-disclaimer-rev	Permissive	false
+HPND-SMC	Permissive	false
+HPND-UC	Permissive	false
+HPND-UC-export-US	Free Restricted	false
+HTMLTIDY	Permissive	false
+hyphen-bulgarian	Permissive	false
+i2p-gpl-java-exception	Copyleft Limited	true
+IBM-pibs	Permissive	false
+ICU	Permissive	false
+IEC-Code-Components-EULA	Permissive	false
+IJG	Permissive	false
+IJG-short	Permissive	false
+ImageMagick	Permissive	false
+iMatix	Permissive	false
+Imlib2	Copyleft Limited	false
+Independent-modules-exception	Copyleft Limited	true
+Info-ZIP	Permissive	false
+Inner-Net-2.0	Permissive	false
+InnoSetup	Permissive	false
+Intel	Permissive	false
+Intel-ACPI	Permissive	false
+Interbase-1.0	Copyleft	false
+IPA	Copyleft Limited	false
+IPL-1.0	Copyleft Limited	false
+ISC	Permissive	false
+ISC-Veillard	Permissive	false
+ISO-permission	Permissive	false
+Jam	Permissive	false
+JasPer-2.0	Permissive	false
+jove	Permissive	false
+JPL-image	Source-available	false
+JPNIC	Permissive	false
+JSON	Permissive	false
+Kastrup	Permissive	false
+Kazlib	Permissive	false
+KiCad-libraries-exception	Copyleft Limited	true
+Knuth-CTAN	Permissive	false
+kvirc-openssl-exception	Copyleft Limited	true
+LAL-1.2	Copyleft	false
+LAL-1.3	Copyleft	false
+Latex2e	Permissive	false
+Latex2e-translated-notice	Permissive	false
+Leptonica	Permissive	false
+LGPL-2.0-only	Copyleft Limited	false
+LGPL-2.0-or-later	Copyleft Limited	false
+LGPL-2.1-only	Copyleft Limited	false
+LGPL-2.1-or-later	Copyleft Limited	false
+LGPL-3.0-linking-exception	Copyleft Limited	true
+LGPL-3.0-only	Copyleft Limited	false
+LGPL-3.0-or-later	Copyleft Limited	false
+LGPLLR	Copyleft Limited	false
+Libpng	Permissive	false
+libpng-1.6.35	Permissive	false
+libpng-2.0	Permissive	false
+libpri-OpenH323-exception	Copyleft	true
+libselinux-1.0	Public Domain	false
+libtiff	Permissive	false
+Libtool-exception	Copyleft Limited	true
+libutil-David-Nugent	Permissive	false
+LiLiQ-P-1.1	Copyleft Limited	false
+LiLiQ-R-1.1	Copyleft Limited	false
+LiLiQ-Rplus-1.1	Copyleft	false
+Linux-man-pages-1-para	Copyleft Limited	false
+Linux-man-pages-copyleft	Copyleft	false
+Linux-man-pages-copyleft-2-para	Copyleft Limited	false
+Linux-man-pages-copyleft-var	Copyleft Limited	false
+Linux-OpenIB	Permissive	false
+Linux-syscall-note	Copyleft Limited	true
+LLGPL	Copyleft Limited	true
+LLVM-exception	Permissive	true
+LOOP	Permissive	false
+LPD-document	Permissive	false
+LPL-1.0	Copyleft Limited	false
+LPL-1.02	Copyleft Limited	false
+LPPL-1.0	Copyleft	false
+LPPL-1.1	Copyleft	false
+LPPL-1.2	Copyleft	false
+LPPL-1.3a	Copyleft	false
+LPPL-1.3c	Copyleft	false
+lsof	Permissive	false
+Lucida-Bitmap-Fonts	Permissive	false
+LZMA-exception	Copyleft Limited	true
+LZMA-SDK-9.11-to-9.20	Public Domain	false
+LZMA-SDK-9.22	Public Domain	false
+Mackerras-3-Clause	Permissive	false
+Mackerras-3-Clause-acknowledgment	Permissive	false
+magaz	Permissive	false
+mailprio	Permissive	false
+MakeIndex	Copyleft	false
+man2html	Permissive	false
+Martin-Birgmeier	Permissive	false
+McPhee-slideshow	Permissive	false
+metamail	Permissive	false
+mif-exception	Copyleft Limited	true
+Minpack	Permissive	false
+MIPS	Permissive	false
+MirOS	Permissive	false
+MIT	Permissive	false
+MIT-0	Permissive	false
+MIT-advertising	Permissive	false
+MIT-Click	Permissive	false
+MIT-CMU	Permissive	false
+MIT-enna	Permissive	false
+MIT-feh	Permissive	false
+MIT-Festival	Permissive	false
+MIT-Khronos-old	Permissive	false
+MIT-Modern-Variant	Permissive	false
+MIT-open-group	Permissive	false
+MIT-STK	Permissive	false
+MIT-testregex	Permissive	false
+MIT-Wu	Permissive	false
+MITNFA	Permissive	false
+MMIXware	Permissive	false
+MMPL-1.0.1	Proprietary Free	false
+Motosoto	Copyleft	false
+MPEG-SSG	Permissive	false
+mpi-permissive	Permissive	false
+mpich2	Permissive	false
+MPL-1.0	Copyleft Limited	false
+MPL-1.1	Copyleft Limited	false
+MPL-2.0	Copyleft Limited	false
+MPL-2.0-no-copyleft-exception	Copyleft Limited	false
+mplus	Permissive	false
+MS-LPL	Permissive	false
+MS-PL	Permissive	false
+MS-RL	Copyleft Limited	false
+MTLL	Permissive	false
+MulanPSL-1.0	Permissive	false
+MulanPSL-2.0	Permissive	false
+Multics	Permissive	false
+Mup	Permissive	false
+mxml-exception	Permissive	true
+NAIST-2003	Permissive	false
+NASA-1.3	Copyleft Limited	false
+Naumen	Permissive	false
+NBPL-1.0	Copyleft Limited	false
+NCBI-PD	Public Domain	false
+NCGL-UK-2.0	Non-Commercial	false
+NCL	Permissive	false
+NCSA	Permissive	false
+NetCDF	Permissive	false
+Newsletr	Permissive	false
+NGPL	Copyleft Limited	false
+ngrep	Permissive	false
+NICTA-1.0	Permissive	false
+NIST-PD	Public Domain	false
+NIST-PD-fallback	Permissive	false
+NIST-PD-TNT	Public Domain	false
+NIST-Software	Permissive	false
+NLOD-1.0	Permissive	false
+NLOD-2.0	Permissive	false
+NLPL	Public Domain	false
+Nokia	Copyleft Limited	false
+NOSL	Copyleft Limited	false
+Noweb	Copyleft Limited	false
+NPL-1.0	Copyleft Limited	false
+NPL-1.1	Copyleft Limited	false
+NPOSL-3.0	Copyleft	false
+NRL	Permissive	false
+NTIA-PD	Public Domain	false
+NTP	Permissive	false
+NTP-0	Permissive	false
+O-UDA-1.0	Permissive	false
+OAR	Permissive	false
+OCaml-LGPL-linking-exception	Copyleft Limited	true
+OCCT-exception-1.0	Copyleft Limited	true
+OCCT-PL	Copyleft Limited	false
+OCLC-2.0	Copyleft Limited	false
+ODbL-1.0	Copyleft	false
+ODC-By-1.0	Permissive	false
+OFFIS	Permissive	false
+OFL-1.0	Permissive	false
+OFL-1.0-no-RFN	Permissive	false
+OFL-1.0-RFN	Permissive	false
+OFL-1.1	Copyleft Limited	false
+OFL-1.1-no-RFN	Permissive	false
+OFL-1.1-RFN	Permissive	false
+OGC-1.0	Permissive	false
+OGDL-Taiwan-1.0	Permissive	false
+OGL-Canada-2.0	Permissive	false
+OGL-UK-1.0	Permissive	false
+OGL-UK-2.0	Permissive	false
+OGL-UK-3.0	Permissive	false
+OGTSL	Copyleft Limited	false
+OLDAP-1.1	Copyleft Limited	false
+OLDAP-1.2	Copyleft Limited	false
+OLDAP-1.3	Copyleft Limited	false
+OLDAP-1.4	Copyleft Limited	false
+OLDAP-2.0	Permissive	false
+OLDAP-2.0.1	Permissive	false
+OLDAP-2.1	Permissive	false
+OLDAP-2.2	Permissive	false
+OLDAP-2.2.1	Permissive	false
+OLDAP-2.2.2	Permissive	false
+OLDAP-2.3	Permissive	false
+OLDAP-2.4	Permissive	false
+OLDAP-2.5	Permissive	false
+OLDAP-2.6	Permissive	false
+OLDAP-2.7	Permissive	false
+OLDAP-2.8	Permissive	false
+OLFL-1.3	Permissive	false
+OML	Permissive	false
+OpenJDK-assembly-exception-1.0	Copyleft Limited	true
+OpenMDW-1.0	Permissive	false
+OpenPBS-2.3	Non-Commercial	false
+OpenSSL	Permissive	false
+OpenSSL-standalone	Permissive	false
+OpenVision	Permissive	false
+openvpn-openssl-exception	Copyleft Limited	true
+OPL-1.0	Copyleft Limited	false
+OPL-UK-3.0	Permissive	false
+OPUBL-1.0	Permissive	false
+OSC-1.0	Permissive	false
+OSET-PL-2.1	Copyleft Limited	false
+OSL-1.0	Copyleft	false
+OSL-1.1	Copyleft	false
+OSL-2.0	Copyleft	false
+OSL-2.1	Copyleft	false
+OSL-3.0	Copyleft	false
+OSSP	Permissive	false
+PADL	Permissive	false
+ParaType-Free-Font-1.3	Permissive	false
+Parity-6.0.0	Copyleft	false
+Parity-7.0.0	Copyleft	false
+PCRE2-exception	Unstated License	true
+PDDL-1.0	Public Domain	false
+PHP-3.0	Permissive	false
+PHP-3.01	Permissive	false
+Pixar	Permissive	false
+pkgconf	Permissive	false
+Plexus	Permissive	false
+pnmstitch	Permissive	false
+PolyForm-Noncommercial-1.0.0	Non-Commercial	false
+PolyForm-Small-Business-1.0.0	Source-available	false
+polyparse-exception	Copyleft Limited	true
+PostgreSQL	Permissive	false
+PPL	Copyleft	false
+PS-or-PDF-font-exception-20170817	Copyleft Limited	true
+PSF-2.0	Permissive	false
+psfrag	Permissive	false
+psutils	Permissive	false
+Python-2.0	Permissive	false
+Python-2.0.1	Permissive	false
+python-ldap	Permissive	false
+Qhull	Copyleft Limited	false
+QPL-1.0	Copyleft Limited	false
+QPL-1.0-INRIA-2004	Copyleft Limited	false
+QPL-1.0-INRIA-2004-exception	Copyleft Limited	true
+Qt-GPL-exception-1.0	Copyleft Limited	true
+Qt-LGPL-exception-1.1	Copyleft Limited	true
+Qwt-exception-1.0	Copyleft Limited	true
+radvd	Permissive	false
+Rdisc	Permissive	false
+RHeCos-1.1	Copyleft	false
+romic-exception	Copyleft Limited	true
+RPL-1.1	Copyleft Limited	false
+RPL-1.5	Copyleft Limited	false
+RPSL-1.0	Copyleft Limited	false
+RRDtool-FLOSS-exception-2.0	Copyleft Limited	true
+RSA-MD	Permissive	false
+RSCPL	Copyleft Limited	false
+rsync-linking-exception	Copyleft Limited	true
+Ruby	Copyleft Limited	false
+Ruby-pty	Permissive	false
+SANE-exception	Copyleft Limited	true
+SAX-PD	Public Domain	false
+SAX-PD-2.0	Public Domain	false
+Saxpath	Permissive	false
+SCEA	Permissive	false
+SchemeReport	Permissive	false
+Sendmail	Permissive	false
+Sendmail-8.23	Copyleft Limited	false
+Sendmail-Open-Source-1.1	Permissive	false
+SGI-B-1.0	Free Restricted	false
+SGI-B-1.1	Permissive	false
+SGI-B-2.0	Permissive	false
+SGI-OpenGL	Permissive	false
+SGMLUG-PM	Permissive	false
+SGP4	Permissive	false
+SHL-0.5	Permissive	false
+SHL-0.51	Permissive	false
+SHL-2.0	Permissive	true
+SHL-2.1	Permissive	true
+SimPL-2.0	Copyleft	false
+Simple-Library-Usage-exception	Copyleft Limited	true
+SISSL	Proprietary Free	false
+SISSL-1.2	Proprietary Free	false
+SL	Permissive	false
+Sleepycat	Copyleft	false
+SMAIL-GPL	Copyleft	false
+SMLNJ	Permissive	false
+SMPPL	Copyleft Limited	false
+SNIA	Copyleft	false
+snprintf	Permissive	false
+SOFA	Proprietary Free	false
+softSurfer	Permissive	false
+Soundex	Permissive	false
+Spencer-86	Permissive	false
+Spencer-94	Permissive	false
+Spencer-99	Permissive	false
+SPL-1.0	Copyleft Limited	false
+sqlitestudio-OpenSSL-exception	Copyleft Limited	true
+ssh-keyscan	Permissive	false
+SSH-OpenSSH	Permissive	false
+SSH-short	Permissive	false
+SSLeay-standalone	Permissive	false
+SSPL-1.0	Source-available	false
+stunnel-exception	Copyleft Limited	true
+SugarCRM-1.1.3	Copyleft	false
+SUL-1.0	Non-Commercial	false
+Sun-PPP	Permissive	false
+Sun-PPP-2000	Permissive	false
+SunPro	Permissive	false
+SWI-exception	Copyleft Limited	true
+Swift-exception	Permissive	true
+SWL	Permissive	false
+swrule	Permissive	false
+Symlinks	Public Domain	false
+TAPR-OHL-1.0	Copyleft Limited	false
+TCL	Permissive	false
+TCP-wrappers	Permissive	false
+TekHVC	Permissive	false
+TermReadKey	Permissive	false
+Texinfo-exception	Copyleft Limited	true
+TGPPL-1.0	Copyleft	false
+ThirdEye	Permissive	false
+threeparttable	Permissive	false
+TMate	Copyleft	false
+TORQUE-1.1	Copyleft Limited	false
+TOSL	Copyleft	false
+TPDL	Permissive	false
+TPL-1.0	Copyleft Limited	false
+TrustedQSL	Permissive	false
+TTWL	Permissive	false
+TTYP0	Permissive	false
+TU-Berlin-1.0	Permissive	false
+TU-Berlin-2.0	Permissive	false
+u-boot-exception-2.0	Copyleft Limited	true
+UBDL-exception	Copyleft Limited	true
+Ubuntu-font-1.0	Copyleft Limited	false
+UCAR	Permissive	false
+UCL-1.0	Copyleft Limited	false
+ulem	Permissive	false
+UMich-Merit	Permissive	false
+Unicode-3.0	Permissive	false
+Unicode-DFS-2015	Permissive	false
+Unicode-DFS-2016	Permissive	false
+Unicode-TOU	Proprietary Free	false
+Universal-FOSS-exception-1.0	Copyleft Limited	true
+UnixCrypt	Permissive	false
+Unlicense	Public Domain	false
+Unlicense-libtelnet	Public Domain	false
+Unlicense-libwhirlpool	Public Domain	false
+UnRAR	Source-available	false
+UPL-1.0	Permissive	false
+URT-RLE	Copyleft Limited	false
+Vim	Copyleft	false
+Vixie-Cron	Permissive	false
+VOSTROM	Copyleft	false
+vsftpd-openssl-exception	Copyleft Limited	true
+VSL-1.0	Permissive	false
+W3C	Permissive	false
+W3C-19980720	Permissive	false
+W3C-20150513	Permissive	false
+w3m	Permissive	false
+Watcom-1.0	Proprietary Free	false
+Widget-Workshop	Permissive	false
+WordNet	Permissive	false
+Wsuipa	Permissive	false
+WTFNMFPL	Permissive	false
+WTFPL	Public Domain	false
+wwl	Permissive	false
+wxWindows	Copyleft Limited	false
+WxWindows-exception-3.1	Copyleft Limited	true
+X11	Permissive	false
+X11-distribute-modifications-variant	Permissive	false
+X11-no-permit-persons	Permissive	false
+X11-swapped	Permissive	false
+x11vnc-openssl-exception	Copyleft	true
+Xdebug-1.03	Permissive	false
+Xerox	Permissive	false
+Xfig	Permissive	false
+XFree86-1.1	Permissive	false
+xinetd	Permissive	false
+xkeyboard-config-Zinoviev	Permissive	false
+xlock	Permissive	false
+Xnet	Permissive	false
+xpp	Permissive	false
+XSkat	Permissive	false
+xzoom	Permissive	false
+YPL-1.0	Copyleft Limited	false
+YPL-1.1	Copyleft	false
+Zed	Permissive	false
+Zeeff	Permissive	false
+Zend-2.0	Permissive	false
+Zimbra-1.3	Copyleft Limited	false
+Zimbra-1.4	Copyleft Limited	false
+Zlib	Permissive	false
+zlib-acknowledgement	Permissive	false
+ZPL-1.1	Permissive	false
+ZPL-2.0	Permissive	false
+ZPL-2.1	Permissive	false

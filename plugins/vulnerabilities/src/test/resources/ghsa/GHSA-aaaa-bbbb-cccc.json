@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.4.0",
+  "id": "GHSA-aaaa-bbbb-cccc",
+  "modified": "2024-01-02T03:04:05Z",
+  "published": "2023-01-02T03:04:05Z",
+  "aliases": [
+    "CVE-1111-0001"
+  ],
+  "summary": "Example single-advisory vulnerability",
+  "details": "A longer description of the first example advisory, used to check the advisory is passed through faithfully.",
+  "severity": [
+    {
+      "type": "CVSS_V3",
+      "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+    }
+  ],
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "Maven",
+        "name": "com.example:widget",
+        "purl": "pkg:maven/com.example/widget"
+      },
+      "ranges": [
+        {
+          "type": "ECOSYSTEM",
+          "events": [
+            { "introduced": "0" },
+            { "fixed": "1.2.3" }
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [
+    { "type": "WEB", "url": "https://example.com/advisory/1" }
+  ],
+  "database_specific": {
+    "severity": "HIGH",
+    "cwe_ids": [ "CWE-79" ],
+    "github_reviewed": true
+  }
+}
