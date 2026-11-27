@@ -100,7 +100,7 @@ public class ReproducibilityAnalysis implements Analysis {
 
     @Override
     public String name() {
-        return "Reproducibility";
+        return "Build Security";
     }
 
     @Override

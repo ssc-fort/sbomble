@@ -43,7 +43,7 @@ public final class UnexpectedFunctionalityAnalysis implements Analysis {
     private ComponentDataProvider classifier;
 
     @Override public String id() { return ID; }
-    @Override public String name() { return "Unexpected dependency functionalities"; }
+    @Override public String name() { return "Unexpected Functionalities"; }
     @Override public String about() {
         return "Select functionalities that would be unexpected in this application's dependencies. "
                 + "Reports matching direct and transitive dependencies with static callsite evidence and a dependency path. "
