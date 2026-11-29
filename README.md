@@ -35,15 +35,15 @@ in `server/src/main/resources/application.properties`.
 ### Modules
 
 ```
-.         io.github.jensdietrich:sbomble-parent -- the aggregator, packaging pom. Builds nothing of its
+.         io.github.ssc-fort:sbomble-parent -- the aggregator, packaging pom. Builds nothing of its
           own; `mvn package` and `mvn install` here build the modules below.
-spi/      io.github.jensdietrich:sbomble-spi -- io.sbomble.spi and the io.sbomble.model types its
+spi/      io.github.ssc-fort:sbomble-spi -- io.sbomble.spi and the io.sbomble.model types its
           methods speak in. A plain library, slf4j its only dependency, knows nothing of the server.
           This is what a plugin is built against.
-server/   io.github.jensdietrich:sbomble-server -- the server. Depends on sbomble-spi, and holds
+server/   io.github.ssc-fort:sbomble-server -- the server. Depends on sbomble-spi, and holds
           io.sbomble.spi.sbom, the providers that answer from the document, which are implementations
           of the interface rather than part of it.
-plugins/  io.github.jensdietrich:sbomble-plugins -- the plugins, one module and one jar each, built
+plugins/  io.github.ssc-fort:sbomble-plugins -- the plugins, one module and one jar each, built
           against the sbomble-spi of the same build. Not released with the two above.
 ```
 

@@ -19,7 +19,7 @@ schedule and under its own licence, and it is never merged into `sbomble.jar`.
 
 ## Build and install
 
-The plugin compiles against **`io.github.jensdietrich:sbomble-spi`** -- `io.sbomble.spi` and the
+The plugin compiles against **`io.github.ssc-fort:sbomble-spi`** -- `io.sbomble.spi` and the
 `io.sbomble.model` types its methods speak in -- with scope `provided`. That one dependency has to be
 resolvable before `mvn package` will get anywhere; nothing else is needed, and in particular the server
 itself is *not* a dependency of a plugin.

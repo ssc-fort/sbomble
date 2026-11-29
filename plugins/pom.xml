@@ -16,7 +16,7 @@
   <modelVersion>4.0.0</modelVersion>
 
   <parent>
-    <groupId>io.github.jensdietrich</groupId>
+    <groupId>io.github.ssc-fort</groupId>
     <artifactId>sbomble-parent</artifactId>
     <version>0.0.8</version>
   </parent>
@@ -53,7 +53,7 @@
       does not recognise.
     -->
     <dependency>
-      <groupId>io.github.jensdietrich</groupId>
+      <groupId>io.github.ssc-fort</groupId>
       <artifactId>sbomble-spi</artifactId>
       <version>${project.version}</version>
       <scope>provided</scope>
