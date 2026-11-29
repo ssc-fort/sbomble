@@ -1,0 +1,68 @@
+# category	standard-library owner regex	call name regex	call kind regex	evidence detail
+filesystem-read	fs(?:/promises|\.promises)?	readFile|readFileSync|read|readSync|readv|readvSync|createReadStream	.*	File-content read API; a file descriptor may refer to a non-file resource.
+filesystem-read	fs(?:/promises|\.promises)?	exists|existsSync|access|accessSync|stat|statSync|lstat|lstatSync|fstat|fstatSync|readlink|readlinkSync|realpath|realpathSync	.*	Filesystem metadata/existence/permission/link query, not proof of content reads.
+filesystem-read	fs(?:/promises|\.promises)?	readdir|readdirSync|opendir|opendirSync|glob|globSync	.*	Directory listing/traversal; not file-content reads.
+filesystem-read	fs(?:/promises|\.promises)?	watch|watchFile	.*	Filesystem watch events; not file-content reads.
+filesystem-write	fs(?:/promises|\.promises)?	writeFile|writeFileSync|appendFile|appendFileSync|write|writeSync|writev|writevSync|createWriteStream|truncate|truncateSync|ftruncate|ftruncateSync	.*	File content/length mutation API.
+filesystem-write	fs(?:/promises|\.promises)?	unlink|unlinkSync|rm|rmSync|rmdir|rmdirSync|mkdir|mkdirSync|mkdtemp|mkdtempSync|rename|renameSync|chmod|chmodSync|fchmod|fchmodSync|chown|chownSync|fchown|fchownSync|utimes|utimesSync|link|linkSync|symlink|symlinkSync	.*	Filesystem deletion/creation/rename/link/metadata mutation; no content-read direction is implied.
+filesystem-read	fs(?:/promises|\.promises)?	copyFile|copyFileSync|cp|cpSync	.*	Copy-source filesystem access, including content reads for files.
+filesystem-write	fs(?:/promises|\.promises)?	copyFile|copyFileSync|cp|cpSync	.*	Copy-destination filesystem mutation.
+filesystem-read	fs\.FileHandle	readFile|read|readv|readLines|createReadStream	.*	Content reads through a receiver bound to a standard file-handle opener.
+filesystem-write	fs\.FileHandle	writeFile|appendFile|write|writev|truncate|createWriteStream	.*	File-handle output/mutation.
+structured-data	(?:global\.)?JSON	parse|stringify	.*	General JSON parsing/formatting, not object-graph serialization.
+serialization	v8	serialize|deserialize	.*	V8 object serialization/reconstruction; a binary representation does not itself add binary-archives.
+network-client	global	fetch|WebSocket	.*	Standard Fetch/WebSocket client API; transport and enablement depend on runtime. Known file/data/blob literals are excluded.
+network-client	https?|http2	get|request|connect	.*	Standard HTTP/HTTPS client operation.
+network-client	net|tls	connect|createConnection	.*	Outbound socket/TLS connection API.
+network-client	net\.Socket|tls\.TLSSocket	connect	.*	Outbound connection on an identified socket receiver.
+network-client	dns(?:/promises|\.promises)?	lookup|lookupService|resolve.*|reverse	.*	DNS/host resolution; runtime may use local caches/providers.
+network-server	https?|http2|net|tls|dgram	createServer|createSecureServer	.*	Server/listener construction or handler registration API; actual listening/reachability is not proved.
+network-server	(?:https?|net|tls)\.Server	listen	.*	Starts a standard server listener on an identified receiver.
+process-os	child_process	exec|execSync|execFile|execFileSync|spawn|spawnSync|fork	.*	Operating-system subprocess execution; not classified as code generation.
+process-os	(?:global\.)?process	kill|exit|abort|chdir|cwd|umask|hrtime|cpuUsage|memoryUsage|resourceUsage|uptime	.*	Process control or operating-system/process inspection.
+process-os	os	platform|arch|type|release|version|hostname|homedir|tmpdir|cpus|availableParallelism|networkInterfaces|userInfo|uptime|freemem|totalmem|loadavg	.*	Operating-system/runtime inspection.
+configuration-secrets	(?:global\.)?process|util	loadEnvFile|parseEnv	.*	Environment-file loading/parsing. Bare process.env property reads are outside callsite-only matching.
+logging-observability	(?:global\.)?console|console\.Console	log|info|warn|error|debug|trace|time|timeEnd|timeLog|count|countReset|dir|table|assert	.*	Standard logging/diagnostic output; not file I/O by itself.
+logging-observability	diagnostics_channel|perf_hooks|inspector	channel|subscribe|publish|mark|measure|eventLoopUtilization|monitorEventLoopDelay|open|Session	.*	Standard diagnostics/profiling/monitoring API.
+cryptography	crypto	createHash|createHmac|createCipheriv|createDecipheriv|createSign|createVerify|sign|verify|randomBytes|randomFill|randomFillSync|randomUUID|generateKey|generateKeyPair|generateKeyPairSync|pbkdf2|pbkdf2Sync|scrypt|scryptSync|timingSafeEqual|diffieHellman|createDiffieHellman	.*	Cryptographic/hash/key/secure-random operation; algorithm suitability remains unassessed.
+cryptography	(?:global\.)?crypto(?:\.subtle)?|crypto\.webcrypto(?:\.subtle)?	getRandomValues|randomUUID|digest|encrypt|decrypt|sign|verify|generateKey|deriveKey|deriveBits|importKey|exportKey|wrapKey|unwrapKey	.*	Web Crypto operation, where supplied by the runtime.
+reflection-dynamic-loading	(?:global\.)?Reflect	apply|construct|get|set|defineProperty|deleteProperty|getOwnPropertyDescriptor|getPrototypeOf|setPrototypeOf|has|ownKeys	.*	Runtime reflective property/member/constructor operation.
+reflection-dynamic-loading	(?:global\.)?Object	getOwnPropertyDescriptor|getOwnPropertyDescriptors|getOwnPropertyNames|getOwnPropertySymbols|getPrototypeOf|setPrototypeOf	.*	Runtime object/property metadata inspection.
+reflection-dynamic-loading	module	createRequire|register|registerHooks	.*	Dynamic module-loader creation/registration.
+reflection-dynamic-loading	global	require|import	dynamic	Dynamic module loading with a nonliteral specifier; literal dependency imports are not findings.
+code-generation-execution	global	eval|Function	.*	JavaScript expression/function compilation or evaluation; analysed input is never executed by the analyser.
+code-generation-execution	vm(?:\.Script)?	runInContext|runInNewContext|runInThisContext|compileFunction|Script|runInContext|runInNewContext|runInThisContext	.*	Standard VM script compilation/evaluation.
+code-generation-execution	(?:global\.)?WebAssembly	compile|compileStreaming|instantiate|instantiateStreaming	.*	WebAssembly compilation/instantiation API.
+native-hardware	(?:global\.)?process	dlopen	.*	Loads a native Node addon; no package-native code is executed by this analyser.
+binary-archives	(?:global\.)?Buffer|buffer\.Buffer	from|alloc|allocUnsafe|allocUnsafeSlow|concat|compare|byteLength	.*	Explicit byte-buffer creation/manipulation.
+binary-archives	Buffer	read.*|write.*|swap.*|subarray|slice|copy|fill|toString	.*	Binary buffer operation/encoding; not object serialization by itself.
+binary-archives	zlib	create.*|gzip|gzipSync|gunzip|gunzipSync|deflate|deflateSync|inflate|inflateSync|brotliCompress|brotliCompressSync|brotliDecompress|brotliDecompressSync|unzip|unzipSync	.*	Compression/decompression operation; generic streams do not imply filesystem I/O.
+text-processing	(?:global\.)?String|String	fromCharCode|fromCodePoint|raw|split|replace|replaceAll|match|matchAll|search|substring|slice|trim|trimStart|trimEnd|toLowerCase|toUpperCase|normalize|includes|indexOf	.*	String processing on an identified standard string/global API.
+text-processing	(?:global\.)?RegExp|RegExp	test|exec	.*	Regular-expression matching; not code execution.
+text-processing	global	String|RegExp	.*	Standard text conversion or regular-expression construction.
+text-processing	TextEncoder|TextDecoder|StringDecoder|string_decoder\.StringDecoder	encode|encodeInto|decode|write|end	.*	Character encoding/decoding.
+text-processing	path(?:/posix|/win32)?|url|querystring	join|resolve|normalize|relative|basename|dirname|extname|parse|format|isAbsolute|toNamespacedPath|fileURLToPath|pathToFileURL|domainToASCII|domainToUnicode|stringify|escape|unescape	.*	Lexical path/URL/query-text processing; no filesystem or network access is inferred.
+text-processing	global	URL|URLSearchParams	.*	URL/query parsing, not a network connection.
+collections-algorithms	(?:global\.)?Object	keys|values|entries|fromEntries|assign	.*	In-memory object/collection transformation.
+collections-algorithms	(?:global\.)?Array|Array	from|of|isArray|map|filter|reduce|reduceRight|find|findIndex|some|every|sort|toSorted|reverse|flat|flatMap|concat|slice|splice|push|pop|shift|unshift|forEach|includes|indexOf	.*	In-memory collection/algorithm operation; no persistence is implied.
+collections-algorithms	global	Map|Set|WeakMap|WeakSet|Array	.*	Standard in-memory collection construction.
+collections-algorithms	Map|Set|WeakMap|WeakSet	get|set|add|has|delete|clear|keys|values|entries|forEach	.*	In-memory map/set operation; not database persistence.
+concurrency-scheduling	global|timers(?:/promises)?	setTimeout|setInterval|setImmediate|clearTimeout|clearInterval|clearImmediate|queueMicrotask	.*	Timer/microtask scheduling or cancellation.
+concurrency-scheduling	(?:global\.)?Promise|Promise	all|allSettled|any|race|resolve|reject|then|catch|finally	.*	Promise/asynchronous task coordination.
+concurrency-scheduling	worker_threads|cluster	Worker|fork|setupPrimary	.*	Worker/process task scheduling.
+concurrency-scheduling	(?:global\.)?Atomics	.+	.*	Atomic synchronization/shared-memory coordination.
+messaging-ipc	worker_threads|global	MessageChannel|MessagePort	.*	Inter-worker messaging channel creation.
+messaging-ipc	worker_threads\.Worker|worker_threads\.MessagePort|MessagePort|Worker|(?:global\.)?process	postMessage|send	.*	Inter-worker/interprocess message transmission.
+time-localization	(?:global\.)?Date|Date	now|parse|UTC|toISOString|toLocaleString|toLocaleDateString|toLocaleTimeString|get.*|set.*	.*	Date/time parsing, formatting, or arithmetic.
+time-localization	global	Date	.*	Date/time construction.
+time-localization	(?:global\.)?Intl	DateTimeFormat|NumberFormat|Collator|RelativeTimeFormat|ListFormat|PluralRules|DisplayNames|Segmenter	.*	Locale-sensitive formatting/collation/segmentation.
+numerical-data-ml	(?:global\.)?Math	.+	.*	Standard numerical/arithmetic/pseudorandom operation; not evidence of ML functionality by itself.
+persistence-caching	sqlite	DatabaseSync|StatementSync|backup	.*	Node standard SQLite storage API, where available on the runtime.
+testing-verification	assert(?:/strict)?	.+	.*	Node standard assertion API.
+testing-verification	test	test|describe|it|before|after|beforeEach|afterEach|mock|suite	.*	Node built-in test API (explicit node:test import required).
+ui-rendering-templates	global\.document	createElement|createElementNS|createTextNode|querySelector|querySelectorAll|getElementById|getElementsByTagName|addEventListener|write|writeln	.*	Standard browser DOM/UI operation, where the browser globals are available.
+ui-rendering-templates	global	addEventListener|removeEventListener	.*	Browser/global event-handler registration.
+persistence-caching	global\.(?:localStorage|sessionStorage|indexedDB)	getItem|setItem|removeItem|clear|key|open|deleteDatabase	.*	Browser storage/database API, conditional on the runtime environment.
+media-documents	global	Image|Audio	.*	Standard browser image/audio construction, conditional on runtime availability.
+media-documents	Image|Audio	decode|play|pause|load	.*	Media decoding/playback operation on an identified standard receiver.
+application-composition	events(?:\.EventEmitter)?	EventEmitter|on|once|emit|addListener|removeListener|removeAllListeners|prependListener	.*	In-process application event hooks; no interprocess communication is implied.

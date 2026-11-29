@@ -1,0 +1,38 @@
+[
+  {
+    "ecosystem": "jvm",
+    "filename": "commons-lang3-3.18.0.jar",
+    "url": "https://repo.maven.apache.org/maven2/org/apache/commons/commons-lang3/3.18.0/commons-lang3-3.18.0.jar",
+    "bytes": 702952,
+    "sha256": "4eeeae8d20c078abb64b015ec158add383ac581571cddc45c68f0c9ae0230720",
+    "license": "Apache-2.0",
+    "verified": "Maven Central SHA-1 (SHA-256 pinned locally)"
+  },
+  {
+    "ecosystem": "py",
+    "filename": "backoff-2.2.1-py3-none-any.whl",
+    "url": "https://files.pythonhosted.org/packages/df/73/b6e24bd22e6720ca8ee9a85a0c4a2971af8497d8f3193fa05390cbd46e09/backoff-2.2.1-py3-none-any.whl",
+    "bytes": 15148,
+    "sha256": "63579f9a0628e06278f7e47b7d7d5b6ce20dc65c5e96a6f3ca99a6adca0396e8",
+    "license": "MIT",
+    "verified": "PyPI release metadata SHA-256"
+  },
+  {
+    "ecosystem": "py",
+    "filename": "backoff-2.2.1.tar.gz",
+    "url": "https://files.pythonhosted.org/packages/47/d7/5bbeb12c44d7c4f2fb5b56abce497eb5ed9f34d85701de869acedd602619/backoff-2.2.1.tar.gz",
+    "bytes": 17001,
+    "sha256": "03f829f5bb1923180821643f8753b0502c3b682293992485b0eef2807afa5cba",
+    "license": "MIT",
+    "verified": "PyPI release metadata SHA-256"
+  },
+  {
+    "ecosystem": "npm",
+    "filename": "fs.realpath-1.0.0.tgz",
+    "url": "https://registry.npmjs.org/fs.realpath/-/fs.realpath-1.0.0.tgz",
+    "bytes": 4434,
+    "sha256": "9e80cb8713125aa53df81a29626f7b81f26a9be1cd41840b3ccdcae4d52e8f9c",
+    "license": "ISC and MIT",
+    "verified": "npm release metadata SHA512"
+  }
+]

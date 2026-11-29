@@ -10,6 +10,7 @@ import io.sbomble.model.Sbom;
 import io.sbomble.model.Scopes;
 import io.sbomble.sbom.CycloneDXParser;
 import io.sbomble.sbom.CycloneDXXmlConverter;
+import io.sbomble.sbom.Locations;
 import io.sbomble.sbom.SBOMParseException;
 import io.sbomble.sbom.SbomFormat;
 import io.sbomble.sbom.SpdxParser;
@@ -31,6 +32,11 @@ import java.security.NoSuchAlgorithmException;
  *
  * <p>A {@link DomainModel} represents one document, so a new model is used for every document that is
  * imported -- importing a second document into a model that already has one is rejected.</p>
+ *
+ * <p>Where each part of a document was written is read along with it and handed to the format specific
+ * parser as a {@link Locations} index, so that every node of the model records the lines of the entry it
+ * was imported from. The index belongs to one import and is dropped when it is done -- what is kept are
+ * the locations the nodes carry.</p>
  *
  * @author jens dietrich
  */
@@ -74,18 +80,21 @@ public class SBOMParser {
         SbomFormat format = detectFormat(content);
         LOGGER.info("SBOM {} was detected as {} ({})", source, format.getFormat(), format.getEncoding());
         Sbom sbom;
+        // where the parts of this document were written, filled in while it is read
+        Locations locations = new Locations();
         switch (format) {
             case CYCLONEDX_JSON:
-                sbom = cycloneDXParser.parse(readJson(content, source), source, model);
+                sbom = cycloneDXParser.parse(readJson(content, source, locations), source, model, locations);
                 break;
             case SPDX_JSON:
-                sbom = spdxParser.parse(readJson(content, source), source, model);
+                sbom = spdxParser.parse(readJson(content, source, locations), source, model, locations);
                 break;
             case CYCLONEDX_XML:
                 sbom = cycloneDXParser.parse(
                         CycloneDXXmlConverter.convert(
-                                CycloneDXXmlConverter.parseXml(new ByteArrayInputStream(content))),
-                        source, model);
+                                CycloneDXXmlConverter.parseXml(new ByteArrayInputStream(content)),
+                                locations),
+                        source, model, locations);
                 break;
             case SPDX_TAG_VALUE:
                 throw new SBOMParseException("the SPDX tag-value serialisation is not supported, "
@@ -95,6 +104,8 @@ public class SBOMParser {
                         + "formats are CycloneDX (JSON, XML) and SPDX (JSON)");
         }
         sbom.setProperty(Sbom.SHA256, sha256(content));
+        LOGGER.info("the layout of {} was recovered for {} elements of the document", source,
+                Integer.valueOf(locations.size()));
         // the rules that need the whole graph, once every component and every edge is imported
         Scopes.apply(model, sbom.getRoot());
         model.setSbom(sbom);
@@ -161,9 +172,14 @@ public class SBOMParser {
         return SbomFormat.UNKNOWN;
     }
 
-    private JsonNode readJson(byte[] content, String source) throws SBOMParseException {
+    /**
+     * Reads a JSON document, recording where each part of it was written. This is
+     * {@link com.fasterxml.jackson.databind.ObjectMapper#readTree(byte[])} with the positions of the
+     * streaming parser kept rather than dropped, see {@link Locations#readJson}.
+     */
+    private JsonNode readJson(byte[] content, String source, Locations locations) throws SBOMParseException {
         try {
-            return mapper.readTree(content);
+            return Locations.readJson(mapper, content, locations);
         } catch (IOException x) {
             LOGGER.error("cannot parse {} as JSON", source, x);
             throw new SBOMParseException("cannot parse " + source + " as JSON", x);

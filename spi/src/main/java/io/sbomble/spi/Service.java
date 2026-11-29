@@ -3,6 +3,9 @@ package io.sbomble.spi;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Map;
+import java.util.function.Predicate;
+
 /**
  * Abstract interface for pluggable services.
  * @author jens dietrich
@@ -61,6 +64,41 @@ public interface Service {
         return this.getClass().getName();
     }
 
+    /**
+     * The version of this service. A service another one depends on states its own version, so that the
+     * dependency can be constrained to the versions it is known to work with.
+     *
+     * @return the version, 1.0.0 unless the service states one
+     */
+    default Version getVersion() {
+        return new Version(1, 0, 0);
+    }
+
+    /**
+     * The services this one needs, and the versions of each it works with. The keys are service ids as
+     * {@link #id()} gives them, the values constraints on {@link #getVersion()} of the service with that
+     * id. An analysis that reads what a data provider provides declares it here.
+     *
+     * <p>A service whose dependencies are not satisfied is not offered to the server: the registry
+     * leaves it out rather than letting it run against something that is not there.</p>
+     *
+     * @return the dependencies, empty unless the service declares any
+     */
+    default Map<String,Predicate<Version>> getDependencies() {
+        return Map.of();
+    }
+
+    /**
+     * The services this one may use, handed over once every service has been loaded. A service that
+     * declared a dependency in {@link #getDependencies()} keeps what it needs here.
+     *
+     * <p>It cannot be done in {@link #init(Context)}, which runs while the services are still being
+     * loaded: which of them are kept is not known until every declaration has been checked. Called
+     * once, on a service that is in use. A service that throws here is logged and kept.</p>
+     *
+     * @param registry the services, by id
+     */
+    default void resolved(Registry registry) {}
 
     /**
      * Allow plugins to use the central logging system through this factory.

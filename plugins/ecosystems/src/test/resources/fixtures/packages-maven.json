@@ -1,0 +1,27 @@
+[
+  {
+    "name": "org.apache.logging.log4j:log4j-api",
+    "ecosystem": "maven",
+    "namespace": "org.apache.logging.log4j",
+    "description": "The Apache Log4j API",
+    "repository_url": "https://github.com/apache/logging-log4j2",
+    "licenses": "Apache-2.0",
+    "normalized_licenses": ["Apache-2.0"],
+    "latest_release_number": "2.23.1",
+    "repo_metadata": {
+      "full_name": "apache/logging-log4j2",
+      "stargazers_count": 3641,
+      "forks_count": 1755,
+      "open_issues_count": 227,
+      "subscribers_count": 111,
+      "language": "Java",
+      "tags": [
+        {"name": "rel/2.23.1", "sha": "aaa"},
+        {"name": "rel/2.23.0", "sha": "bbb"}
+      ]
+    },
+    "maintainers": [],
+    "registry": {"name": "repo1.maven.org"},
+    "purl": "pkg:maven/org.apache.logging.log4j/log4j-api"
+  }
+]

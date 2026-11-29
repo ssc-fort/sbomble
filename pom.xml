@@ -4,13 +4,13 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
-  <groupId>io.github.jensdietrich</groupId>
+  <groupId>io.github.ssc-fort</groupId>
   <artifactId>sbomble-parent</artifactId>
-  <version>0.0.7</version>
+  <version>0.0.8</version>
   <packaging>pom</packaging>
 
   <name>sbomble parent</name>
-  <description>Aggregator for the sbomble service provider interface and the sbomble server</description>
+  <description>Aggregator for the sbomble service provider interface, the sbomble server and the sbomble plugins</description>
 
   <parent>
     <groupId>org.springframework.boot</groupId>
@@ -34,10 +34,15 @@
 
     The server is sbomble-server rather than sbomble because coordinates name a component: the file it
     produces is still server/target/sbomble.jar, which is what a user runs.
+
+    The plugins are built and tested here too, against the SPI of this build, but not released with the
+    two above: see plugins/pom.xml.
   -->
   <modules>
     <module>spi</module>
     <module>server</module>
+    <!-- the plugins, built against the SPI of this build: see plugins/pom.xml -->
+    <module>plugins</module>
   </modules>
 
   <properties>

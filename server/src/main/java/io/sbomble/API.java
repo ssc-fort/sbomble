@@ -3,6 +3,11 @@
  */
 package io.sbomble;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.sbomble.api.BadRequestException;
 import io.sbomble.api.NoSbomException;
 import io.sbomble.api.NotFoundException;
 import io.sbomble.api.NodeProperties;
@@ -12,10 +17,15 @@ import io.sbomble.api.TreeBuilder;
 import io.sbomble.model.Component;
 import io.sbomble.model.Index;
 import io.sbomble.model.License;
+import io.sbomble.model.Location;
 import io.sbomble.model.Sbom;
+import io.sbomble.model.SbomCopy;
 import io.sbomble.model.Vulnerability;
 import io.sbomble.sbom.SBOMParseException;
+import io.sbomble.spi.Analysis;
 import io.sbomble.spi.DataProvider;
+import io.sbomble.spi.Result;
+import io.sbomble.spi.ServiceUnavailableException;
 import io.sbomble.spi.Services;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
@@ -27,6 +37,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -48,7 +59,8 @@ import java.util.Map;
  * empty. Endpoints that need an SBOM answer with 404 and <code>"state": "empty"</code> while the server is
  * empty; the listing endpoints are well defined in both states and simply return nothing.</p>
  *
- * <p>The document itself is served by <code>GET /raw</code>; everything else the server answers is a
+ * <p>The document itself is served by <code>GET /raw</code>, and by <code>GET /source</code> as a page
+ * that can be read, with the lines a node was defined on marked; everything else the server answers is a
  * view of the model that was built from it.</p>
  *
  * <p>Ids (purls, CPEs, CVE and advisory ids, license short names) are taken from the path, they can be
@@ -63,10 +75,15 @@ public class API {
     /** The logger used by the API module. */
     public static final Logger LOGGER = LoggerFactory.getLogger(API.class);
 
+    /** Reads the form an analysis request states. Shared: a mapper is thread safe once configured, and
+     * this one is never reconfigured. */
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+
     private final SbomService service;
     private final SbombleProperties properties;
     private final Services services;
     private final MermaidGenerator mermaidGenerator = new MermaidGenerator();
+    private final SourceRenderer sourceRenderer = new SourceRenderer();
     private final LinkResolver links = new LinkResolver();
     private final NodeProperties nodeProperties;
 
@@ -346,6 +363,62 @@ public class API {
     }
 
     /**
+     * The source view API: returns the SBOM document that is loaded as a page that can be read -- the
+     * same bytes <code>GET /raw</code> serves, laid out line by line and numbered, with the lines given
+     * as <code>lines</code> marked.
+     *
+     * <p><code>lines</code> is a range of lines (<code>12-30</code>), a single line (<code>12</code>), or
+     * a comma separated list of either (<code>12-30,45</code>) -- the form the locations of a node are
+     * written in, see {@link Location}. A part of the parameter that does not denote a range of lines is
+     * ignored, so a parameter that says nothing yields the document with nothing marked rather than an
+     * error. The page scrolls to the first line that is marked.</p>
+     *
+     * <p>The document is shown exactly as it arrived: nothing is reformatted or pretty printed, because
+     * the line numbers a node records are the line numbers of that file and mean nothing about any other
+     * layout of it. This is the only difference to <code>/raw</code> -- the bytes are the same, the
+     * response is a page rather than the file.</p>
+     */
+    @GetMapping(value = "/source", produces = "text/html;charset=UTF-8")
+    public ResponseEntity<String> source(HttpServletRequest request) {
+        String lines = request.getParameter("lines");
+        LOGGER.debug("GET /source, lines={}", lines);
+        if (service.isEmpty()) {
+            throw new NoSbomException();
+        }
+        byte[] document = service.getDocument();
+        if (document == null) {
+            LOGGER.error("an SBOM is loaded but the document it was imported from is not available");
+            throw new NoSbomException();
+        }
+        Sbom sbom = service.getSbom();
+        List<Location> highlighted = Location.parseAll(lines);
+        String html = sourceRenderer.render(document, service.getDocumentEncoding(),
+                fileName(sbom.getSource()), sourceSubtitle(sbom), highlighted);
+        LOGGER.debug("GET /source returns the document with {} ranges of lines marked",
+                Integer.valueOf(highlighted.size()));
+        return ResponseEntity.ok().contentType(MediaType.valueOf("text/html;charset=UTF-8")).body(html);
+    }
+
+    /** What the source view says about the document in its header: the format, and the checksum. */
+    private String sourceSubtitle(Sbom sbom) {
+        StringBuilder subtitle = new StringBuilder();
+        if (sbom.getFormat() != null) {
+            subtitle.append(sbom.getFormat());
+            if (sbom.getSpecVersion() != null) {
+                subtitle.append(' ').append(sbom.getSpecVersion());
+            }
+        }
+        String sha256 = sbom.getStringProperty(Sbom.SHA256);
+        if (sha256 != null) {
+            if (subtitle.length() > 0) {
+                subtitle.append(" · ");
+            }
+            subtitle.append("sha256 ").append(sha256);
+        }
+        return subtitle.toString();
+    }
+
+    /**
      * The name a document is offered under, from the name it arrived under. Everything that would end the
      * quoted string of the header, or is not printable ascii, is replaced, so that the name a document
      * was uploaded with cannot break the header it is written into.
@@ -446,6 +519,136 @@ public class API {
         result.put("about", first.about());
         result.put("kinds", kinds);
         return result;
+    }
+
+    // ---------------------------------------------------------------- analyses
+
+    /**
+     * The analyses API: returns the analyses that are in use, each with the id it is addressed by and the
+     * version it reports. An analysis whose dependencies are not satisfied is not one of them, see
+     * {@link Services}.
+     */
+    @GetMapping("/analyses")
+    public List<Map<String,Object>> analyses() {
+        LOGGER.debug("GET /analyses");
+        List<Map<String,Object>> result = new ArrayList<>();
+        for (Analysis analysis : services.analysisProviders()) {
+            Map<String,Object> described = new LinkedHashMap<>();
+            described.put("id", analysis.id());
+            described.put("version", analysis.getVersion().toString());
+            described.put("name", analysis.name());
+            described.put("about", analysis.about());
+            result.add(described);
+        }
+        return result;
+    }
+
+    /**
+     * The analysis form API: returns the options an analysis takes as a
+     * <a href="https://json-schema.org/">json schema</a>, which is what a client builds its form from.
+     * The keys and types the schema declares are the keys and types of the <code>form</code> parameter of
+     * {@link #analysisReport(String, String)}.
+     */
+    @GetMapping(value = "/analysis/{id}/form", produces = MediaType.APPLICATION_JSON_VALUE)
+    public String analysisForm(@PathVariable("id") String id) {
+        LOGGER.debug("GET /analysis/{}/form", id);
+        return analysisById(id).getFormSchema();
+    }
+
+    /**
+     * The analysis API: runs an analysis over the SBOM that is loaded and returns its report as markdown.
+     *
+     * <p>The filled in form is the <code>form</code> parameter, a json object keyed as the schema of the
+     * analysis declares -- a parameter rather than a path segment because a value can be a list or an
+     * object, which does not survive a path. The analysis is still only read: the same form over the same
+     * document is the same report.</p>
+     *
+     * @param id the id of the analysis
+     * @param form the filled in form as json, absent or empty to run the analysis with no options
+     */
+    @GetMapping(value = "/analysis/{id}/md", produces = "text/markdown;charset=UTF-8")
+    public String analysisReport(@PathVariable("id") String id,
+                                 @RequestParam(value = "form", required = false) String form)
+            throws ServiceUnavailableException {
+        LOGGER.debug("GET /analysis/{}/md", id);
+        return analysisById(id).getAnalysisReport(document(), form(form));
+    }
+
+    /**
+     * The analysis API in json: the same run as {@link #analysisReport(String, String)}, returning the
+     * findings rather than the report rendered from them, so that a client can count, group and link
+     * them.
+     *
+     * <p>What was found is given with what it was asked: the analysis and its version, the document it
+     * ran over with the hashes that identify it, and the form it ran with.</p>
+     *
+     * @param id the id of the analysis
+     * @param form the filled in form as json, absent or empty to run the analysis with no options
+     */
+    @GetMapping(value = "/analysis/{id}/json", produces = MediaType.APPLICATION_JSON_VALUE)
+    public Map<String,Object> analysisResult(@PathVariable("id") String id,
+                                             @RequestParam(value = "form", required = false) String form)
+            throws ServiceUnavailableException {
+        LOGGER.debug("GET /analysis/{}/json", id);
+        Analysis analysis = analysisById(id);
+        SbomCopy sbom = document();
+        Map<String,Object> filled = form(form);
+        Result result = analysis.analyse(sbom, filled);
+        Map<String,Object> described = new LinkedHashMap<>();
+        Map<String,Object> ran = new LinkedHashMap<>();
+        ran.put("id", analysis.id());
+        ran.put("version", analysis.getVersion().toString());
+        described.put("analysis", ran);
+        Map<String,Object> document = new LinkedHashMap<>();
+        document.put("id", sbom.getId());
+        document.put("source", sbom.getSource());
+        document.put("hash", sbom.getHashes());
+        described.put("sbom", document);
+        described.put("form", filled);
+        described.put("summary", result.summary());
+        described.put("findings", result.findings());
+        return described;
+    }
+
+    /** The SBOM an analysis is run over: a copy of the one that is loaded. */
+    private SbomCopy document() {
+        // read the document once: an analysis is promised an SBOM, so it must not see the null that a
+        // concurrent upload or delete would leave between a check and a second call
+        Sbom sbom = service.getSbom();
+        if (sbom == null) {
+            throw new NoSbomException();
+        }
+        return SbomCopy.of(sbom);
+    }
+
+    /** The analysis with this id, among the ones in use. */
+    private Analysis analysisById(String id) {
+        for (Analysis analysis : services.analysisProviders()) {
+            if (analysis.id().equals(id)) {
+                return analysis;
+            }
+        }
+        throw new NotFoundException("analysis", id);
+    }
+
+    /** The form a request states, as the map the analysis is asked with. */
+    private Map<String,Object> form(String form) {
+        if (form == null || form.isBlank()) {
+            return Map.of();
+        }
+        try {
+            JsonNode parsed = MAPPER.readTree(form);
+            if (!parsed.isObject()) {
+                throw new BadRequestException("the form is not a json object: " + form);
+            }
+            return MAPPER.convertValue(parsed, new TypeReference<Map<String,Object>>() {});
+        }
+        catch (JsonProcessingException notJson) {
+            throw new BadRequestException("the form is not json: " + notJson.getOriginalMessage());
+        }
+        catch (IllegalArgumentException notAMap) {
+            throw new BadRequestException("the form cannot be read: " + notAMap.getMessage());
+        }
     }
 
     // ---------------------------------------------------------------- links
@@ -609,6 +812,25 @@ public class API {
         body.put("status", Integer.valueOf(400));
         body.put("error", x.getMessage());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).contentType(MediaType.APPLICATION_JSON).body((Object) body);
+    }
+
+    @ExceptionHandler(BadRequestException.class)
+    public ResponseEntity<Object> handleBadRequest(BadRequestException x) {
+        LOGGER.debug("400: {}", x.getMessage());
+        Map<String,Object> body = new LinkedHashMap<>();
+        body.put("status", Integer.valueOf(400));
+        body.put("error", x.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).contentType(MediaType.APPLICATION_JSON).body((Object) body);
+    }
+
+    /** A service that was loaded can still become unavailable, which is the service's state, not an error. */
+    @ExceptionHandler(ServiceUnavailableException.class)
+    public ResponseEntity<Object> handleServiceUnavailable(ServiceUnavailableException x) {
+        LOGGER.warn("503: a service is unavailable: {}", x.getMessage());
+        Map<String,Object> body = new LinkedHashMap<>();
+        body.put("status", Integer.valueOf(503));
+        body.put("error", x.getMessage());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).contentType(MediaType.APPLICATION_JSON).body((Object) body);
     }
 
     @ExceptionHandler(Exception.class)

@@ -1,0 +1,24 @@
+sbomble
+Copyright 2026 Jens Dietrich
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It includes the following third-party work, under its own license:
+
+- Mermaid 11.17.2 (server/src/main/resources/static/mermaid.min.js),
+  https://github.com/mermaid-js/mermaid, MIT License (see server/src/main/resources/static/LICENSE-mermaid).
+- A Lucide icon (server/src/main/resources/static/icons/file-code-icon.svg),
+  https://lucide.dev, ISC License (see server/src/main/resources/static/icons/LICENSE-lucide).
+- SPDX License List data (plugins/spdx-licenses/src/main/resources/licensedata),
+  https://github.com/spdx/license-list-data.
+- License categories derived from the ScanCode LicenseDB
+  (plugins/license-audit/src/main/resources/io/sbomble/plugin/licenses/license-categories.tsv),
+  https://scancode-licensedb.aboutcode.org, CC-BY-4.0.
+
+The plugins bundle data fetched at build time, which is not in this repository:
+
+- GitHub Advisory Database, https://github.com/github/advisory-database, CC-BY-4.0.
+- CISA Known Exploited Vulnerabilities catalog, https://www.cisa.gov/known-exploited-vulnerabilities-catalog,
+  CC0 1.0.
+- ecosyste.ms critical packages, https://ecosyste.ms, CC-BY-SA-4.0.
+- Reproducible Central, https://github.com/jvm-repo-rebuild/reproducible-central.

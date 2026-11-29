@@ -13,8 +13,12 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import static org.hamcrest.Matchers.hasKey;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -528,6 +532,149 @@ public class APITest {
                .andExpect(jsonPath("$.state").value("empty"));
     }
 
+    // ---------------------------------------------------------------- the source view
+
+    /**
+     * The source view is the same document as a page that can be read: every line of the file, numbered,
+     * and nothing reformatted -- the line numbers a node records are the line numbers of that file.
+     */
+    @Test
+    public void testSource() throws Exception {
+        MvcResult result = mockMvc.perform(get("/source"))
+               .andExpect(status().isOk())
+               .andReturn();
+        assertTrue(result.getResponse().getContentType().startsWith("text/html"),
+                result.getResponse().getContentType());
+        String page = result.getResponse().getContentAsString();
+        assertTrue(page.startsWith("<!doctype html>"), page.substring(0, 40));
+        // duplicates-cyclonedx-1.6.json has 63 lines, all of them are there and there is no line 64
+        assertTrue(page.contains("id=\"L63\""), "the last line is missing");
+        assertFalse(page.contains("id=\"L64\""), "there is a line that is not in the document");
+        assertTrue(page.contains("duplicates-demo"), "the document itself is not shown");
+        assertTrue(page.contains(TestResources.DUPLICATES_CYCLONEDX_JSON), "the document is not named");
+    }
+
+    /** The lines that are asked for are marked, and the page scrolls to the first of them. */
+    @Test
+    public void testSourceMarksTheLinesItIsGiven() throws Exception {
+        String page = mockMvc.perform(get("/source").param("lines", "19-28"))
+               .andExpect(status().isOk())
+               .andReturn().getResponse().getContentAsString();
+        assertTrue(page.contains("<tr class=\"hl start\" id=\"L19\""), "line 19 is not the first marked");
+        assertTrue(page.contains("<tr class=\"hl\" id=\"L28\""), "line 28 is not marked");
+        assertTrue(page.contains("<tr id=\"L18\""), "line 18 is marked and should not be");
+    }
+
+    /**
+     * Several ranges, which is what a component the document lists twice points at: the entry of the
+     * component and the entry of its duplicate.
+     */
+    @Test
+    public void testSourceMarksSeveralRanges() throws Exception {
+        String page = mockMvc.perform(get("/source").param("lines", "19-28,38-47"))
+               .andExpect(status().isOk())
+               .andReturn().getResponse().getContentAsString();
+        assertTrue(page.contains("<tr class=\"hl start\" id=\"L19\""), "the first entry is not marked");
+        assertTrue(page.contains("<tr class=\"hl\" id=\"L38\""), "the second entry is not marked");
+        assertTrue(page.contains("<tr id=\"L33\""), "a line between the entries is marked");
+    }
+
+    /** A parameter that names no lines is ignored: the document is shown with nothing marked. */
+    @Test
+    public void testSourceWithoutUsableLines() throws Exception {
+        String page = mockMvc.perform(get("/source").param("lines", "nonsense"))
+               .andExpect(status().isOk())
+               .andReturn().getResponse().getContentAsString();
+        assertFalse(page.contains("class=\"hl"), "something is marked");
+    }
+
+    /** The lines a node records address the source view, which is what the menu of the client does. */
+    @Test
+    public void testSourceMarksWhatANodeRecords() throws Exception {
+        MvcResult details = mockMvc.perform(get("/components/" + COMMONS_LANG3))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.location.firstLine").value(19))
+               .andExpect(jsonPath("$.location.lastLine").value(28))
+               .andExpect(jsonPath("$.locations[1].firstLine").value(38))
+               .andReturn();
+        assertTrue(details.getResponse().getContentAsString().contains("\"lastLine\":47"));
+        String page = mockMvc.perform(get("/source").param("lines", "19-28,38-47"))
+               .andExpect(status().isOk())
+               .andReturn().getResponse().getContentAsString();
+        assertTrue(page.contains("lib-a-again"), "the second entry is not in the view");
+    }
+
+    /** An XML document is shown as XML, the way it arrived. */
+    @Test
+    public void testSourceOfAnXmlSbom() throws Exception {
+        service.load(TestResources.load(TestResources.FLASK_CYCLONEDX_XML),
+                TestResources.FLASK_CYCLONEDX_XML);
+        String page = mockMvc.perform(get("/source"))
+               .andExpect(status().isOk())
+               .andReturn().getResponse().getContentAsString();
+        assertTrue(page.contains("&lt;bom"), "the XML document is not shown as it is");
+    }
+
+    @Test
+    public void testSourceInTheEmptyStateIsNotFound() throws Exception {
+        service.clear();
+        mockMvc.perform(get("/source"))
+               .andExpect(status().isNotFound())
+               .andExpect(jsonPath("$.state").value("empty"));
+    }
+
+    // ---------------------------------------------------------------- where a node was defined
+
+    /**
+     * A node says where in the document it was defined, beside its id and its type. This is not what the
+     * document says, it is where the document says it, so it is not an answer of a data provider.
+     */
+    @Test
+    public void testANodeIsLocated() throws Exception {
+        mockMvc.perform(get("/components/" + DEMO))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.location.firstLine").value(8))
+               .andExpect(jsonPath("$.location.lastLine").value(16))
+               // one entry, so there is no list of them
+               .andExpect(jsonPath("$.locations").doesNotExist());
+    }
+
+    /**
+     * A component the document lists twice is located by every entry the document has for it: the entries
+     * are what tells the occurrences apart, and they are what the source view marks.
+     */
+    @Test
+    public void testAComponentIsLocatedByEveryEntry() throws Exception {
+        mockMvc.perform(get("/components/" + COMMONS_LANG3))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.locations.length()").value(2))
+               .andExpect(jsonPath("$.locations[0].firstLine").value(19))
+               .andExpect(jsonPath("$.locations[0].lastLine").value(28))
+               .andExpect(jsonPath("$.locations[1].firstLine").value(38))
+               .andExpect(jsonPath("$.locations[1].lastLine").value(47));
+    }
+
+    /** A license is one node however many components declare it, and it records each declaration. */
+    @Test
+    public void testALicenseIsLocatedByEveryDeclaration() throws Exception {
+        mockMvc.perform(get("/licenses/Apache-2.0"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.location.firstLine").value(15))
+               .andExpect(jsonPath("$.locations.length()").value(4));
+    }
+
+    /** The figure carries the lines of every node that has them, so the menu does not have to ask. */
+    @Test
+    public void testTheFigureCarriesTheLines() throws Exception {
+        String figure = mockMvc.perform(get("/mermaid"))
+               .andExpect(status().isOk())
+               .andReturn().getResponse().getContentAsString();
+        // every copy of a component points at every entry the document has for it
+        assertTrue(figure.contains("data-loc='19-28,38-47'"), figure);
+        // and a license drawn under a component points at where that component declares it
+        assertTrue(figure.contains("data-loc='36'"), figure);
+    }
+
     // ---------------------------------------------------------------- data providers
 
     /**
@@ -545,15 +692,43 @@ public class APITest {
                .andExpect(jsonPath("$.properties.name").doesNotExist());
     }
 
-    /** A response is the node and the answers about it, nothing else: id, type and properties. */
+    /**
+     * A response is the node and the answers about it, nothing else: what the node is -- its id, its type
+     * and where the document defines it -- and the properties the providers answered.
+     *
+     * <p>Where a node is defined is part of what it is rather than an answer: a line number is not
+     * something the document says, it is where the document says it. <code>locations</code> is only there
+     * when the document defines the node in more than one place.</p>
+     */
     @Test
     public void testAResponseIsOnlyTheNodeAndTheAnswers() throws Exception {
+        // a component the document lists once: one place, so there is no list of them
+        mockMvc.perform(get("/components/{id}", DEMO))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.length()").value(4))
+               .andExpect(jsonPath("$.id").exists())
+               .andExpect(jsonPath("$.type").exists())
+               .andExpect(jsonPath("$.location").exists())
+               .andExpect(jsonPath("$.locations").doesNotExist())
+               .andExpect(jsonPath("$.properties").exists());
+        // one the document lists twice: both entries are reported, and nothing else is added
         mockMvc.perform(get("/components/{id}", COMMONS_LANG3))
                .andExpect(status().isOk())
-               .andExpect(jsonPath("$.length()").value(3));
+               .andExpect(jsonPath("$.length()").value(5))
+               .andExpect(jsonPath("$.id").exists())
+               .andExpect(jsonPath("$.type").exists())
+               .andExpect(jsonPath("$.location").exists())
+               .andExpect(jsonPath("$.locations").isArray())
+               .andExpect(jsonPath("$.properties").exists());
+        // and a license several components declare, which records each declaration
         mockMvc.perform(get("/licenses/{id}", "Apache-2.0"))
                .andExpect(status().isOk())
-               .andExpect(jsonPath("$.length()").value(3));
+               .andExpect(jsonPath("$.length()").value(5))
+               .andExpect(jsonPath("$.id").exists())
+               .andExpect(jsonPath("$.type").exists())
+               .andExpect(jsonPath("$.location").exists())
+               .andExpect(jsonPath("$.locations").isArray())
+               .andExpect(jsonPath("$.properties").exists());
     }
 
     @Test
@@ -601,6 +776,146 @@ public class APITest {
         mockMvc.perform(get("/services"))
                .andExpect(status().isOk())
                .andExpect(jsonPath("$.sbom.name").value("SBOM"));
+    }
+
+    // ---------------------------------------------------------------- analyses
+
+    /** The analyses that are loaded, with the version each reports. */
+    @Test
+    public void testAnalyses() throws Exception {
+        mockMvc.perform(get("/analyses"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$").isArray())
+               .andExpect(jsonPath("$[?(@.id == 'test-analysis')].version").value("2.1.0"))
+               .andExpect(jsonPath("$[?(@.id == 'test-analysis')].name").value("Test Analysis"))
+               .andExpect(jsonPath("$[?(@.id == 'test-analysis')].about").isNotEmpty());
+    }
+
+    /** Which analyses are loaded does not depend on a document, so this is answered while empty. */
+    @Test
+    public void testAnalysesInTheEmptyState() throws Exception {
+        service.clear();
+        mockMvc.perform(get("/analyses"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$[?(@.id == 'test-analysis')].version").value("2.1.0"));
+    }
+
+    /** The form of an analysis is the schema it states, and is answered while empty as well. */
+    @Test
+    public void testAnalysisForm() throws Exception {
+        service.clear();
+        mockMvc.perform(get("/analysis/test-analysis/form"))
+               .andExpect(status().isOk())
+               .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+               .andExpect(jsonPath("$.type").value("object"))
+               .andExpect(jsonPath("$.properties.depth.type").value("number"));
+    }
+
+    /** The report is markdown, rendered from the findings, and names the SBOM that is loaded. */
+    @Test
+    public void testAnalysisReport() throws Exception {
+        MvcResult result = mockMvc.perform(get("/analysis/test-analysis/md"))
+                                  .andExpect(status().isOk())
+                                  .andExpect(content().contentTypeCompatibleWith("text/markdown"))
+                                  .andReturn();
+        String report = result.getResponse().getContentAsString();
+        assertTrue(report.startsWith("0 options\n"), report);
+        assertTrue(report.contains("## document"), report);
+        assertTrue(report.contains("| `INFO` | " + TestResources.DUPLICATES_CYCLONEDX_JSON + " |"),
+                report);
+    }
+
+    /** The form a request states reaches the analysis, with the types the json states. */
+    @Test
+    public void testAnalysisReportWithAForm() throws Exception {
+        MvcResult result = mockMvc.perform(get("/analysis/test-analysis/md")
+                                           .param("form", "{\"depth\":3,\"deep\":true,\"of\":[\"a\"]}"))
+                                  .andExpect(status().isOk())
+                                  .andReturn();
+        String report = result.getResponse().getContentAsString();
+        assertTrue(report.contains("| depth | 3 |"), report);
+        assertTrue(report.contains("| deep | true |"), report);
+        assertTrue(report.contains("| of | [a] |"), "a value can be a list: " + report);
+    }
+
+    /** The json API returns the findings, with the analysis, the document and the form it ran with. */
+    @Test
+    public void testAnalysisResult() throws Exception {
+        mockMvc.perform(get("/analysis/test-analysis/json").param("form", "{\"depth\":3}"))
+               .andExpect(status().isOk())
+               .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+               .andExpect(jsonPath("$.analysis.id").value("test-analysis"))
+               .andExpect(jsonPath("$.analysis.version").value("2.1.0"))
+               .andExpect(jsonPath("$.sbom.source").value(TestResources.DUPLICATES_CYCLONEDX_JSON))
+               .andExpect(jsonPath("$.sbom.hash.sha256").exists())
+               .andExpect(jsonPath("$.form.depth").value(3))
+               .andExpect(jsonPath("$.summary").value("1 options"))
+               .andExpect(jsonPath("$.findings[0].kind").value("document"))
+               .andExpect(jsonPath("$.findings[0].severity").value("INFO"))
+               .andExpect(jsonPath("$.findings[0].nodes").isArray())
+               .andExpect(jsonPath("$.findings[0].nodes", hasSize(0)))
+               .andExpect(jsonPath("$.findings[1].kind").value("option"))
+               .andExpect(jsonPath("$.findings[1].description").value("depth"))
+               .andExpect(jsonPath("$.findings[1].values.value").value("3"));
+    }
+
+    /** Every field of a finding is written, so a null severity is a key with no value. */
+    @Test
+    public void testAFindingCarriesEveryField() throws Exception {
+        mockMvc.perform(get("/analysis/test-analysis/json").param("form", "{\"depth\":3}"))
+               .andExpect(status().isOk())
+               // a key whose value is null is a key JsonPath reads as absent, so the map is asked
+               .andExpect(jsonPath("$.findings[1]", hasKey("severity")))
+               .andExpect(jsonPath("$.findings[1].severity").value(nullValue()))
+               .andExpect(jsonPath("$.findings[1].context").isArray())
+               .andExpect(jsonPath("$.findings[1].nodes").isArray());
+    }
+
+    /** An analysis that is not loaded is a 404, like any other id the server does not know. */
+    @Test
+    public void testAnAnalysisThatDoesNotExist() throws Exception {
+        mockMvc.perform(get("/analysis/absent/md"))
+               .andExpect(status().isNotFound())
+               .andExpect(jsonPath("$.kind").value("analysis"))
+               .andExpect(jsonPath("$.id").value("absent"));
+        mockMvc.perform(get("/analysis/absent/json"))
+               .andExpect(status().isNotFound());
+        mockMvc.perform(get("/analysis/absent/form"))
+               .andExpect(status().isNotFound());
+    }
+
+    /** There is nothing to analyse while no document is loaded, whichever format is asked for. */
+    @Test
+    public void testAnAnalysisInTheEmptyState() throws Exception {
+        service.clear();
+        mockMvc.perform(get("/analysis/test-analysis/md"))
+               .andExpect(status().isNotFound())
+               .andExpect(jsonPath("$.state").value("empty"));
+        mockMvc.perform(get("/analysis/test-analysis/json"))
+               .andExpect(status().isNotFound())
+               .andExpect(jsonPath("$.state").value("empty"));
+    }
+
+    /** A form that is not json, and one that is json but not an object, are both the request's fault. */
+    @Test
+    public void testAFormThatIsNotAJsonObject() throws Exception {
+        mockMvc.perform(get("/analysis/test-analysis/md").param("form", "depth=3"))
+               .andExpect(status().isBadRequest())
+               .andExpect(jsonPath("$.status").value(400));
+        mockMvc.perform(get("/analysis/test-analysis/md").param("form", "[1,2]"))
+               .andExpect(status().isBadRequest())
+               .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("json object")));
+        mockMvc.perform(get("/analysis/test-analysis/json").param("form", "depth=3"))
+               .andExpect(status().isBadRequest());
+    }
+
+    /** An empty form parameter is no form, not a bad one: the analysis is asked with no options. */
+    @Test
+    public void testAnEmptyForm() throws Exception {
+        mockMvc.perform(get("/analysis/test-analysis/json").param("form", ""))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.form").isEmpty())
+               .andExpect(jsonPath("$.findings", hasSize(1)));
     }
 
     // ---------------------------------------------------------------- links

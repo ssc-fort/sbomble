@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.4.0",
+  "id": "GHSA-gggg-hhhh-iiii",
+  "modified": "2024-03-02T03:04:05Z",
+  "published": "2023-03-02T03:04:05Z",
+  "aliases": [
+    "CVE-1111-0002"
+  ],
+  "summary": "Second of two advisories that alias the shared CVE",
+  "details": "The other advisory whose aliases list CVE-1111-0002, so the CVE lookup is ambiguous.",
+  "severity": [
+    {
+      "type": "CVSS_V3",
+      "score": "CVSS:3.1/AV:L/AC:H/PR:H/UI:R/S:U/C:L/I:L/A:L"
+    }
+  ],
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "right-widget",
+        "purl": "pkg:npm/right-widget"
+      }
+    }
+  ],
+  "references": [
+    { "type": "WEB", "url": "https://example.com/advisory/2b" }
+  ],
+  "database_specific": {
+    "severity": "LOW",
+    "github_reviewed": true
+  }
+}

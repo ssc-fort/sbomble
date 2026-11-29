@@ -1,0 +1,17 @@
+<!-- The favicon: an adjustable wrench in white on a tile of the page's accent colour, lying level with its
+     open jaw on the left, as the wrench on the project page https://ssc-fort.github.io/sbomble.html does.
+     The jaw and the hole in the handle are cut out of the head and the handle by the mask -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <defs>
+    <mask id="cut">
+      <rect width="24" height="24" fill="white"/>
+      <rect x="-1" y="8.3" width="8.4" height="3.8" rx="0.8" fill="black" transform="rotate(12 7.4 10.2)"/>
+      <circle cx="19.3" cy="14.1" r="1.05" fill="black"/>
+    </mask>
+  </defs>
+  <rect width="24" height="24" rx="5" fill="#0969da"/>
+  <g fill="#ffffff" mask="url(#cut)">
+    <circle cx="7.2" cy="10.4" r="5"/>
+    <rect x="8" y="12.1" width="13.6" height="4" rx="2"/>
+  </g>
+</svg>

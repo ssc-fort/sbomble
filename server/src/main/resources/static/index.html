@@ -10,6 +10,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>sbomble</title>
+<link rel="icon" type="image/svg+xml" href="icons/wrench-icon.svg">
 <style>
   :root{
     --bg:#ffffff; --fg:#1f2328; --muted:#59636e; --border:#d0d7de;
@@ -42,6 +43,9 @@
   label.btn.check{display:inline-flex;align-items:center;gap:.4rem}
   label.btn.check input{margin:0;cursor:pointer;accent-color:var(--accent)}
   label.btn[hidden]{display:none}
+  /* a button that switches a panel on and off shows when it is on */
+  button[aria-pressed=true]{background:var(--chrome);border-color:var(--accent);color:var(--accent);
+    box-shadow:inset 0 1px 2px rgba(0,0,0,.15)}
   button[disabled]{opacity:.5;cursor:default}
   button[disabled]:hover{border-color:var(--border);color:var(--fg)}
   input[type=search]{font:inherit;font-size:.85rem;padding:.32rem .6rem;min-width:200px;
@@ -50,6 +54,9 @@
   #main{max-width:none;margin:0;padding:1.4rem 1.2rem 6rem}
   #main>*{max-width:1000px;margin-left:0;margin-right:0}
   #main>.diagram{max-width:none}
+  /* while the next figure is drawn, the one shown is greyed out and a note says so */
+  #main.redrawing>.diagram,#main.redrawing>.legend{opacity:.35;filter:grayscale(1);pointer-events:none}
+  #main>.redraw-note{position:sticky;top:0;z-index:2;margin:0 0 .5rem;color:var(--muted)}
   #main h1{font-size:1.8rem;border-bottom:1px solid var(--border);padding-bottom:.3em}
   #main code{background:var(--code-bg);padding:.15em .35em;border-radius:5px;
     font:0.86em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
@@ -62,14 +69,21 @@
     repeating-linear-gradient(45deg,transparent,transparent 11px,rgba(127,127,127,.04) 11px,rgba(127,127,127,.04) 12px)}
   .diagram .vp.grabbing{cursor:grabbing}
   .diagram .vp svg{display:block;max-width:none!important;height:auto}
+  /* While a figure is shown, the window is a column, as with a panel open: the figure takes the room the
+     header, the summary and the legend leave, so the legend is always in view below it rather than past
+     the bottom of the window (issue 27). The panel rules further down hide the legend and add the panel. */
+  body:has(#main>.diagram){display:flex;flex-direction:column;height:100vh;overflow:hidden}
+  body:has(#main>.diagram) header,body:has(#main>.diagram) #summary{flex:0 0 auto}
+  body:has(#main>.diagram) #main{flex:1 1 auto;min-height:0;overflow:hidden;padding-bottom:1.4rem;
+    display:flex;flex-direction:column}
+  body:has(#main>.diagram) .diagram{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+  body:has(#main>.diagram) .diagram .bar{flex:0 0 auto}
+  body:has(#main>.diagram) .diagram .vp{flex:1 1 auto;min-height:0;max-height:none}
+  body:has(#main>.diagram) #main>.legend{flex:0 0 auto}
   .empty{color:var(--muted);text-align:center;margin:14vh auto;max-width:36rem}
   .empty h2{border:0;color:var(--fg)}
   .empty kbd{background:var(--chrome);border:1px solid var(--border);border-bottom-width:2px;
     border-radius:5px;padding:.1em .45em;font-size:.85em}
-  #drop{position:fixed;inset:0;background:var(--drop);border:3px dashed var(--accent);
-    display:none;align-items:center;justify-content:center;font-size:1.4rem;color:var(--accent);
-    z-index:50;opacity:.96}
-  body.drag #drop{display:flex}
   .err{color:#cf222e;background:#ffebe9;border:1px solid #ff818266;padding:.8em 1em;border-radius:8px;
     font:0.9em ui-monospace,Menlo,monospace;white-space:pre-wrap}
   @media (prefers-color-scheme: dark){.err{background:#3d1418;border-color:#f8514966}}
@@ -174,6 +188,129 @@
   /* a provider that was asked and could not answer, see the error key of a block */
   dialog#data tr.failed td.v{color:var(--bad)}
   dialog#data .note{padding:1.2em .9em;color:var(--muted)}
+  /* the panel an analysis is run from, below the figure */
+  #analysis{margin:0 1.2rem 6rem;border:1px solid var(--border);border-radius:8px;overflow:hidden;
+    background:var(--bg)}
+  #analysis[hidden]{display:none}
+  /* While the panel is open the window is split: the figure keeps the top of it and scrolls there, the
+     panel takes the bottom and scrolls on its own, so a finding and the node it names are both in view.
+     The divider between them sets how much each gets. */
+  body.analysing{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+  body.analysing header,body.analysing #summary{flex:0 0 auto}
+  /* the figure keeps a scrollbar of its own in the split: panning to a node scrolls the viewport the
+     figure sits in, so it is that viewport, and not the page, that the room left over sizes */
+  body.analysing #main{flex:1 1 auto;min-height:0;overflow:hidden;padding-bottom:1.4rem;
+    display:flex;flex-direction:column}
+  body.analysing .diagram{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+  body.analysing .diagram .bar{flex:0 0 auto}
+  /* the legend is read once, and in the split its room is worth more to the figure */
+  body.analysing .legend{display:none}
+  body.analysing .diagram .vp{flex:1 1 auto;min-height:0;max-height:none}
+  body.analysing #analysis{flex:0 0 var(--panel,34vh);display:flex;
+    flex-direction:column;min-height:0;margin:0;border-radius:0;border-width:1px 0 0}
+  body.analysing #analysis .report{flex:1 1 auto;min-height:0;overflow:auto}
+  #analysis .grip{display:none}
+  body.analysing #analysis .grip{display:block;flex:0 0 6px;cursor:row-resize;background:var(--chrome);
+    border-bottom:1px solid var(--border)}
+  body.analysing #analysis .grip:hover{background:var(--accent);opacity:.5}
+  #analysis .bar{display:flex;gap:.35rem;align-items:center;padding:.4rem .5rem;flex-wrap:wrap;
+    background:var(--chrome);border-bottom:1px solid var(--border);font-size:.8rem;color:var(--muted)}
+  #analysis .bar .spacer{margin-left:auto}
+  /* what the analysis says about itself gives way to the controls rather than filling the bar: it takes
+     the room left on the row and is cut short there, so a long one does not push Close onto a row of its
+     own. The whole of it is in its tooltip */
+  #analysis .bar #analysisAbout{min-width:0;flex:1 1 0;overflow:hidden;text-overflow:ellipsis;
+    white-space:nowrap}
+  #analysis select,#analysis input[type=text],#analysis input[type=number]{font:inherit;
+    font-size:.85rem;padding:.3rem .5rem;border:1px solid var(--border);border-radius:6px;
+    background:var(--bg);color:var(--fg)}
+  #analysis select:focus,#analysis input:focus{outline:none;border-color:var(--accent)}
+  #analysis form{display:flex;gap:.9rem;flex-wrap:wrap;align-items:center;padding:.5rem .6rem;
+    border-bottom:1px solid var(--border);font-size:.85rem}
+  #analysis form:empty{display:none}
+  #analysis form label{display:inline-flex;gap:.4rem;align-items:center}
+  #analysis form label.multiple{flex-direction:column;align-items:flex-start;max-width:32rem}
+  #analysis form label.multiple select{width:100%}
+  #analysis form label.multiple small{color:var(--muted)}
+  #analysis form input[type=checkbox]{margin:0;accent-color:var(--accent)}
+  /* no scroller of its own: the page is the one that scrolls, and a wide table scrolls sideways */
+  #analysis .report{padding:.1rem .9rem .9rem;overflow-x:auto}
+  #analysis .report.outdated{opacity:.45}
+  #analysis .stale{padding:.4rem .9rem 0;color:var(--muted);font-size:.85rem}
+  #analysis .stale[hidden]{display:none}
+  #analysisRun.due{outline:2px solid var(--accent);outline-offset:1px}
+  #analysis .report:empty{display:none}
+  #analysis .report h1{font-size:1.3rem;border:0}
+  #analysis .report h2{font-size:1.05rem}
+  #analysis .report h3{font-size:.95rem}
+  #analysis .report table{border-collapse:collapse;margin:.6rem 0;font-size:.85rem}
+  #analysis .report th,#analysis .report td{border:1px solid var(--border);padding:.3em .6em;
+    text-align:left;vertical-align:top}
+  #analysis .report th{background:var(--chrome)}
+  #analysis .report pre{background:var(--code-bg);padding:.6em .8em;border-radius:6px;overflow:auto;
+    font:0.85em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  #analysis .report a{color:var(--accent)}
+  #analysis .report a.node{color:var(--accent);cursor:pointer;text-decoration:underline dotted}
+  #analysis .report a.source{color:var(--muted)}
+  #analysis .report a.source:hover{color:var(--accent)}
+  /* the icon is a mask over the link's colour, so it is muted like the text around it and follows the theme */
+  #analysis .report a.source .icon{display:inline-block;width:1em;height:1em;vertical-align:-.15em;
+    background:currentColor;-webkit-mask:url(icons/file-code-icon.svg) center/contain no-repeat;
+    mask:url(icons/file-code-icon.svg) center/contain no-repeat}
+  #analysis .report .figure{margin:.6rem 0;border:1px solid var(--border);border-radius:6px;
+    padding:.5rem;background:var(--bg);text-align:center;overflow:auto}
+  /* no width or height of its own: the viewBox keeps the shape, the box the room it may take */
+  #analysis .report .figure svg{display:inline-block;width:auto;height:auto;
+    max-width:100%;max-height:40vh}
+  /* the panel with the tables of components, vulnerabilities and licenses, below the figure. It splits
+     the window the way the analysis panel does, so a row and the node it names are both in view */
+  #tables{margin:0 1.2rem 6rem;border:1px solid var(--border);border-radius:8px;overflow:hidden;
+    background:var(--bg)}
+  #tables[hidden]{display:none}
+  body.tabling{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+  body.tabling header,body.tabling #summary{flex:0 0 auto}
+  body.tabling #main{flex:1 1 auto;min-height:0;overflow:hidden;padding-bottom:1.4rem;
+    display:flex;flex-direction:column}
+  body.tabling .diagram{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+  body.tabling .diagram .bar{flex:0 0 auto}
+  body.tabling .legend{display:none}
+  body.tabling .diagram .vp{flex:1 1 auto;min-height:0;max-height:none}
+  body.tabling #tables{flex:0 0 var(--panel,40vh);display:flex;flex-direction:column;min-height:0;
+    margin:0;border-radius:0;border-width:1px 0 0}
+  /* maximised, the tables take the room the figure had */
+  body.tabling.tables-max #main{display:none}
+  body.tabling.tables-max #tables{flex:1 1 auto}
+  body.tabling.tables-max #tables .grip{display:none}
+  /* both panels open: they share what the figure leaves */
+  body.analysing.tabling #analysis,body.analysing.tabling #tables{flex-basis:var(--panel,28vh)}
+  #tables .grip{display:none}
+  body.tabling #tables .grip{display:block;flex:0 0 6px;cursor:row-resize;background:var(--chrome);
+    border-bottom:1px solid var(--border)}
+  body.tabling #tables .grip:hover{background:var(--accent);opacity:.5}
+  #tables .bar{display:flex;gap:.35rem;align-items:center;padding:.4rem .5rem;flex-wrap:wrap;
+    background:var(--chrome);border-bottom:1px solid var(--border);font-size:.8rem;color:var(--muted)}
+  #tables .bar .spacer{margin-left:auto}
+  #tables .tab.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+  #tables .tab .n{color:var(--muted);font-weight:400;margin-left:.3em}
+  #tables .body{flex:1 1 auto;min-height:0;overflow:auto}
+  #tables table{border-collapse:collapse;width:100%;font-size:.85rem}
+  #tables th{position:sticky;top:0;background:var(--chrome);text-align:left;cursor:pointer;
+    border-bottom:1px solid var(--border);padding:.4em .7em;white-space:nowrap;user-select:none}
+  #tables th:hover{color:var(--accent)}
+  #tables th.asc::after{content:' \25b4'}
+  #tables th.desc::after{content:' \25be'}
+  #tables td{border-bottom:1px solid var(--border);padding:.35em .7em;vertical-align:top}
+  #tables td.id{font:0.86em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;word-break:break-all}
+  #tables td.num{text-align:right;white-space:nowrap}
+  #tables tbody tr{cursor:pointer}
+  #tables tbody tr:hover td{background:var(--code-bg)}
+  #tables tbody tr.sel td{background:var(--drop)}
+  #tables tbody tr.absent td.id{color:var(--muted)}
+  #tables a{color:var(--accent);cursor:pointer;text-decoration:none}
+  #tables a:hover{text-decoration:underline}
+  #tables .ref{display:inline-block;margin:0 .5em .1em 0;
+    font:0.86em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  #tables .note{padding:1.2em .9em;color:var(--muted)}
   .legend{margin:1.2em 0;font-size:.85rem;color:var(--muted)}
   .legend table{border-collapse:collapse}
   .legend td{border:1px solid var(--border);padding:.3em .7em}
@@ -188,14 +325,13 @@
   <span class="title">sbomble <span class="fname" id="fname"></span></span>
   <input type="search" id="search" placeholder="Search node labels…" autocomplete="off" spellcheck="false" list="node-suggestions">
   <datalist id="node-suggestions"></datalist>
-  <label class="btn" id="uploadBtn">Upload SBOM<input type="file" id="file" accept=".json,.xml,.cdx.json,.spdx.json,application/json,text/xml" hidden></label>
-  <button id="reloadBtn" title="Fetch the figure from the server again">Reload</button>
+  <button id="analysisBtn" hidden aria-pressed="false" title="Show or hide the panel to run an analysis over the SBOM that is loaded">Analyse</button>
+  <button id="tablesBtn" hidden aria-pressed="false" title="Show or hide the components, vulnerabilities and licenses as tables">Tables</button>
   <label class="btn check" id="showTestsBox" hidden
          title="Draw the components that are only used to build or test the program"><input
          type="checkbox" id="showTests" checked>show test components</label>
   <span class="fname" id="scount"></span>
 </header>
-<div id="drop">Drop an SBOM to upload it</div>
 
 <dialog id="data">
   <div class="head"><b id="dataTitle"></b><span id="dataId"></span>
@@ -206,12 +342,43 @@
 </dialog>
 <div id="menu" role="menu">
   <button type="button" data-action="details" role="menuitem">show details</button>
+  <button type="button" data-action="source" role="menuitem"
+          title="Open the SBOM document in a new tab, with the lines this node is defined on marked">show source</button>
   <button type="button" data-action="firstcopy" role="menuitem"
           title="Go to the copy of this component that is expanded, the one that shows its dependencies, licenses and vulnerabilities">go to first copy</button>
   <button type="button" data-action="link" role="menuitem">open website</button>
 </div>
 <div id="summary"></div>
 <div id="main"></div>
+
+<section id="analysis" hidden>
+  <div class="grip" id="analysisGrip" title="Drag to give the figure or the analysis more room"></div>
+  <div class="bar">
+    <select id="analysisPick" title="The analyses the server offers"></select>
+    <button id="analysisRun">Run</button>
+    <span id="analysisAbout"></span>
+    <span class="spacer"></span>
+    <button id="analysisHide" title="Close the panel">Close</button>
+  </div>
+  <form id="analysisForm" autocomplete="off"></form>
+  <div class="stale" id="analysisStale" hidden>Options changed, press Run to update the report.</div>
+  <div class="report" id="analysisReport"></div>
+</section>
+
+<section id="tables" hidden>
+  <div class="grip" id="tablesGrip" title="Drag to give the figure or the tables more room"></div>
+  <div class="bar">
+    <button class="tab" data-tab="components">Components<span class="n"></span></button>
+    <button class="tab" data-tab="vulnerabilities">Vulnerabilities<span class="n"></span></button>
+    <button class="tab" data-tab="licenses">Licenses<span class="n"></span></button>
+    <input type="search" id="tablesFilter" placeholder="Filter rows…" autocomplete="off" spellcheck="false">
+    <span id="tablesCount"></span>
+    <span class="spacer"></span>
+    <button id="tablesMax" title="Give the tables the whole window">Maximise</button>
+    <button id="tablesHide" title="Close the panel">Close</button>
+  </div>
+  <div class="body" id="tablesBody"></div>
+</section>
 
 <script src="mermaid.min.js"></script>
 <script>
@@ -241,8 +408,6 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
   var main = document.getElementById('main');
   var summaryBar = document.getElementById('summary');
   var fnameEl = document.getElementById('fname');
-  var fileInput = document.getElementById('file');
-  var reloadBtn = document.getElementById('reloadBtn');
   var showTests = document.getElementById('showTests');
   var showTestsBox = document.getElementById('showTestsBox');
   var diagrams = [];
@@ -279,31 +444,66 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     if(!res.ok){ throw new Error('GET /hash failed with ' + res.status); }
     return await res.json();
   }
-  async function uploadSbom(file){
-    var body = new FormData();
-    body.append('file', file, file.name);
-    var res = await fetch('sbom', {method:'POST', body:body});
-    if(!res.ok){
-      var message = 'upload failed with ' + res.status;
-      try{ var problem = await res.json(); if(problem && problem.error){ message = problem.error; } }catch(_){}
-      throw new Error(message);
-    }
+  /** The number of components, each counted once, null if the server does not say. */
+  async function fetchComponentTotal(){
+    try{
+      var res = await fetch('components?limit=1', {headers:{'Accept':'application/json'}});
+      return res.ok ? (await res.json()).total : null;
+    }catch(_){ return null; }
   }
 
   // ---- loading and rendering ---------------------------------------------
+  // the id of the SBOM that is loaded, from GET /sbom. A finding about the document names it as its node
+  var sbomId = null;
+
+  /** Greys out the figure that is shown, with a note above it, until the next one replaces it. */
+  function markRedrawing(){
+    if(!main.querySelector('.diagram') || main.querySelector('.redraw-note')){ return; }
+    var note = document.createElement('p');
+    note.className = 'fname redraw-note';
+    note.textContent = 'drawing the figure …';
+    main.insertBefore(note, main.firstChild);
+    main.classList.add('redrawing');
+  }
+
   async function load(){
+    // the checkbox is the one thing that starts a load once the page is open, so while one runs it is
+    // disabled: two loads under way at once would each draw, and either could be the one left shown
+    showTests.disabled = true;
+    markRedrawing();   // the requests before the figure take a while too
     try{
       var sbom = await fetchSbom();
+      sbomId = sbom ? sbom.id : null;
+      // the panel is about the document that was loaded, so a new one closes it and drops its report
+      closeAnalysis();
+      analysisReport.textContent = '';
+      analysisBtn.hidden = !sbom;
+      // the tables are of the document that was loaded too
+      closeTables();
+      tableData = null;
+      tableGeneration++;   // a fetch of the tables still under way is of the document before
+      tablesBtn.hidden = !sbom;
       if(!sbom){ setName(''); showSummary(null); showTestsBox.hidden = true; showEmpty(); return; }
-      setName(sbom.source + ' · ' + sbom.componentCount + ' components');
+      // /sbom counts every copy of a component, /components each component once, as the tables do
+      var distinct = await fetchComponentTotal();
+      setName(sbom.source + ' · ' + (distinct === null || distinct === sbom.componentCount
+          ? sbom.componentCount + ' components'
+          : distinct + ' components (' + sbom.componentCount + ' with copies)'));
       // nothing to show or hide unless the SBOM has test dependencies, see /sbom
       showTestsBox.hidden = !(sbom.testComponentCount > 0);
       showSummary(await fetchSummary(), await fetchHash());
       var source = await fetchMermaid();
       if(source === null){ showEmpty(); return; }
       await render(source);
+      // with the test components hidden, the count is of what the figure draws, as the tables then are
+      if(!showTests.checked && !showTestsBox.hidden && distinct !== null){
+        setName(sbom.source + ' · ' + drawnComponents().length + ' of ' + distinct
+            + ' components, test components hidden');
+      }
     }catch(e){
       showError(e);
+    }finally{
+      showTests.disabled = false;
     }
   }
 
@@ -313,8 +513,7 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
    *
    * The links the summary carries become real links: `[text](url)` -- how the tools are written -- shows
    * `text` and links to the url, and a bare url -- how the specification of the format is written --
-   * links to itself. Only http(s) urls are turned into links, and the text of a link is always set as
-   * text, never as markup.
+   * links to itself, as {@link links} makes them.
    *
    * @param text the summary from `/metadatasummary`
    * @param hashes what `/hash` answered, algorithm to value, null or empty if there is none
@@ -322,20 +521,7 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
   function showSummary(text, hashes){
     summaryBar.textContent = '';
     if(!text){ return; }
-    var links = /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|https?:\/\/[^\s)]+/g;
-    var at = 0, match;
-    while((match = links.exec(text)) !== null){
-      summaryBar.appendChild(document.createTextNode(text.slice(at, match.index)));
-      var link = document.createElement('a');
-      // a [text](url) link shows its text, a bare url shows itself
-      link.href = (match[2] !== undefined) ? match[2] : match[0];
-      link.textContent = (match[1] !== undefined) ? match[1] : match[0];
-      link.target = '_blank';
-      link.rel = 'noopener';
-      summaryBar.appendChild(link);
-      at = match.index + match[0].length;
-    }
-    summaryBar.appendChild(document.createTextNode(text.slice(at)));
+    links(summaryBar, text);
     // the checksums of the file the summary is about, so that what was viewed can be quoted exactly
     Object.keys(hashes || {}).forEach(function(algorithm){
       var hash = document.createElement('span');
@@ -370,23 +556,45 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     summaryBar.appendChild(raw);
   }
 
+  /**
+   * Draws the figure. Mermaid lays it out in a container of its own, off-screen and hidden, and only the
+   * finished SVG is put into the page: laid out in place, the nodes would show unplaced, piled up in a
+   * corner, for as long as the layout takes. Until the new figure is ready, what was shown stays.
+   */
   async function render(source){
-    diagrams = []; clickStore = []; hlShapes = []; matchNodes = []; searchMode = 'search';
-    main.textContent = '';
     if(!mermaidReady){ showError(new Error('mermaid could not be initialised')); return; }
+    if(!main.querySelector('.diagram')){
+      main.innerHTML = '<p class="fname">drawing the figure …</p>';
+    }else{
+      markRedrawing();
+    }
+    var stage = document.createElement('div');
+    stage.style.cssText = 'position:absolute;left:-100000px;top:0;visibility:hidden';
+    document.body.appendChild(stage);
     var holder = document.createElement('div');
     holder.className = 'mermaid';
-    holder.id = 'mmd-' + (mmCounter++);
-    holder.textContent = source;
-    main.appendChild(holder);
+    var drawn = null, failure = null;
     try{
-      await mermaid.run({ nodes:[holder] });
-      wrapDiagram(holder);
+      drawn = await mermaid.render('mmd-' + (mmCounter++), source, stage);
     }catch(e){
+      failure = e;
+    }finally{
+      stage.remove();
+    }
+    diagrams = []; clickStore = []; hlShapes = []; matchNodes = []; searchMode = 'search';
+    main.classList.remove('redrawing');
+    main.textContent = '';
+    if(drawn){
+      holder.innerHTML = drawn.svg;
+      main.appendChild(holder);
+      // the click directives of the figure are bound by mermaid, once the SVG is in the page
+      if(drawn.bindFunctions){ drawn.bindFunctions(holder); }
+      wrapDiagram(holder);
+    }else{
       var err = document.createElement('div');
       err.className = 'err';
-      err.textContent = 'Mermaid error:\n' + (e && e.message ? e.message : String(e));
-      holder.replaceWith(err);
+      err.textContent = 'Mermaid error:\n' + (failure && failure.message ? failure.message : String(failure));
+      main.appendChild(err);
     }
     main.appendChild(legend());
     fitAll();              // auto-fit the diagram to the viewport width on load
@@ -402,7 +610,7 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
       + '<td><span class="swatch" style="background:#ADD8E6"></span>runtime / compile-time dependency</td>'
       + '<td><span class="swatch" style="background:#D3D3D3"></span>test dependency</td></tr>'
       + '<tr><td><img class="icon" src="icons/spark-icon.svg" alt="">vulnerability</td>'
-      + '<td><span class="swatch" style="background:#fff;border:3px solid #D00000"></span>active</td>'
+      + '<td><span class="swatch" style="background:#fff;border:3px solid #D00000"></span>vulnerable</td>'
       + '<td><span class="swatch" style="background:#fff;border:3px solid #8000C0"></span>assessed as not affected (VEX)</td></tr>'
       + '<tr><td><img class="icon" src="icons/scale-icon.svg" alt="">license</td>'
       + '<td colspan="2"><span class="swatch" style="background:#FFE0B2;border:2px solid #00008B"></span>the licenses of a component</td></tr>'
@@ -618,6 +826,9 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     if(pin) borderEdge(pin.el);
     (model.outEdges[ref] || []).forEach(function(o){ borderEdge(o.el); });
     scount.textContent = 'selected: ' + (model.base[ref] || '') + ' — Enter for search';
+    // the row of what was selected, if the tables are open
+    var carrier = model.idToG[id] ? model.idToG[id].querySelector('span[data-id]') : null;
+    if(carrier){ markRow(carrier.getAttribute('data-kind'), carrier.getAttribute('data-id')); }
   }
 
   function applySearch(){
@@ -656,34 +867,16 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     } else if(e.key === 'Escape'){ searchInput.value = ''; applySearch(); }
   });
 
-  // ---- uploading ----------------------------------------------------------
   function setName(n){ fnameEl.textContent = n ? '— ' + n : ''; }
 
-  async function upload(file){
-    main.textContent = '';
-    var busy = document.createElement('p'); busy.className = 'fname';
-    busy.textContent = 'importing ' + file.name + ' …';
-    main.appendChild(busy);
-    try{
-      await uploadSbom(file);
-      await load();
-    }catch(e){
-      setName('');
-      showError(e);
-    }
-  }
-
-  fileInput.addEventListener('change', function(){
-    if(fileInput.files[0]){ upload(fileInput.files[0]); fileInput.value = ''; }
-  });
-  reloadBtn.addEventListener('click', function(){ load(); });
   showTests.addEventListener('change', function(){ load(); });
 
   // ---- the menu a right click on a node opens -----------------------------
   var menu = document.getElementById('menu');
-  var menuNode = null;   // what the menu was opened on: {kind, id, name, link, firstCopy}
+  var menuNode = null;   // what the menu was opened on: {kind, id, name, link, loc, firstCopy}
   var menuLink = menu.querySelector('button[data-action="link"]');
   var menuFirstCopy = menu.querySelector('button[data-action="firstcopy"]');
+  var menuSource = menu.querySelector('button[data-action="source"]');
 
   /** The text of a node, without the copy annotation and the omitted marker. */
   function nodeName(g){
@@ -711,6 +904,9 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     menuLink.style.display = node.link ? 'block' : 'none';
     // and the way to the first copy only on a node that is a further copy of a component
     menuFirstCopy.style.display = node.firstCopy ? 'block' : 'none';
+    // the source of a node is only offered where the document says where the node was defined -- the
+    // figure carries the lines, so the menu does not have to ask for them
+    menuSource.style.display = node.loc ? 'block' : 'none';
     menu.style.display = 'block';
     // keep the menu inside the window
     menu.style.left = Math.max(2, Math.min(x, window.innerWidth - menu.offsetWidth - 4)) + 'px';
@@ -726,7 +922,8 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     e.preventDefault();
     showMenu(e.clientX, e.clientY,
              { kind: carrier.getAttribute('data-kind'), id: carrier.getAttribute('data-id'),
-               link: carrier.getAttribute('data-link'), name: nodeName(g), firstCopy: firstCopyOf(g) });
+               link: carrier.getAttribute('data-link'), loc: carrier.getAttribute('data-loc'),
+               name: nodeName(g), firstCopy: firstCopyOf(g) });
   });
 
   /**
@@ -770,6 +967,10 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
     if(action === 'details'){
       var kind = node.kind.charAt(0).toUpperCase() + node.kind.slice(1);
       showDataDialog(detailsUrl(node.kind, node.id), kind + ': ' + (node.name || node.id));
+    } else if(action === 'source' && node.loc){
+      // the document itself, with the lines this node was defined on marked. A component points at every
+      // entry the document has for it, so a component the document lists twice marks both of them
+      window.open('source?lines=' + encodeURIComponent(node.loc), '_blank', 'noopener');
     } else if(action === 'link' && node.link){
       window.open(node.link, '_blank', 'noopener');
     } else if(action === 'firstcopy' && node.firstCopy){
@@ -1349,14 +1550,868 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
   // a click on the backdrop closes the popup
   dataDialog.addEventListener('click', function(e){ if(e.target === dataDialog){ dataDialog.close(); } });
 
-  // ---- drag & drop --------------------------------------------------------
-  var dc=0;
-  window.addEventListener('dragenter',function(e){ e.preventDefault(); dc++; document.body.classList.add('drag'); });
-  window.addEventListener('dragover',function(e){ e.preventDefault(); });
-  window.addEventListener('dragleave',function(e){ e.preventDefault(); if(--dc<=0) document.body.classList.remove('drag'); });
-  window.addEventListener('drop',function(e){
-    e.preventDefault(); dc=0; document.body.classList.remove('drag');
-    var f=e.dataTransfer.files[0]; if(f){ upload(f); }
+  // ---- the panel an analysis is run from ----------------------------------
+  var analysisPanel = document.getElementById('analysis');
+  var analysisBtn = document.getElementById('analysisBtn');
+  var analysisPick = document.getElementById('analysisPick');
+  var analysisForm = document.getElementById('analysisForm');
+  var analysisReport = document.getElementById('analysisReport');
+  var analysisAbout = document.getElementById('analysisAbout');
+  var analysisRun = document.getElementById('analysisRun');
+  var analysisStale = document.getElementById('analysisStale');
+  // what each analysis says about itself, by id, as /analyses answered
+  var analyses = null;
+  // the run in flight, so that a new run or a new pick can cancel it
+  var analysisRequest = null;
+
+  function cancelRun(){
+    if(analysisRequest){ analysisRequest.abort(); analysisRequest = null; }
+  }
+
+  /** The analyses the server offers, in the picker, with the form of the first one. */
+  async function loadAnalyses(){
+    if(analyses){ return; }
+    var res = await fetch('analyses', {headers:{'Accept':'application/json'}});
+    if(!res.ok){ throw new Error('GET /analyses failed with ' + res.status); }
+    analyses = await res.json();
+    analysisPick.textContent = '';
+    analyses.forEach(function(analysis){
+      var option = document.createElement('option');
+      option.value = analysis.id;
+      option.textContent = analysis.name || analysis.id;
+      analysisPick.appendChild(option);
+    });
+    analysisRun.disabled = analyses.length === 0;
+    if(!analyses.length){ analysisAbout.textContent = 'the server offers no analysis'; return; }
+    await pickAnalysis();
+  }
+
+  /** The form of the analysis that is picked, built from the schema it states. */
+  async function pickAnalysis(){
+    cancelRun();
+    var picked = analysisPick.value;
+    var about = analyses.filter(function(analysis){ return analysis.id === picked; })[0];
+    analysisAbout.textContent = (about && about.about) || '';
+    analysisAbout.title = analysisAbout.textContent;
+    analysisForm.textContent = '';
+    analysisReport.textContent = '';
+    markStale(false);
+    var res = await fetch('analysis/' + encodeURIComponent(picked) + '/form',
+                          {headers:{'Accept':'application/json'}});
+    if(!res.ok){ throw new Error('GET /analysis/' + picked + '/form failed with ' + res.status); }
+    buildForm(await res.json());
+  }
+
+  /**
+   * The controls of a form, from the json schema an analysis states: a checkbox for a boolean, a
+   * number field for a number, a picker where the schema lists the values it takes (multiple
+   * selections for an enum array), a text field otherwise. A property is labelled with its title where it has one, and starts at its default.
+   */
+  function buildForm(schema){
+    var properties = (schema && schema.properties) || {};
+    Object.keys(properties).forEach(function(name){
+      var property = properties[name] || {};
+      var input;
+      if(property.type === 'array' && property.items && Array.isArray(property.items.enum)){
+        input = document.createElement('select');
+        input.multiple = true;
+        input.size = Math.min(6, Math.max(2, property.items.enum.length));
+        property.items.enum.forEach(function(value){
+          var option = document.createElement('option');
+          option.value = String(value);
+          option.textContent = String(value);
+          option.selected = Array.isArray(property.default) && property.default.indexOf(value) !== -1;
+          input.appendChild(option);
+        });
+      } else if(Array.isArray(property.enum)){
+        input = document.createElement('select');
+        property.enum.forEach(function(value){
+          var option = document.createElement('option');
+          option.value = String(value);
+          option.textContent = String(value);
+          input.appendChild(option);
+        });
+      } else if(property.type === 'boolean'){
+        input = document.createElement('input');
+        input.type = 'checkbox';
+        input.checked = property.default === true;
+      } else if(property.type === 'number' || property.type === 'integer'){
+        input = document.createElement('input');
+        input.type = 'number';
+        if(property.minimum !== undefined){ input.min = property.minimum; }
+        if(property.maximum !== undefined){ input.max = property.maximum; }
+      } else {
+        input = document.createElement('input');
+        input.type = 'text';
+      }
+      input.name = name;
+      input.setAttribute('data-kind', property.type || 'string');
+      if(property.default !== undefined && input.type !== 'checkbox' && !input.multiple){
+        input.value = String(property.default);
+      }
+      var label = document.createElement('label');
+      if(input.type === 'checkbox'){
+        label.appendChild(input);
+        label.appendChild(document.createTextNode(property.title || name));
+      } else {
+        label.appendChild(document.createTextNode(property.title || name));
+        label.appendChild(input);
+      }
+      if(input.multiple){
+        label.classList.add('multiple');
+        var hint = document.createElement('small');
+        hint.textContent = (property.description ? property.description + ' ' : '')
+                         + 'Use Ctrl/⌘ to select multiple values.';
+        label.appendChild(hint);
+      }
+      analysisForm.appendChild(label);
+    });
+  }
+
+  /** The form as the json object the analysis is asked with. A field left empty states nothing. */
+  function formValues(){
+    var values = {};
+    analysisForm.querySelectorAll('[name]').forEach(function(input){
+      var kind = input.getAttribute('data-kind');
+      if(input.type === 'checkbox'){ values[input.name] = input.checked; return; }
+      if(input.multiple){
+        values[input.name] = Array.from(input.selectedOptions, function(option){ return option.value; });
+        return;
+      }
+      if(input.value === ''){ return; }
+      values[input.name] = (kind === 'number' || kind === 'integer')
+                         ? Number(input.value) : input.value;
+    });
+    return values;
+  }
+
+  /**
+   * Marks the report as made with other options than the form shows: the report is dimmed, a line
+   * says to press Run, and the Run button is highlighted.
+   */
+  function markStale(stale){
+    analysisStale.hidden = !stale;
+    analysisReport.classList.toggle('outdated', stale);
+    analysisRun.classList.toggle('due', stale);
+  }
+
+  /** Runs the analysis that is picked and shows its report. */
+  async function runAnalysis(){
+    var picked = analysisPick.value;
+    if(!picked){ return; }
+    markStale(false);
+    analysisReport.textContent = '';
+    analysisReport.appendChild(note('running ' + picked + ' …'));
+    var values = formValues();
+    var url = 'analysis/' + encodeURIComponent(picked) + '/md';
+    if(Object.keys(values).length){
+      url += '?form=' + encodeURIComponent(JSON.stringify(values));
+    }
+    cancelRun();
+    var request = analysisRequest = new AbortController();
+    try{
+      var res = await fetch(url, {headers:{'Accept':'text/markdown'}, signal:request.signal});
+      if(!res.ok){ throw new Error('the analysis failed with ' + res.status); }
+      await renderReport(await res.text());
+      if(!analysisReport.childNodes.length){
+        analysisReport.appendChild(note('The analysis found nothing.'));
+      }
+    }catch(e){
+      if(e && e.name === 'AbortError'){ return; }
+      analysisReport.textContent = '';
+      var err = document.createElement('div');
+      err.className = 'err';
+      err.textContent = (e && e.message) ? e.message : String(e);
+      analysisReport.appendChild(err);
+    }
+  }
+
+  /**
+   * The report as elements: the headings, lists, paragraphs, fences and tables the default rendering
+   * writes, and a mermaid fence as a figure. Everything is set as text, so what an analysis wrote is
+   * never interpreted as markup.
+   */
+  async function renderReport(markdown){
+    analysisReport.textContent = '';
+    var lines = String(markdown).replace(/\r\n?/g, '\n').split('\n');
+    var figures = [], fence = null, list = null, para = null, table = null;
+    function endFence(){
+      if(!fence){ return; }
+      analysisReport.appendChild(fence);
+      if(fence.className === 'figure'){ figures.push(fence); }
+      fence = null;
+    }
+    function flush(){
+      if(para){ analysisReport.appendChild(para); para = null; }
+      if(list){ analysisReport.appendChild(list); list = null; }
+      if(table){ analysisReport.appendChild(table); table = null; }
+    }
+    for(var at = 0; at < lines.length; at++){
+      var line = lines[at];
+      var open = /^\s*```\s*(\S*)/.exec(line);
+      if(open){
+        if(fence){ endFence(); }
+        else {
+          flush();
+          var mermaidFence = open[1].toLowerCase() === 'mermaid';
+          fence = document.createElement(mermaidFence ? 'div' : 'pre');
+          if(mermaidFence){ fence.className = 'figure'; }
+        }
+        continue;
+      }
+      if(fence){ fence.textContent += line + '\n'; continue; }
+      if(!line.trim()){ flush(); continue; }
+      var heading = /^(#{1,3})\s+(.*)$/.exec(line);
+      if(heading){
+        flush();
+        var head = document.createElement('h' + heading[1].length);
+        inline(head, heading[2]);
+        analysisReport.appendChild(head);
+        continue;
+      }
+      // a table is a row of cells with the delimiter row under the first of them
+      if(line.indexOf('|') === 0 || /^\s*\|/.test(line)){
+        if(!table && /^\s*\|[\s:|-]+\|\s*$/.test(lines[at + 1] || '')){
+          if(para){ analysisReport.appendChild(para); para = null; }
+          if(list){ analysisReport.appendChild(list); list = null; }
+          table = document.createElement('table');
+          table.appendChild(row(cells(line), 'th'));
+          at++;
+          continue;
+        }
+        if(table){ table.appendChild(row(cells(line), 'td')); continue; }
+      }
+      var item = /^\s*[-*]\s+(.*)$/.exec(line);
+      if(item){
+        if(para){ analysisReport.appendChild(para); para = null; }
+        if(table){ analysisReport.appendChild(table); table = null; }
+        if(!list){ list = document.createElement('ul'); }
+        var entry = document.createElement('li');
+        inline(entry, item[1]);
+        list.appendChild(entry);
+        continue;
+      }
+      if(list){ analysisReport.appendChild(list); list = null; }
+      if(table){ analysisReport.appendChild(table); table = null; }
+      if(!para){ para = document.createElement('p'); }
+      else { para.appendChild(document.createTextNode(' ')); }
+      inline(para, line.trim());
+    }
+    endFence();
+    flush();
+    for(var figure = 0; figure < figures.length; figure++){
+      await drawFigure(figures[figure]);
+    }
+    linkNodes();
+  }
+
+  /** The cells of a table row, with an escaped pipe read as the pipe it stands for. */
+  function cells(line){
+    var row = [], cell = '', text = line.trim();
+    for(var at = 0; at < text.length; at++){
+      var character = text.charAt(at);
+      if(character === '\\' && text.charAt(at + 1) === '|'){ cell += '|'; at++; continue; }
+      if(character === '|'){ row.push(cell); cell = ''; continue; }
+      cell += character;
+    }
+    row.push(cell);
+    // the pipes at the ends of the row open and close it rather than a cell
+    if(row.length && !row[0].trim()){ row.shift(); }
+    if(row.length && !row[row.length - 1].trim()){ row.pop(); }
+    return row;
+  }
+
+  /** One row of a table, its cells in the given kind of cell. */
+  function row(values, kind){
+    var line = document.createElement('tr');
+    values.forEach(function(value){
+      var cell = document.createElement(kind);
+      inline(cell, value.trim());
+      line.appendChild(cell);
+    });
+    return line;
+  }
+
+  /** A line of markdown in an element: what is in backticks as code, the rest as text. */
+  function inline(el, text){
+    String(text).split(/(`[^`]*`)/).forEach(function(part){
+      if(!part){ return; }
+      if(part.charAt(0) === '`' && part.length > 1){
+        var code = document.createElement('code');
+        code.textContent = part.slice(1, -1);
+        el.appendChild(code);
+      } else {
+        links(el, part.replace(/\\\|/g, '|'));
+      }
+    });
+  }
+
+  /**
+   * Text with its links made real, as in the summary bar: `[text](url)` shows `text` and links to the
+   * url, and a bare url links to itself. Only http(s) urls and, in `[text](url)`, relative urls (such
+   * as specs/x.html#id) become links, and the text of a link is set as text, never as markup. A url is
+   * judged by what the browser resolves it to, not by how it is written, so one the browser would read
+   * as javascript: or data: (after dropping a leading control character, say) stays text.
+   *
+   * A bare url ends where GitHub ends one: at a space or a <, then without trailing punctuation (see
+   * {@link bareUrl}).
+   */
+  function links(el, text){
+    var pattern = /\[([^\]]+)\]\(([^)\s]+)\)|https?:\/\/[^\s<]+/gi;
+    var at = 0, match;
+    while((match = pattern.exec(text)) !== null){
+      var bare = match[2] === undefined;
+      var url = bare ? bareUrl(match[0]) : match[2];
+      if(!webUrl(url)){ continue; }
+      el.appendChild(document.createTextNode(text.slice(at, match.index)));
+      var link = document.createElement('a');
+      link.href = url;
+      link.textContent = bare ? url : match[1];
+      link.target = '_blank';
+      link.rel = 'noopener';
+      el.appendChild(link);
+      at = match.index + (bare ? url.length : match[0].length);
+      // what was trimmed off a bare url is text, and the search goes on after the url
+      pattern.lastIndex = at;
+    }
+    el.appendChild(document.createTextNode(text.slice(at)));
+  }
+
+  /** Whether the browser resolves a url, against this page, to an http(s) url. */
+  function webUrl(url){
+    try{
+      var protocol = new URL(url, document.baseURI).protocol;
+      return protocol === 'http:' || protocol === 'https:';
+    }catch(e){
+      return false;
+    }
+  }
+
+  /**
+   * A bare url without the punctuation that follows it in a sentence, by the rule of the GitHub
+   * Flavored Markdown spec (Autolinks (extension)): trailing ? ! . , : * _ ~ are dropped, so is a
+   * closing ) the url does not open, and so is an entity reference at the end, such as &amp;. So
+   * "(see https://x.org/a)" links to https://x.org/a and https://en.wikipedia.org/wiki/Foo_(bar) keeps
+   * its bracket.
+   */
+  function bareUrl(url){
+    for(;;){
+      var last = url.charAt(url.length - 1);
+      if(/[?!.,:*_~]/.test(last)){ url = url.slice(0, -1); continue; }
+      var entity = /&[A-Za-z0-9]+;$/.exec(url);
+      if(entity){ url = url.slice(0, entity.index); continue; }
+      if(last === ')' && url.split('(').length < url.split(')').length){
+        url = url.slice(0, -1);
+        continue;
+      }
+      return url;
+    }
+  }
+
+  /** The figure a mermaid fence states, its source where mermaid cannot draw it. */
+  async function drawFigure(holder){
+    var source = holder.textContent;
+    holder.textContent = '';
+    if(!mermaidReady){ holder.appendChild(fenceSource(source)); return; }
+    try{
+      var drawn = await mermaid.render('mmd-' + (mmCounter++), source);
+      holder.innerHTML = drawn.svg;
+      // mermaid sizes a figure for the main viewport, which pans and zooms; here it has to fit the
+      // panel, so the drawing keeps only its viewBox and the box scales it
+      var svg = holder.querySelector('svg');
+      if(svg){
+        svg.removeAttribute('width');
+        svg.removeAttribute('height');
+        svg.style.maxWidth = '';
+        if(!svg.getAttribute('viewBox')){ svg.style.width = 'auto'; }
+      }
+    }catch(e){
+      holder.textContent = '';
+      holder.appendChild(fenceSource(source));
+    }
+  }
+
+  function fenceSource(source){
+    var pre = document.createElement('pre');
+    pre.textContent = source;
+    return pre;
+  }
+
+  /**
+   * The nodes of the figure by the id that addresses them -- a component, a license or a
+   * vulnerability -- as the figure carries it in `data-id`. A component that is drawn more than once
+   * answers with the copy that is expanded.
+   */
+  function figureNodes(){
+    var svg = document.querySelector('#main .diagram svg');
+    var model = svg ? svg.__model : null;
+    if(!model){ return null; }
+    var byId = {};
+    Object.keys(model.idToG).forEach(function(node){
+      var carrier = model.idToG[node].querySelector('span[data-id]');
+      var id = carrier ? carrier.getAttribute('data-id') : null;
+      if(id && !(id in byId)){ byId[id] = model.firstCopy[id] || node; }
+    });
+    return { model: model, byId: byId };
+  }
+
+  /**
+   * The lines a node is defined on, as `/source?lines=` takes them, joined over every copy the figure
+   * draws of it: a license is drawn once per component that declares it, and each copy carries only its
+   * own declaration. Null if no copy has a location.
+   */
+  function locationsOf(model, id){
+    var ranges = [];
+    Object.keys(model.idToG).forEach(function(node){
+      var carrier = model.idToG[node].querySelector('span[data-id]');
+      if(!carrier || carrier.getAttribute('data-id') !== id){ return; }
+      (carrier.getAttribute('data-loc') || '').split(',').forEach(function(range){
+        range = range.trim();
+        if(range && ranges.indexOf(range) === -1){ ranges.push(range); }
+      });
+    });
+    return ranges.length ? ranges.join(',') : null;
+  }
+
+  /**
+   * Turns every id in the report that the figure draws into a link to that node. An id the figure does
+   * not hold -- a test dependency the reader left out, a truncated graph -- stays the text it is.
+   *
+   * A node the figure has a location for also gets a second link after it, "source", that opens the
+   * document with the lines the node is defined on marked (see {@link locationsOf}).
+   *
+   * The id of the SBOM, which a finding about the document names as its node, is not drawn: it gets
+   * only a "source" link, to the whole document.
+   */
+  function linkNodes(){
+    var figure = figureNodes();
+    analysisReport.querySelectorAll('code').forEach(function(code){
+      if(sbomId && code.textContent === sbomId){
+        code.after(document.createTextNode(' '), sourceLink(null, 'Open the SBOM document'));
+        return;
+      }
+      if(!figure){ return; }
+      var node = figure.byId[code.textContent];
+      if(!node){ return; }
+      var link = document.createElement('a');
+      link.className = 'node';
+      link.href = '#';
+      link.title = 'Show this in the figure';
+      link.appendChild(code.cloneNode(true));
+      link.addEventListener('click', function(e){
+        e.preventDefault();
+        goToNode(figure.model, node);
+      });
+      code.replaceWith(link);
+      var loc = locationsOf(figure.model, code.textContent);
+      if(loc){
+        link.after(document.createTextNode(' '),
+                sourceLink(loc, 'Open the SBOM document with the lines this node is defined on marked'));
+      }
+    });
+  }
+
+  /** A "source" link that opens the document in a new tab, with these lines marked, or none if null. */
+  function sourceLink(lines, title){
+    var source = document.createElement('a');
+    source.className = 'source';
+    source.href = lines ? 'source?lines=' + encodeURIComponent(lines) : 'source';
+    source.target = '_blank';
+    source.rel = 'noopener';
+    source.title = title;
+    source.setAttribute('aria-label', 'source');
+    var icon = document.createElement('span');
+    icon.className = 'icon';
+    icon.setAttribute('aria-hidden', 'true');
+    source.appendChild(icon);
+    return source;
+  }
+
+  /* The header button switches the panel on and off; the Close on the panel's own bar switches it off. The
+     panel keeps its report while it is hidden, so switching it back on shows what was there. */
+  function closeAnalysis(){
+    analysisPanel.hidden = true;
+    document.body.classList.remove('analysing');
+    analysisBtn.setAttribute('aria-pressed', 'false');
+  }
+
+  analysisBtn.addEventListener('click', async function(){
+    if(!analysisPanel.hidden){ closeAnalysis(); return; }
+    analysisPanel.hidden = false;
+    document.body.classList.add('analysing');
+    analysisBtn.setAttribute('aria-pressed', 'true');
+    try{
+      await loadAnalyses();
+    }catch(e){
+      analysisReport.textContent = '';
+      var err = document.createElement('div');
+      err.className = 'err';
+      err.textContent = (e && e.message) ? e.message : String(e);
+      analysisReport.appendChild(err);
+    }
+    analysisPanel.scrollIntoView({ block:'nearest', behavior:'smooth' });
+  });
+  document.getElementById('analysisHide').addEventListener('click', closeAnalysis);
+  analysisPick.addEventListener('change', function(){ pickAnalysis(); });
+  analysisRun.addEventListener('click', function(){ runAnalysis(); });
+  // the report is only updated when Run is pressed: a changed option marks it as out of date
+  function optionChanged(){ if(analysisReport.childNodes.length){ markStale(true); } }
+  analysisForm.addEventListener('input', optionChanged);
+  analysisForm.addEventListener('change', optionChanged);
+  // Enter in a field runs the analysis, instead of submitting the form and reloading the page
+  analysisForm.addEventListener('submit', function(event){ event.preventDefault(); runAnalysis(); });
+
+  // ---- the divider between the figure and the panel -----------------------
+  var dragging = false;
+  document.getElementById('analysisGrip').addEventListener('mousedown', function(e){
+    e.preventDefault();
+    dragging = true;
+    document.body.style.userSelect = 'none';
+  });
+  // the panel keeps at least its bar and its form, and leaves the figure a band of 120 pixels under
+  // what the header and the toolbars take. The top of the figure's viewport is what those take, and
+  // it is still the right number after a resize left the viewport itself with no height at all
+  // With the analysis and the table panel both open, what one panel may take is also less what the
+  // other takes.
+  function panelHeight(height, other){
+    var vp = document.querySelector('.diagram .vp');
+    var taken = vp ? vp.getBoundingClientRect().top : 150;
+    var beside = (other && !other.hidden) ? other.getBoundingClientRect().height : 0;
+    return Math.max(Math.min(height, window.innerHeight - taken - beside - 140), 120);
+  }
+  document.addEventListener('mousemove', function(e){
+    if(!dragging){ return; }
+    // the panel's height is from the pointer to its own bottom: the table panel may sit below it
+    analysisPanel.style.setProperty('--panel',
+        panelHeight(analysisPanel.getBoundingClientRect().bottom - e.clientY, tablesPanel) + 'px');
+  });
+  // a window made smaller holds a height a divider was dragged to before, so it is clamped again
+  window.addEventListener('resize', function(){
+    [[analysisPanel, tablesPanel], [tablesPanel, analysisPanel]].forEach(function(pair){
+      var dragged = pair[0].style.getPropertyValue('--panel');
+      if(dragged){
+        pair[0].style.setProperty('--panel', panelHeight(parseFloat(dragged), pair[1]) + 'px');
+      }
+    });
+  });
+  document.addEventListener('mouseup', function(){
+    if(!dragging){ return; }
+    dragging = false;
+    document.body.style.userSelect = '';
+    fitAll();
+  });
+
+  // ---- the tables of components, vulnerabilities and licenses -------------
+  var tablesPanel = document.getElementById('tables');
+  var tablesBtn = document.getElementById('tablesBtn');
+  var tablesBody = document.getElementById('tablesBody');
+  var tablesFilter = document.getElementById('tablesFilter');
+  var tablesCount = document.getElementById('tablesCount');
+  var tablesMax = document.getElementById('tablesMax');
+  var tableData = null;          // the rows of the three tables, fetched once per document
+  var tableGeneration = 0;       // counts the documents loaded, so a fetch that outlived its own is dropped
+  var tableTab = 'components';   // the table that is shown
+  var tableSort = {};            // per table: { key, dir }
+  var tableSelected = {};        // per table: the id of the row that is selected
+
+  /** Every entry of a paged list endpoint, e.g. GET /components, fetched page by page. */
+  async function fetchAll(endpoint, key){
+    var entries = [], offset = 0;
+    for(;;){
+      var res = await fetch(endpoint + '?offset=' + offset, {headers:{'Accept':'application/json'}});
+      if(!res.ok){ throw new Error('GET /' + endpoint + ' failed with ' + res.status); }
+      var page = await res.json();
+      var rows = page[key] || [];
+      entries = entries.concat(rows);
+      offset += rows.length;
+      if(!rows.length || offset >= page.total){ return entries; }
+    }
+  }
+
+  /**
+   * The rows of the three tables. The list endpoints give a component its licenses and vulnerabilities by
+   * id, but a vulnerability and a license only the number of components they concern, so which ones
+   * those are is worked out here from the components.
+   */
+  async function loadTables(){
+    var lists = await Promise.all([fetchAll('components', 'components'),
+                                   fetchAll('vulnerabilities', 'vulnerabilities'),
+                                   fetchAll('licenses', 'licenses')]);
+    var byVulnerability = {}, byLicense = {};
+    lists[0].forEach(function(c){
+      (c.vulnerabilities || []).forEach(function(v){ (byVulnerability[v] = byVulnerability[v] || []).push(c); });
+      (c.licenses || []).forEach(function(l){ (byLicense[l] = byLicense[l] || []).push(c); });
+    });
+    lists[1].forEach(function(v){ v.components = byVulnerability[v.id] || []; });
+    lists[2].forEach(function(l){ l.users = byLicense[l.id] || []; });
+    return { components: lists[0], vulnerabilities: lists[1], licenses: lists[2] };
+  }
+
+  // the columns of each table: the header, the value it sorts by, and how a cell is drawn
+  var COLUMNS = {
+    components: [
+      { title:'name', sort:function(c){ return c.name || ''; } },
+      { title:'version', sort:function(c){ return c.version || ''; } },
+      { title:'id', cls:'id', sort:function(c){ return c.id; } },
+      { title:'licenses', sort:function(c){ return (c.licenses || []).length; },
+        text:function(c){ return (c.licenses || []).join(' '); },
+        cell:function(td, c){ refs(td, c.licenses, 'licenses'); } },
+      { title:'vulnerabilities', sort:function(c){ return (c.vulnerabilities || []).length; },
+        text:function(c){ return (c.vulnerabilities || []).join(' '); },
+        cell:function(td, c){ refs(td, c.vulnerabilities, 'vulnerabilities'); } },
+      { title:'copies', cls:'num', sort:function(c){ return c.duplicateCount || 0; } }
+    ],
+    vulnerabilities: [
+      { title:'id', cls:'id', sort:function(v){ return v.id; } },
+      // every count in the tables is of components counted once, the copies column aside
+      { title:'affected', cls:'num', sort:function(v){ return v.components.length; } },
+      { title:'components', sort:function(v){ return v.components.length; },
+        text:function(v){ return names(v.components); },
+        cell:function(td, v){ componentRefs(td, v.components); } }
+    ],
+    licenses: [
+      { title:'id', cls:'id', sort:function(l){ return l.id; } },
+      { title:'name', sort:function(l){ return l.name || ''; } },
+      { title:'used by', cls:'num', sort:function(l){ return l.users.length; } },
+      { title:'components', sort:function(l){ return l.users.length; },
+        text:function(l){ return names(l.users); },
+        cell:function(td, l){ componentRefs(td, l.users); } }
+    ]
+  };
+  var KIND = { components:'component', vulnerabilities:'vulnerability', licenses:'license' };
+  var TAB = { component:'components', vulnerability:'vulnerabilities', license:'licenses' };
+
+  /** The ids of the components the figure draws, each once. */
+  function drawnComponents(){
+    var ids = {};
+    document.querySelectorAll('#main .diagram svg span[data-kind="component"]').forEach(function(s){
+      ids[s.getAttribute('data-id')] = true;
+    });
+    return Object.keys(ids);
+  }
+
+  /**
+   * The rows the tables show. With the test components hidden, the server leaves out of the figure the
+   * test components and what is only reached through them, and the list endpoints cannot do the same:
+   * the tables then take the components the figure draws, and the licenses and vulnerabilities of those.
+   */
+  function visibleRows(){
+    if(showTests.checked || showTestsBox.hidden){ return tableData; }
+    var drawn = {};
+    drawnComponents().forEach(function(id){ drawn[id] = true; });
+    var keep = function(c){ return drawn[c.id]; };
+    var only = function(rows, key){
+      return rows.map(function(r){
+        var copy = Object.assign({}, r);
+        copy[key] = r[key].filter(keep);
+        return copy;
+      }).filter(function(r){ return r[key].length; });
+    };
+    return { components: tableData.components.filter(keep),
+             vulnerabilities: only(tableData.vulnerabilities, 'components'),
+             licenses: only(tableData.licenses, 'users') };
+  }
+
+  /** Links to rows of another table, by id, each of which shows that row. */
+  function refs(td, ids, tab){
+    (ids || []).forEach(function(id){ td.appendChild(rowLink(id, tab, id)); });
+  }
+  function names(components){
+    return components.map(function(c){ return c.name + (c.version ? '@' + c.version : ''); }).join(' ');
+  }
+  function componentRefs(td, components){
+    components.forEach(function(c){
+      td.appendChild(rowLink(c.id, 'components', c.name + (c.version ? '@' + c.version : '')));
+    });
+  }
+  function rowLink(id, tab, text){
+    var a = document.createElement('a');
+    a.className = 'ref';
+    a.textContent = text;
+    a.title = id;
+    a.addEventListener('click', function(e){
+      e.preventDefault(); e.stopPropagation();
+      showRow(tab, id);
+    });
+    return a;
+  }
+
+  /** Switches to a table and selects a row of it, and the node in the figure. */
+  function showRow(tab, id){
+    tableTab = tab;
+    tableSelected[tab] = id;
+    tablesFilter.value = '';
+    drawTable();
+    var tr = tablesBody.querySelector('tr[data-id="' + CSS.escape(id) + '"]');
+    if(tr){ tr.scrollIntoView({ block:'nearest' }); }
+    goToFigure(id);
+  }
+
+  /** Takes the figure to the node with this id, if it draws it; false if it does not. */
+  function goToFigure(id){
+    var figure = figureNodes();
+    var node = figure ? figure.byId[id] : null;
+    if(!node){ return false; }
+    if(document.body.classList.contains('tables-max')){ setMax(false); }
+    goToNode(figure.model, node);
+    return true;
+  }
+
+  function drawTable(){
+    var data = tableData ? visibleRows() : null;
+    tablesPanel.querySelectorAll('.tab').forEach(function(b){
+      var tab = b.getAttribute('data-tab');
+      b.classList.toggle('on', tab === tableTab);
+      b.querySelector('.n').textContent = data ? data[tab].length : '';
+    });
+    tablesBody.textContent = '';
+    if(!data){ return; }
+    var columns = COLUMNS[tableTab];
+    var sort = tableSort[tableTab] || { key:0, dir:1 };
+    var q = (tablesFilter.value || '').trim().toLowerCase();
+    // a row matches on what its cells show
+    var rows = data[tableTab].filter(function(r){
+      if(!q){ return true; }
+      var text = columns.map(function(col){ return col.text ? col.text(r) : col.sort(r); }).join(' ');
+      return text.toLowerCase().indexOf(q) !== -1;
+    });
+    var key = columns[sort.key].sort;
+    rows.sort(function(a, b){
+      var x = key(a), y = key(b);
+      var order = (typeof x === 'number') ? x - y : String(x).localeCompare(String(y));
+      return order * sort.dir;
+    });
+    tablesCount.textContent = q ? rows.length + ' of ' + data[tableTab].length : '';
+    if(!rows.length){
+      var note = document.createElement('div');
+      note.className = 'note';
+      note.textContent = q ? 'No rows match.' : 'The SBOM has none.';
+      tablesBody.appendChild(note);
+      return;
+    }
+    var figure = figureNodes();
+    var table = document.createElement('table');
+    var head = table.createTHead().insertRow();
+    columns.forEach(function(col, i){
+      var th = document.createElement('th');
+      th.textContent = col.title;
+      if(i === sort.key){ th.className = sort.dir > 0 ? 'asc' : 'desc'; }
+      th.addEventListener('click', function(){
+        tableSort[tableTab] = { key:i, dir: (i === sort.key) ? -sort.dir : 1 };
+        drawTable();
+      });
+      head.appendChild(th);
+    });
+    var body = table.createTBody();
+    rows.forEach(function(r){
+      var tr = body.insertRow();
+      tr.setAttribute('data-id', r.id);
+      var drawn = figure && figure.byId[r.id];
+      tr.title = drawn ? 'Show this in the figure' : 'Not drawn in the figure';
+      if(!drawn){ tr.classList.add('absent'); }
+      if(tableSelected[tableTab] === r.id){ tr.classList.add('sel'); }
+      columns.forEach(function(col){
+        var td = tr.insertCell();
+        if(col.cls){ td.className = col.cls; }
+        if(col.cell){ col.cell(td, r); } else { td.textContent = col.sort(r); }
+      });
+      tr.addEventListener('click', function(){
+        tableSelected[tableTab] = r.id;
+        body.querySelectorAll('tr.sel').forEach(function(t){ t.classList.remove('sel'); });
+        tr.classList.add('sel');
+        // maximised, a click only selects: leaving the maximised view here would move the rows away
+        // from under a double click. Restore takes the figure to the row selected
+        if(!document.body.classList.contains('tables-max')){ goToFigure(r.id); }
+      });
+      // a double click shows everything the providers know about it, as a right click in the figure does
+      tr.addEventListener('dblclick', function(){
+        var kind = KIND[tableTab];
+        showDataDialog(detailsUrl(kind, r.id),
+                       kind.charAt(0).toUpperCase() + kind.slice(1) + ': ' + (r.name || r.id));
+      });
+    });
+    tablesBody.appendChild(table);
+  }
+
+  /** Marks the row of a node selected in the figure, in its table, if the tables are open. */
+  function markRow(kind, id){
+    var tab = TAB[kind];
+    if(!tab || tablesPanel.hidden){ return; }
+    tableSelected[tab] = id;
+    if(tab !== tableTab){ return; }
+    tablesBody.querySelectorAll('tr.sel').forEach(function(t){ t.classList.remove('sel'); });
+    var tr = tablesBody.querySelector('tr[data-id="' + CSS.escape(id) + '"]');
+    if(tr){ tr.classList.add('sel'); tr.scrollIntoView({ block:'nearest' }); }
+  }
+
+  function setMax(max){
+    document.body.classList.toggle('tables-max', max);
+    tablesMax.textContent = max ? 'Restore' : 'Maximise';
+    if(!max){ fitAll(); }
+  }
+
+  function closeTables(){
+    tablesPanel.hidden = true;
+    document.body.classList.remove('tabling');
+    tablesBtn.setAttribute('aria-pressed', 'false');
+    setMax(false);
+  }
+
+  // switches the panel on and off, as the Analyse button does its panel
+  tablesBtn.addEventListener('click', async function(){
+    if(!tablesPanel.hidden){ closeTables(); return; }
+    tablesPanel.hidden = false;
+    document.body.classList.add('tabling');
+    tablesBtn.setAttribute('aria-pressed', 'true');
+    try{
+      if(!tableData){
+        tablesBody.innerHTML = '<div class="note">loading …</div>';
+        var generation = tableGeneration;
+        var loaded = await loadTables();
+        if(generation !== tableGeneration){ return; }
+        tableData = loaded;
+      }
+      drawTable();
+    }catch(e){
+      tablesBody.textContent = '';
+      var err = document.createElement('div');
+      err.className = 'err';
+      err.textContent = (e && e.message) ? e.message : String(e);
+      tablesBody.appendChild(err);
+    }
+  });
+  tablesPanel.querySelectorAll('.tab').forEach(function(b){
+    b.addEventListener('click', function(){ tableTab = b.getAttribute('data-tab'); tablesFilter.value = ''; drawTable(); });
+  });
+  var filterT;
+  tablesFilter.addEventListener('input', function(){ clearTimeout(filterT); filterT = setTimeout(drawTable, 120); });
+  tablesMax.addEventListener('click', function(){
+    var max = document.body.classList.contains('tables-max');
+    setMax(!max);
+    // back from the maximised view, the figure shows the row that was selected there
+    if(max && tableSelected[tableTab]){ goToFigure(tableSelected[tableTab]); }
+  });
+  document.getElementById('tablesHide').addEventListener('click', closeTables);
+
+  // the divider between the figure and the tables, as the one of the analysis panel
+  var draggingTables = false;
+  document.getElementById('tablesGrip').addEventListener('mousedown', function(e){
+    e.preventDefault();
+    draggingTables = true;
+    document.body.style.userSelect = 'none';
+  });
+  document.addEventListener('mousemove', function(e){
+    if(!draggingTables){ return; }
+    // the height is from the pointer to the bottom of the panel, and leaves room for the analysis panel
+    // when both are open
+    var below = tablesPanel.getBoundingClientRect().bottom;
+    tablesPanel.style.setProperty('--panel', panelHeight(below - e.clientY, analysisPanel) + 'px');
+  });
+  document.addEventListener('mouseup', function(){
+    if(!draggingTables){ return; }
+    draggingTables = false;
+    document.body.style.userSelect = '';
+    fitAll();
   });
 
   function showError(e){
@@ -1369,11 +2424,8 @@ if(!window.mermaid && window.__esbuild_esm_mermaid_nm){
 
   function showEmpty(){
     main.innerHTML = '<div class="empty"><h2>No SBOM loaded</h2>'
-      + '<p>Drop an SBOM anywhere on this page, or use <b>Upload SBOM</b>.</p>'
-      + '<p style="font-size:.9em">CycloneDX (JSON, XML) and SPDX (JSON) are supported. '
-      + 'The server views one SBOM at a time &mdash; uploading replaces the one that is loaded.</p>'
-      + '<p style="font-size:.85em;opacity:.8">An SBOM can also be given to the server on the command line: '
-      + '<code>java -jar sbomble.jar my-sbom.json</code></p>'
+      + '<p>Give the server an SBOM on the command line: <code>java -jar sbomble.jar my-sbom.json</code></p>'
+      + '<p style="font-size:.9em">CycloneDX (JSON, XML) and SPDX (JSON) are supported.</p>'
       + '</div>';
   }
 

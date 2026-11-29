@@ -175,4 +175,26 @@ public class Component extends Node {
     public Component getCanonicalComponent() {
         return this;
     }
+
+    /**
+     * Every place the document declares a component with this id: the lines of this component, and the
+     * lines of each of its duplicates, sorted by the line they start on.
+     *
+     * <p>A duplicate is a further entry for an id the document already used, so the entries are what
+     * there is to look at when the question is why a component occurs more than once. All of them are
+     * reported here, whichever entry this is called on -- a duplicate answers for the component it
+     * duplicates, the way it does everywhere else.</p>
+     */
+    public List<Location> getEntryLocations() {
+        Component canonical = getCanonicalComponent();
+        List<Location> all = new ArrayList<>(canonical.getLocations());
+        for (DuplicatedComponent duplicate : canonical.getDuplicates()) {
+            for (Location location : duplicate.getLocations()) {
+                if (!all.contains(location)) {
+                    all.add(location);
+                }
+            }
+        }
+        return Location.sorted(all);
+    }
 }

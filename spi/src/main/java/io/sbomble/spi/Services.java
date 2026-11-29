@@ -10,9 +10,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.ServiceConfigurationError;
 import java.util.ServiceLoader;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * The services this server has: the ones it ships with, and the ones it found.
@@ -33,7 +36,7 @@ import java.util.function.Function;
  *
  * @author jens dietrich
  */
-public final class Services {
+public final class Services implements Registry {
 
     public static final Logger LOGGER = LoggerFactory.getLogger(Services.class);
 
@@ -43,13 +46,16 @@ public final class Services {
     private final List<ComponentDataProvider> componentDataProviders;
     private final List<LicenseDataProvider> licenseDataProviders;
     private final List<VulnerabilityDataProvider> vulnerabilityDataProviders;
+    private final List<Analysis> analysisProviders;
 
     private Services(List<ComponentDataProvider> componentDataProviders,
                      List<LicenseDataProvider> licenseDataProviders,
-                     List<VulnerabilityDataProvider> vulnerabilityDataProviders) {
+                     List<VulnerabilityDataProvider> vulnerabilityDataProviders,
+                     List<Analysis> analysisProviders) {
         this.componentDataProviders = Collections.unmodifiableList(componentDataProviders);
         this.licenseDataProviders = Collections.unmodifiableList(licenseDataProviders);
         this.vulnerabilityDataProviders = Collections.unmodifiableList(vulnerabilityDataProviders);
+        this.analysisProviders = Collections.unmodifiableList(analysisProviders);
     }
 
     /**
@@ -64,36 +70,177 @@ public final class Services {
         List<ComponentDataProvider> components = new ArrayList<>();
         List<LicenseDataProvider> licenses = new ArrayList<>();
         List<VulnerabilityDataProvider> vulnerabilities = new ArrayList<>();
+        List<Analysis> analyses = new ArrayList<>();
+        List<Service> started = new ArrayList<>();
         for (Service service : builtIn) {
             if (start(service, contexts)) {
-                sort(service, components, licenses, vulnerabilities);
+                sort(service, components, licenses, vulnerabilities, analyses);
+                started.add(service);
             }
         }
         for (Service service : discover(ComponentDataProvider.class)) {
             if (start(service, contexts)) {
                 components.add((ComponentDataProvider) service);
+                started.add(service);
             }
         }
         for (Service service : discover(LicenseDataProvider.class)) {
             if (start(service, contexts)) {
                 licenses.add((LicenseDataProvider) service);
+                started.add(service);
             }
         }
         for (Service service : discover(VulnerabilityDataProvider.class)) {
             if (start(service, contexts)) {
                 vulnerabilities.add((VulnerabilityDataProvider) service);
+                started.add(service);
             }
         }
-        LOGGER.info("{} component, {} license and {} vulnerability data providers are in use",
-                Integer.valueOf(components.size()), Integer.valueOf(licenses.size()),
-                Integer.valueOf(vulnerabilities.size()));
-        return new Services(components, licenses, vulnerabilities);
+        for (Service service : discover(Analysis.class)) {
+            if (start(service, contexts)) {
+                analyses.add((Analysis) service);
+                started.add(service);
+            }
+        }
+        List<Service> usable = resolve(started);
+        components.removeIf(service -> !contains(usable, service));
+        licenses.removeIf(service -> !contains(usable, service));
+        vulnerabilities.removeIf(service -> !contains(usable, service));
+        analyses.removeIf(service -> !contains(usable, service));
+        LOGGER.info("{} component, {} license and {} vulnerability data providers and {} analyses are "
+                + "in use", Integer.valueOf(components.size()), Integer.valueOf(licenses.size()),
+                Integer.valueOf(vulnerabilities.size()), Integer.valueOf(analyses.size()));
+        Services loaded = new Services(components, licenses, vulnerabilities, analyses);
+        // the services are in use from here, so this is where one can be told about the others: every
+        // declaration has been checked, and what is kept is known
+        for (Service service : usable) {
+            try {
+                service.resolved(loaded);
+            }
+            catch (RuntimeException | LinkageError x) {
+                LOGGER.error("service " + id(service) + " (" + service.getClass().getName() + ") failed "
+                        + "while it was given the services it depends on. It is still in use, and what "
+                        + "it does without them is its own business", x);
+            }
+        }
+        return loaded;
+    }
+
+    /**
+     * The services whose dependencies are satisfied, out of the ones that started.
+     *
+     * <p>Dropping a service can leave another one depending on something that is no longer there, so this
+     * is repeated until nothing more is dropped. A service that depends on a service that is itself
+     * unusable is therefore unusable too, which a single pass would not catch.</p>
+     */
+    private static List<Service> resolve(List<Service> started) {
+        List<Service> kept = new ArrayList<>(started);
+        boolean dropped = true;
+        while (dropped) {
+            dropped = false;
+            for (Iterator<Service> services = kept.iterator(); services.hasNext();) {
+                Service service = services.next();
+                String unsatisfied = unsatisfied(service, kept);
+                if (unsatisfied != null) {
+                    LOGGER.warn("service {} ({}) will not be used: {}", id(service),
+                            service.getClass().getName(), unsatisfied);
+                    services.remove();
+                    dropped = true;
+                    // it was initialised and may hold something, and nothing will offer it from here on,
+                    // so it is released now rather than at shutdown
+                    release(service);
+                }
+            }
+        }
+        return kept;
+    }
+
+    /**
+     * Why the dependencies of a service are not satisfied by the given services, or null where they are.
+     * A dependency is satisfied when a service with that id is there and its version passes the
+     * constraint; a dependency declared without a constraint asks for the service in any version.
+     */
+    private static String unsatisfied(Service service, List<Service> kept) {
+        Map<String,Predicate<Version>> dependencies;
+        try {
+            dependencies = service.getDependencies();
+        }
+        catch (RuntimeException | LinkageError x) {
+            LOGGER.error("service " + id(service) + " failed while it was asked what it depends on", x);
+            return "it could not say what it depends on";
+        }
+        if (dependencies == null) {
+            return null;
+        }
+        for (Map.Entry<String,Predicate<Version>> dependency : dependencies.entrySet()) {
+            Service other = byId(dependency.getKey(), kept);
+            if (other == null) {
+                return "it depends on the service " + dependency.getKey() + ", which is not available";
+            }
+            Predicate<Version> constraint = dependency.getValue();
+            if (constraint == null) {
+                continue;
+            }
+            Version version;
+            try {
+                version = other.getVersion();
+            }
+            catch (RuntimeException | LinkageError x) {
+                LOGGER.error("service " + dependency.getKey() + " failed while it was asked for its "
+                        + "version", x);
+                return "the service " + dependency.getKey() + " it depends on could not say what version "
+                        + "it is";
+            }
+            try {
+                if (!constraint.test(version)) {
+                    return "it depends on the service " + dependency.getKey() + " in a version that "
+                            + version + " does not satisfy";
+                }
+            }
+            catch (RuntimeException | LinkageError x) {
+                LOGGER.error("the version constraint service " + id(service) + " declares on "
+                        + dependency.getKey() + " failed", x);
+                return "its version constraint on the service " + dependency.getKey() + " failed";
+            }
+        }
+        return null;
+    }
+
+    /** The service with this id among the given ones, or null. */
+    private static Service byId(String id, List<Service> services) {
+        for (Service service : services) {
+            if (id != null && id.equals(id(service))) {
+                return service;
+            }
+        }
+        return null;
+    }
+
+    /** The id of a service, or null where it cannot say. */
+    private static String id(Service service) {
+        try {
+            return service.id();
+        }
+        catch (RuntimeException | LinkageError x) {
+            return null;
+        }
+    }
+
+    /** Whether a service is one of these, by identity: a service is not required to define equality. */
+    private static boolean contains(List<Service> services, Service service) {
+        for (Service candidate : services) {
+            if (candidate == service) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** A service the server ships with can answer about more than one kind of node. */
     private static void sort(Service service, List<ComponentDataProvider> components,
                              List<LicenseDataProvider> licenses,
-                             List<VulnerabilityDataProvider> vulnerabilities) {
+                             List<VulnerabilityDataProvider> vulnerabilities,
+                             List<Analysis> analyses) {
         if (service instanceof ComponentDataProvider) {
             components.add((ComponentDataProvider) service);
         }
@@ -102,6 +249,9 @@ public final class Services {
         }
         if (service instanceof VulnerabilityDataProvider) {
             vulnerabilities.add((VulnerabilityDataProvider) service);
+        }
+        if (service instanceof Analysis) {
+            analyses.add((Analysis) service);
         }
     }
 
@@ -156,7 +306,16 @@ public final class Services {
                     + "id is and is not available", x);
             return false;
         }
+        if (id == null) {
+            LOGGER.error("a service of " + service.getClass().getName() + " has no id and is not available");
+            return false;
+        }
         try {
+            if (service.getVersion() == null) {
+                LOGGER.error("service {} ({}) has no version and will not be used", id,
+                        service.getClass().getName());
+                return false;
+            }
             service.init(contexts.apply(id));
             service.available();
             LOGGER.info("service {} ({}) is available: {}", id, service.getClass().getName(),
@@ -187,6 +346,31 @@ public final class Services {
     /** The vulnerability data providers that are in use. */
     public List<VulnerabilityDataProvider> vulnerabilityDataProviders() {
         return vulnerabilityDataProviders;
+    }
+
+    @Override
+    public Optional<ComponentDataProvider> componentData(String id) {
+        for (ComponentDataProvider provider : componentDataProviders) {
+            if (id != null && id.equals(id(provider))) {
+                return Optional.of(provider);
+            }
+        }
+        return Optional.empty();
+    }
+
+    @Override
+    public Optional<VulnerabilityDataProvider> vulnerabilityData(String id) {
+        for (VulnerabilityDataProvider provider : vulnerabilityDataProviders) {
+            if (id != null && id.equals(id(provider))) {
+                return Optional.of(provider);
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** The analyses that are in use: the ones that started and whose dependencies are satisfied. */
+    public List<Analysis> analysisProviders() {
+        return analysisProviders;
     }
 
     /**
@@ -231,14 +415,25 @@ public final class Services {
      * the rest are still closed.
      */
     public void close() {
-        for (DataProvider provider : dataProviders()) {
-            try {
-                provider.close();
+        List<Service> services = new ArrayList<>(dataProviders());
+        for (Analysis analysis : analysisProviders) {
+            if (!contains(services, analysis)) {
+                services.add(analysis);
             }
-            catch (RuntimeException | LinkageError x) {
-                LOGGER.error("service " + provider.getClass().getName() + " failed while it was being "
-                        + "closed", x);
-            }
+        }
+        for (Service service : services) {
+            release(service);
+        }
+    }
+
+    /** Releases what one service holds. A service that fails to close does not stop the others. */
+    private static void release(Service service) {
+        try {
+            service.close();
+        }
+        catch (RuntimeException | LinkageError x) {
+            LOGGER.error("service " + service.getClass().getName() + " failed while it was being closed",
+                    x);
         }
     }
 }

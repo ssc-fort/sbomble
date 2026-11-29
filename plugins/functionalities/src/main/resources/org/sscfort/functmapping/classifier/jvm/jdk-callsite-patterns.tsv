@@ -1,0 +1,108 @@
+# category	JVM owner regex	method regex	descriptor regex	evidence detail
+reflection-dynamic-loading	java/lang/Class	forName|getDeclared.*|getMethod|getMethods|getField|getFields|getConstructor|getConstructors|newInstance	.*	Runtime class/member discovery or reflective construction.
+reflection-dynamic-loading	java/lang/Object	getClass	.*	Runtime type inspection.
+reflection-dynamic-loading	java/lang/reflect/(Method|Constructor|Field|AccessibleObject)	invoke|newInstance|(?:get|set)(?:Boolean|Byte|Char|Short|Int|Long|Float|Double)?|setAccessible|trySetAccessible	.*	Reflective member access, invocation, or access-control override.
+reflection-dynamic-loading	java/lang/reflect/Proxy	newProxyInstance|getProxyClass	.*	Creates or discovers a dynamic proxy class.
+reflection-dynamic-loading	java/lang/ClassLoader|java/net/URLClassLoader	loadClass|findClass|defineClass|findSystemClass	.*	Runtime class loading/definition; this does not itself prove code generation.
+reflection-dynamic-loading	java/lang/invoke/MethodHandle	invoke|invokeExact|invokeWithArguments	.*	Invokes a runtime method handle.
+reflection-dynamic-loading	java/lang/invoke/MethodHandles(?:\$Lookup)?	lookup|publicLookup|privateLookupIn|find.*|unreflect.*|defineClass|defineHiddenClass|defineHiddenClassWithClassData	.*	Runtime method/member lookup or class definition.
+network-client	java/net/http/HttpClient	send|sendAsync|newWebSocketBuilder	.*	HTTP client request or outbound WebSocket client API; invocation success/reachability is not established.
+network-client	java/net/http/WebSocket\$Builder	buildAsync	.*	Starts an outbound WebSocket connection.
+network-client	java/net/Socket	connect	.*	Outbound socket connection.
+network-client	java/net/Socket	<init>	\(Ljava/(?:lang/String|net/InetAddress);I.*\)V	The selected constructor connects to the supplied remote endpoint.
+network-client	java/nio/channels/SocketChannel	connect	.*	Outbound socket-channel connection.
+network-client	java/nio/channels/SocketChannel	open	\(Ljava/net/SocketAddress;\).*	Opens and connects a socket channel.
+network-client	java/net/(?:HttpURLConnection|HttpsURLConnection)|javax/net/ssl/HttpsURLConnection	connect|getInputStream|getOutputStream|getResponseCode|getResponseMessage	.*	HTTP transport operation; generic URL/URLConnection calls are deliberately not treated as network evidence.
+network-client	javax/net/(?:SocketFactory|ssl/SSLSocketFactory)	createSocket	\(Ljava/(?:lang/String|net/InetAddress);I.*	Socket factory overload with a remote host/address and port.
+network-client	java/net/InetAddress	getByName|getAllByName	.*	Host-name/address resolution, which may consult DNS or local caches/providers.
+network-client	java/net/DatagramSocket|java/nio/channels/DatagramChannel	connect|send	.*	Outbound datagram connection/transmission; no server role is inferred from a generic receive call.
+network-server	java/net/ServerSocket	bind|accept	.*	Binds a server listener or accepts an incoming socket.
+network-server	java/net/ServerSocket	<init>	\(I.*\)V	The port-taking constructor binds a server listener.
+network-server	java/nio/channels/ServerSocketChannel	bind|accept	.*	Binds a server channel or accepts an incoming connection.
+network-server	com/sun/net/httpserver/(?:HttpServer|HttpsServer)	bind|start|createContext	.*	JDK HTTP server listener or request-handler registration.
+network-server	com/sun/net/httpserver/(?:HttpServer|HttpsServer)	create	\(Ljava/net/InetSocketAddress;.*	Creates a bound JDK HTTP server.
+messaging-ipc	java/rmi/(?:Naming|registry/Registry)	lookup|bind|rebind|unbind|list	.*	RMI registry operation; dependent implementations and codecs are not inferred from declarations alone.
+messaging-ipc	java/rmi/server/(?:RemoteRef|RemoteObjectInvocationHandler)	invoke	.*	Delegates a remote invocation to the standard RMI reference/handler.
+serialization	java/rmi/server/RemoteRef	invoke	.*	RMI invocation delegates argument/result marshalling to the standard remote-reference implementation.
+network-server	java/rmi/server/UnicastRemoteObject	exportObject	.*	Exports a remote object through the RMI runtime.
+messaging-ipc	java/lang/ProcessBuilder	startPipeline	.*	Starts an operating-system pipeline between processes.
+filesystem-read	java/nio/file/Files	readAllBytes|readString|readAllLines|newInputStream|newBufferedReader|lines|mismatch	.*	File-content read API.
+filesystem-read	java/nio/file/Files	exists|notExists|isReadable|isWritable|isExecutable|isDirectory|isRegularFile|isSymbolicLink|isSameFile|size|getLastModifiedTime|getAttribute|readAttributes|getOwner|getPosixFilePermissions|readSymbolicLink|getFileStore	.*	Filesystem metadata/existence/permission/link-target inspection; this does not establish file-content reads.
+filesystem-read	java/nio/file/Files	list|walk|find|walkFileTree|newDirectoryStream	.*	Directory listing/traversal; this does not by itself establish file-content reads.
+filesystem-read	java/io/File	exists|canRead|canWrite|canExecute|isDirectory|isFile|isHidden|lastModified|length|getFreeSpace|getTotalSpace|getUsableSpace|getCanonicalPath|getCanonicalFile|listRoots	.*	Filesystem metadata or canonical/symlink path inspection; not proof of content reads.
+filesystem-read	java/io/File	list|listFiles	.*	Directory listing, not file-content reading.
+filesystem-read	java/nio/file/Path	toRealPath	.*	Resolves an existing filesystem path and link metadata; lexical Path/File APIs are not matched.
+filesystem-read	java/nio/file/Path	register	.*	Registers filesystem watching; evidence concerns change events, not file contents.
+filesystem-read	java/io/(?:FileInputStream|FileReader)	<init>	\(Ljava/(?:lang/String|io/File);.*\)V	Opens a file for content reads; FileDescriptor and in-memory stream constructors are excluded.
+filesystem-read	java/io/(?:FileInputStream|FileReader)|java/nio/channels/(?:FileChannel|AsynchronousFileChannel)	read|readAllBytes|readNBytes|readLine|transferTo	.*	Reads file contents through a file-specific API.
+filesystem-read	java/io/RandomAccessFile	read.*	.*	Reads file contents through a random-access file API.
+filesystem-read	java/io/RandomAccessFile	length	.*	Reads file-length metadata, not file contents.
+filesystem-read	java/util/Scanner	<init>	\(Ljava/(?:io/File|nio/file/Path);.*\)V	Scanner overload opening a filesystem file for reads.
+filesystem-write	java/nio/file/Files	write|writeString|newOutputStream|newBufferedWriter	.*	Writes file contents; filesystem mutation is independent of any read label.
+filesystem-write	java/nio/file/Files	delete|deleteIfExists|move|createFile|createDirectory|createDirectories|createTempFile|createTempDirectory|createLink|createSymbolicLink|setAttribute|setLastModifiedTime|setOwner|setPosixFilePermissions	.*	Filesystem creation/deletion/movement/link/metadata mutation; no content-read direction is implied.
+filesystem-write	java/io/File	createNewFile|createTempFile|delete|deleteOnExit|mkdir|mkdirs|renameTo|setExecutable|setLastModified|setReadable|setReadOnly|setWritable	.*	Filesystem mutation, including deletion/rename/metadata changes.
+filesystem-write	java/io/(?:FileOutputStream|FileWriter|PrintWriter|PrintStream)|java/util/Formatter	<init>	\(Ljava/(?:lang/String|io/File);.*\)V	File-path constructor opens a filesystem output; generic stream/Writer/FileDescriptor constructors are excluded.
+filesystem-write	java/io/(?:FileOutputStream|FileWriter)|java/nio/channels/(?:FileChannel|AsynchronousFileChannel)	write|append|truncate|force|transferFrom	.*	File-specific output or mutation API.
+filesystem-write	java/io/RandomAccessFile	write.*|setLength	.*	Random-access file content/length mutation.
+filesystem-read	java/nio/file/Files	copy	\(Ljava/nio/file/Path;.*	Copy-source access: file contents for files, metadata for directory copies.
+filesystem-write	java/nio/file/Files	copy	\((?:Ljava/io/InputStream;|Ljava/nio/file/Path;)Ljava/nio/file/Path;.*	Copies contents into a filesystem destination.
+filesystem-read	java/util/(?:zip/ZipFile|jar/JarFile)	<init>	\(Ljava/(?:lang/String|io/File);.*	Opens a filesystem archive for reads.
+persistence-caching	java/sql/DriverManager	getConnection|registerDriver	.*	JDBC database connection/driver API; networking is not inferred without its own evidence.
+persistence-caching	java/sql/(?:Connection|Statement|PreparedStatement|CallableStatement|ResultSet|Driver|DatabaseMetaData)|javax/sql/(?:DataSource|ConnectionPoolDataSource|XADataSource|PooledConnection|XAConnection)	(?!<init>|toString|equals|hashCode|getClass).*	.*	JDBC database, statement, result-set, or connection-pool operation.
+structured-data	javax/xml/parsers/(?:DocumentBuilder|SAXParser)	parse	.*	Parses general XML format data.
+structured-data	javax/xml/stream/(?:XMLInputFactory|XMLOutputFactory)	createXMLStreamReader|createXMLEventReader|createXMLStreamWriter|createXMLEventWriter	.*	General XML stream parsing/emitting API.
+structured-data	javax/xml/transform/Transformer	transform	.*	Transforms/formats general XML data, not Java object-stream serialization.
+structured-data	javax/xml/validation/Validator	validate	.*	XML schema validation.
+structured-data	javax/xml/xpath/XPath	evaluate|evaluateExpression|compile	.*	XML-oriented query parsing/evaluation; XPath expressions are not classified as executable Java code.
+structured-data	org/w3c/dom/.*|org/xml/sax/(?:XMLReader|Parser)|javax/xml/stream/(?:XMLStreamReader|XMLStreamWriter|XMLEventReader|XMLEventWriter)	(?!<init>|toString|equals|hashCode|getClass).*	.*	General XML/DOM/SAX/StAX structure processing.
+serialization	java/io/ObjectOutputStream	writeObject|writeUnshared|defaultWriteObject|writeFields	.*	Encodes Java object state/graphs; a binary representation alone does not add binary-archives.
+serialization	java/io/ObjectInputStream	readObject|readUnshared|defaultReadObject|readFields	.*	Reconstructs Java objects/graphs from an object stream; no filesystem direction is inferred.
+text-processing	java/lang/String	split|matches|replace|replaceAll|replaceFirst|substring|subSequence|strip|stripLeading|stripTrailing|trim|toLowerCase|toUpperCase|repeat|join|format|formatted|indent|translateEscapes|lines|indexOf|lastIndexOf|contains|compareTo|compareToIgnoreCase|equalsIgnoreCase|getBytes	.*	String transformation, searching, comparison, or character encoding.
+text-processing	java/lang/(?:StringBuilder|StringBuffer)	append|insert|replace|reverse|delete|deleteCharAt|substring|subSequence	.*	Mutable string transformation/formatting.
+text-processing	java/util/regex/(?:Pattern|Matcher)	compile|matches|matcher|find|lookingAt|replaceAll|replaceFirst|split|splitAsStream|group|results	.*	Regular-expression pattern processing; compiling a regex is not Java code execution.
+text-processing	java/nio/charset/(?:Charset|CharsetEncoder|CharsetDecoder)	encode|decode|forName	.*	Character encoding/decoding or charset lookup.
+binary-archives	java/util/Base64(?:\$(?:Encoder|Decoder))?	getEncoder|getDecoder|getUrlEncoder|getUrlDecoder|getMimeEncoder|getMimeDecoder|encode|encodeToString|decode|wrap	.*	Base64 binary/text representation encoding or decoding.
+binary-archives	java/util/zip/(?:ZipFile|ZipInputStream|ZipOutputStream|GZIPInputStream|GZIPOutputStream|Deflater|Inflater|DeflaterInputStream|DeflaterOutputStream|InflaterInputStream|InflaterOutputStream|CRC32|Adler32)|java/util/jar/(?:JarFile|JarInputStream|JarOutputStream)	(?!toString|equals|hashCode|getClass).*	.*	Compression/archive or noncryptographic binary-checksum operation; stream use alone does not imply filesystem access.
+binary-archives	java/nio/ByteBuffer	allocate|allocateDirect|wrap|get.*|put.*|slice|duplicate|compact|order|as.*Buffer	.*	Explicit byte-buffer/binary representation operation.
+binary-archives	java/io/(?:DataInput|DataInputStream|DataOutput|DataOutputStream|RandomAccessFile)	(?:read|write)(?:Boolean|Byte|Bytes|Char|Chars|Short|Int|Long|Float|Double|UTF|UnsignedByte|UnsignedShort)	.*	Primitive binary-format encoding/decoding; generic streams do not establish filesystem access.
+cryptography	javax/crypto/(?:Cipher|Mac|KeyGenerator|SecretKeyFactory|KeyAgreement)|java/security/(?:MessageDigest|Signature|KeyPairGenerator|KeyFactory|KeyStore|SecureRandom|AlgorithmParameters)|java/security/cert/(?:CertificateFactory|CertPathValidator|CertPathBuilder)	(?!toString|equals|hashCode|getClass).*	.*	Cryptographic operation, key/certificate handling, or secure random API; this does not assess algorithm suitability.
+identity-access	javax/security/auth/login/LoginContext	login|logout	.*	Login/authentication lifecycle.
+identity-access	javax/security/auth/Subject	doAs|doAsPrivileged|callAs|current|getSubject	.*	Authentication subject/security-context operation.
+identity-access	java/security/AccessController|java/lang/SecurityManager	checkPermission|doPrivileged|checkAccess|checkRead|checkWrite|checkConnect|checkAccept	.*	Permission checking or privileged security context, subject to the host JDK API availability.
+configuration-secrets	java/lang/System	getenv|getProperty|getProperties|setProperty|setProperties|clearProperty	.*	Reads or applies environment/JVM configuration; an environment read alone is not process execution.
+configuration-secrets	java/util/Properties	load|loadFromXML|store|storeToXML|getProperty|setProperty	.*	Configuration/property processing; generic stream overloads do not imply filesystem I/O.
+structured-data	java/util/Properties	loadFromXML|storeToXML	.*	General XML property-document processing, not Java object serialization.
+logging-observability	java/util/logging/Logger|java/lang/System\$Logger	log|logp|logrb|info|warning|severe|config|fine|finer|finest|entering|exiting|throwing	.*	Application log/diagnostic emission.
+logging-observability	java/lang/management/ManagementFactory	get.*|newPlatformMXBeanProxy	.*	JVM management/monitoring API.
+logging-observability	jdk/jfr/(?:Recording|Event)|jdk/jfr/consumer/RecordingStream	start|stop|commit|begin|end|dump|startAsync|onEvent	.*	JDK flight recording/profiling event operation.
+process-os	java/lang/Runtime	exec|exit|halt|addShutdownHook|removeShutdownHook	.*	Operating-system process execution or JVM process lifecycle; exec is not mapped to code-generation-execution.
+process-os	java/lang/ProcessBuilder	start|startPipeline	.*	Starts one or more operating-system subprocesses.
+process-os	java/lang/(?:Process|ProcessHandle)	destroy|destroyForcibly|waitFor|exitValue|pid|current|of|allProcesses|children|descendants|info|isAlive|onExit	.*	Process signaling, waiting, lifecycle, or inspection.
+process-os	java/lang/System	exit	.*	Terminates the current JVM process.
+concurrency-scheduling	java/lang/Thread	start|startVirtualThread|sleep|join|yield|interrupt|interrupted|isInterrupted|onSpinWait|ofVirtual|ofPlatform	.*	Thread lifecycle, scheduling, interruption, or coordination.
+concurrency-scheduling	java/lang/Object	wait|notify|notifyAll	.*	Monitor-based thread coordination.
+concurrency-scheduling	java/util/concurrent/(?:Executors|Executor|ExecutorService|ScheduledExecutorService|ThreadPoolExecutor|ScheduledThreadPoolExecutor|ForkJoinPool|ForkJoinTask|Future|FutureTask|CountDownLatch|CyclicBarrier|Semaphore|Phaser|BlockingQueue|ArrayBlockingQueue|LinkedBlockingQueue|SynchronousQueue|Exchanger|StructuredTaskScope(?:\$.*)?)|java/util/concurrent/locks/.*|java/util/concurrent/atomic/.*	(?!toString|equals|hashCode|getClass).*	.*	Standard concurrent task, synchronization, lock, queue, or atomic operation.
+concurrency-scheduling	java/util/concurrent/CompletableFuture	.*Async|then.*|allOf|anyOf|runAsync|supplyAsync|join|get|complete|completeExceptionally|cancel|orTimeout|completeOnTimeout|delayedExecutor	.*	Asynchronous task composition, completion, waiting, or cancellation.
+concurrency-scheduling	java/lang/invoke/VarHandle	compareAnd.*|weakCompareAnd.*|getAnd.*|getAcquire|setRelease|getVolatile|setVolatile|fullFence|acquireFence|releaseFence	.*	Atomic memory coordination/ordering API.
+code-generation-execution	javax/script/(?:ScriptEngine|Compilable|CompiledScript)	eval|compile	.*	Script compilation/evaluation; ordinary method invocation is not assigned this category.
+code-generation-execution	javax/tools/JavaCompiler\$CompilationTask	call	.*	Compiles Java source through the standard compiler task API.
+build-development	javax/tools/(?:JavaCompiler|DocumentationTool|ToolProvider|Tool)|java/util/spi/ToolProvider	getTask|getSystemJavaCompiler|getSystemDocumentationTool|run	.*	Uses a standard compiler/documentation/development-tool API; project build files alone are not matched.
+build-development	javax/tools/(?:JavaCompiler\$CompilationTask|DocumentationTool\$DocumentationTask)	call	.*	Executes a compiler/documentation build task.
+native-hardware	java/lang/(?:System|Runtime)	load|loadLibrary	.*	Loads a native shared library.
+native-hardware	sun/misc/Unsafe|jdk/internal/misc/Unsafe	allocateMemory|reallocateMemory|freeMemory|copyMemory|setMemory	.*	Unsafe native/direct memory management.
+native-hardware	java/nio/ByteBuffer	allocateDirect	.*	Allocates direct/off-heap memory; this does not imply access to every hardware device.
+native-hardware	java/lang/foreign/(?:Linker|SymbolLookup|Arena|MemorySegment)	downcallHandle|upcallStub|libraryLookup|loaderLookup|allocate|reinterpret|ofAddress	.*	Foreign/native linkage or memory API, where available on the host JDK.
+collections-algorithms	java/util/(?:Collection|List|Set|Map|Map\$Entry|Iterator|ListIterator|Iterable|ArrayList|LinkedList|HashMap|LinkedHashMap|TreeMap|HashSet|LinkedHashSet|TreeSet|ArrayDeque|Deque|Queue|PriorityQueue|Vector|Stack|EnumMap|EnumSet|BitSet|Arrays|Collections|Comparator|Spliterator|Optional)|java/util/stream/.*	(?!toString|equals|hashCode|getClass).*	.*	In-memory collection, iteration, ordering, stream, or algorithm operation; no persistence is implied.
+time-localization	java/time/.*|java/util/(?:Date|Calendar|GregorianCalendar|TimeZone|Locale|ResourceBundle)|java/text/(?:DateFormat|SimpleDateFormat|NumberFormat|DecimalFormat|MessageFormat|Collator)	(?!equals|hashCode|getClass).*	.*	Date/time, locale, translation, or locale-sensitive formatting operation.
+numerical-data-ml	java/lang/(?:Math|StrictMath)|java/math/(?:BigDecimal|BigInteger)	(?!toString|equals|hashCode|getClass).*	.*	Numerical/arithmetic operation; this alone does not imply machine-learning functionality.
+numerical-data-ml	java/util/(?:Random|SplittableRandom)|java/util/concurrent/ThreadLocalRandom	next.*|ints|longs|doubles	.*	Pseudorandom numerical value generation; not a cryptographic primitive.
+ui-rendering-templates	javax/swing/.*|java/awt/(?:Component|Container|Window|Frame|Dialog|Graphics|Graphics2D|Canvas|Button|Label|Panel|TextComponent|EventQueue)	(?!equals|hashCode|getClass).*	.*	GUI component, layout, drawing, or event-dispatch operation; only actual host-platform classes can match.
+ui-rendering-templates	java/io/Console	readLine|readPassword|printf|format|writer|reader	.*	Terminal interaction/output; standard streams alone do not imply filesystem access.
+media-documents	javax/imageio/.*|javax/sound/.*|java/awt/image/.*|java/awt/Font	(?!equals|hashCode|getClass).*	.*	Image, sound, font, or media-format processing.
+filesystem-read	javax/imageio/ImageIO	read	\(Ljava/io/File;.*	Image decoder overload reading a filesystem file.
+filesystem-write	javax/imageio/ImageIO	write	\(Ljava/awt/image/RenderedImage;Ljava/lang/String;Ljava/io/File;.*	Image encoder overload writing a filesystem file.
+application-composition	java/util/ServiceLoader	load|loadInstalled|findFirst|iterator|stream|reload	.*	Service-provider/plugin discovery and composition; providers may be instantiated lazily.
+reflection-dynamic-loading	java/util/ServiceLoader	load|loadInstalled|findFirst|iterator|stream|reload	.*	Dynamic service-provider discovery/loading API; no particular third-party provider is inferred.
+collections-algorithms	java/lang/Iterable	iterator|forEach|spliterator	.*	In-memory iteration or functional collection traversal.
+reflection-dynamic-loading	java/lang/reflect/(?:Method|Constructor|Field|Parameter|RecordComponent|AccessibleObject)	get.*|is.*|canAccess	.*	Runtime member, annotation, parameter, or access metadata inspection.
+reflection-dynamic-loading	java/lang/reflect/Array	newInstance|get.*|set.*	.*	Reflective array construction or access.

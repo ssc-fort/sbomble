@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SBOM Minimum Elements</title>
+<!--
+  The data fields of the 2026 Minimum Elements for a Software Bill of Materials (SBOM), one section per
+  field. Each section's id is the kind of finding the minimum-elements analysis reports for it, so a
+  finding links to specs/cisa-2026-minimum-elements.html#<kind>, and the section it names is highlighted.
+
+  Each field quotes the definition the published document gives it, then describes it in plain words,
+  with the page it is defined on.
+-->
+<style>
+  :root{
+    --bg:#ffffff; --fg:#1f2328; --muted:#59636e; --border:#d0d7de;
+    --chrome:#f6f8fa; --accent:#0969da; --hl:#ddf4ff;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d1117; --fg:#e6edf3; --muted:#9198a1; --border:#30363d;
+      --chrome:#161b22; --accent:#4493f8; --hl:#132a3a;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+  main{max-width:46rem;margin:0 auto;padding:1.5rem 16px 4rem}
+  h1{font-size:1.5rem;margin:0 0 .25rem}
+  h2{font-size:1.15rem;margin:2rem 0 .5rem;padding-bottom:.25rem;border-bottom:1px solid var(--border)}
+  h3{font-size:1rem;margin:0 0 .35rem}
+  p{margin:.35rem 0}
+  a{color:var(--accent)}
+  code{font:.9em ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--chrome);padding:.05em .3em;border-radius:4px}
+  .source,.page,.kind{color:var(--muted)}
+  .source{margin-bottom:1rem}
+  section{margin:.75rem 0;padding:.6rem .8rem;border:1px solid var(--border);border-radius:6px;scroll-margin-top:1rem}
+  section:target{background:var(--hl);outline:2px solid var(--accent);outline-offset:-1px}
+  .meta{display:flex;flex-wrap:wrap;gap:.25rem 1rem;font-size:.85rem;margin-top:.4rem}
+  .note{border-style:dashed}
+  .examples{display:grid;grid-template-columns:1fr;gap:.5rem;margin:.5rem 0}
+  .examples>div{min-width:0}
+  .fmt{font-size:.8rem;color:var(--muted);margin-bottom:.15rem}
+  pre{margin:0;padding:.45rem .6rem;background:var(--chrome);border:1px solid var(--border);border-radius:4px;overflow-x:auto;font:.8rem/1.45 ui-monospace,SFMono-Regular,Menlo,monospace}
+  .nofield,.also{font-size:.85rem;color:var(--muted)}
+  blockquote{margin:.35rem 0 .5rem;padding:.1rem 0 .1rem .75rem;border-left:3px solid var(--border);color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<h1>SBOM Minimum Elements: data fields</h1>
+<p class="source">From <a href="https://www.ncsc.govt.nz/assets/guidance/Documents/2026_cisa_sbom_minimum_elements_508c.pdf">2026
+Minimum Elements for a Software Bill of Materials (SBOM)</a>, CISA and co-authoring agencies, version 2.1,
+published July 29, 2026. Each field below gives the document's definition, quoted, then a description in
+plain words and the page the field is defined on.</p>
+
+<p>The document lists seventeen data fields: nine about the SBOM document itself and eight about each
+component in it. It also lists practices and processes, such as coverage and how often an SBOM is updated.
+The minimum-elements analysis checks only the data fields.</p>
+
+<p>The published document does not say how to write a field in a particular format. The CycloneDX and
+SPDX examples under each field are sbomble's: they show the fields the analysis reads.</p>
+
+<h2 id="sbom-metadata">SBOM metadata</h2>
+<p>Fields about the SBOM document itself.</p>
+
+<section id="sbom-author">
+  <h3>SBOM Author</h3>
+  <blockquote>Definition: The name of the entity that creates the SBOM data for the target component.</blockquote>
+  <p>Who made the SBOM: the person or organisation that ran the tool, not the tool. Give the full name,
+  not an acronym. This can be the same as the Component Producer, but need not be.</p>
+  <div class="examples">
+    <div><div class="fmt">CycloneDX 1.6 (JSON)</div><pre>"metadata": {
+  "authors": [ { "name": "Example Corporation" } ]
+}</pre></div>
+    <div><div class="fmt">SPDX 2.3 (JSON)</div><pre>"creationInfo": {
+  "creators": [ "Organization: Example Corporation" ]
+}</pre></div>
+  </div>
+  <p class="also">In CycloneDX, <code>metadata.manufacturer</code> also counts. In SPDX, any creator counts.</p>
+  <div class="meta"><span class="kind"><code>sbom-author</code></span>
+  <a class="page" href="https://www.ncsc.govt.nz/assets/guidance/Documents/2026_cisa_sbom_minimum_elements_508c.pdf#page=8">page 8</a></div>
+</section>
+
+<section id="sbom-author-signature">
+  <h3>SBOM Author Signature</h3>
+  <blockquote>Definition: A digital signature attributable to the SBOM author.</blockquote>
+  <p>A digital signature by the SBOM author. It shows who signed the SBOM and that it was not changed
+  after signing. The signature algorithm should be one an authority such as NIST approves.</p>
+  <div class="examples">
+    <div><div class="fmt">CycloneDX 1.6 (JSON)</div><pre>"signature": {
+  "algorithm": "ES256",
+  "value": "…"
+}</pre></div>
+    <div><div class="fmt">SPDX 2.x (JSON)</div><p class="nofield">No field: see <a href="#not-expressible">not expressible</a>.</p></div>
+  </div>
+  <div class="meta"><span class="kind"><code>sbom-author-signature</code></span>
+  <a class="page" href="https://www.ncsc.govt.nz/assets/guidance/Documents/2026_cisa_sbom_minimum_elements_508c.pdf#page=8">page 8</a></div>
+</section>
+
+<section id="sbom-data-format-name">
+  <h3>SBOM Data Format Name</h3>
+  <blockquote>Definition: The name of the data format used to represent the SBOM data.</blockquote>
+  <p>The name of the format the SBOM is written in, such as CycloneDX or SPDX.</p>
+  <div class="examples">
+    <div><div class="fmt">CycloneDX 1.6 (JSON)</div><pre>"bomFormat": "CycloneDX"</pre></div>
+    <div><div class="fmt">SPDX 2.3 (JSON)</div><pre>"spdxVersion": "SPDX-2.3"</pre></div>
+  </div>
+  <div class="meta"><span class="kind"><code>sbom-data-format-name</code></span>
+  <a class="page" href="https://www.ncsc.govt.nz/assets/guidance/Documents/2026_cisa_sbom_minimum_elements_508c.pdf#page=9">page 9</a></div>
+</section>
+
+<section id="sbom-data-format-version">
+  <h3>SBOM Data Format Version</h3>
+  <blockquote>Definition: Identifier designated by the SBOM data format to specify the version of the data format.</blockquote>
+  <p>The version of that format. A version its maintainers have deprecated should not be used.</p>
+  <div class="examples">
+    <div><div class="fmt">CycloneDX 1.6 (JSON)</div><pre>"specVersion": "1.6"</pre></div>
+    <div><div class="fmt">SPDX 2.3 (JSON)</div><pre>"spdxVersion": "SPDX-2.3"</pre></div>
+  </div>
+  <div class="meta"><span class="kind"><code>sbom-data-format-version</code></span>
+  <a class="page" href="https://www.ncsc.govt.nz/assets/guidance/Documents/2026_cisa_sbom_minimum_elements_508c.pdf#page=9">page 9</a></div>
+</section>
+
+<section id="sbom-generation-context">
+  <h3>SBOM Generation Context</h3>
+  <blockquote>Definition: The relative software lifecycle phase and data available at the time the SBOM author generated the SBOM.</blockquote>
+  <p>When in the software's life the SBOM was made, and so what data was available: for example
+  "before build" for an SBOM made from source code, or "after build" for one made from a binary.</p>
+  <div class="examples">
+    <div><div class="fmt">CycloneDX 1.6 (JSON)</div><pre>"metadata": {
+  "lifecycles": [ { "phase": "build" } ]
+}</pre></div>
+    <div><div class="fmt">SPDX 2.x (JSON)</div><p class="nofield">No field: see <a href="#not-expressible">not expressible</a>.</p></div>
+  </div>
+  <div class="meta"><span class="kind"><code>sbom-generation-context</code></span>
+  <a class="page" href="https://www.ncsc.govt.nz/assets/guidance/Documents/2026_cisa_sbom_minimum_elements_508c.pdf#page=9">page 9</a></div>
+</section>
+
+<section id="sbom-timestamp">
+  <h3>SBOM Timestamp</h3>
+  <blockquote>Definition: Record of the date and time of the most recent update to the SBOM data.</blockquote>
+  <p>The date and time the SBOM data was last changed. Each version of an SBOM has a new timestamp,
+  written as RFC 9557 sets out.</p>
+  <div class="examples">
+    <div><div class="fmt">CycloneDX 1.6 (JSON)</div><pre>"metadata": {
+  "timestamp": "2026-07-29T10:15:30Z"
+}</pre></div>
+    <div><div class="fmt">SPDX 2.3 (JSON)</div><pre>"creationInfo": {
+  "created": "2026-07-29T10:15:30Z"
+}</pre></div>
+  </div>
+  <div class="meta"><span class="kind"><code>sbom-timestamp</code></span>
+  <a class="page" href="https://www.ncsc.govt.nz/assets/guidance/Documents/2026_cisa_sbom_minimum_elements_508c.pdf#page=9">page 9</a></div>
+</section>
+
+<section id="sbom-tool-name">
+  <h3>SBOM Tool Name</h3>
+  <blockquote>Definition: The name of the tool used by the SBOM author to generate or amend the SBOM.</blockquote>
+  <p>The name of the tool the SBOM author used to make or change the SBOM. Give the full name, not an
+  acronym.</p>
+  <div class="examples">
+    <div><div class="fmt">CycloneDX 1.6 (JSON)</div><pre>"metadata": {
+  "tools": {
+    "components": [
+      { "type": "application", "name": "example-sbom-tool", "version": "1.4.2" }
+    ]
+  }
+}</pre></div>
+    <div><div class="fmt">SPDX 2.3 (JSON)</div><pre>"creationInfo": {
+  "creators": [ "Tool: example-sbom-tool-1.4.2" ]
+}</pre></div>
+  </div>
+  <div class="meta"><span class="kind"><code>sbom-tool-name</code></span>
+  <a class="page" href="https://www.ncsc.govt.nz/assets/guidance/Documents/2026_cisa_sbom_minimum_elements_508c.pdf#page=9">page 9</a></div>
+</section>
+
+<section id="sbom-tool-version">
+  <h3>SBOM Tool Version</h3>
+  <blockquote>Definition: Identifier for the version of the tool identified in the SBOM Tool Name element.</blockquote>
+  <p>The version of that tool. If it has none, the SBOM should say the version is unknown.</p>
+  <div class="examples">
+    <div><div class="fmt">CycloneDX 1.6 (JSON)</div><pre>"metadata": {
+  "tools": {
+    "components": [
+      { "type": "application", "name": "example-sbom-tool", "version": "1.4.2" }
+    ]
+  }
+}</pre></div>
+    <div><div class="fmt">SPDX 2.3 (JSON)</div><pre>"creationInfo": {
+  "creators": [ "Tool: example-sbom-tool-1.4.2" ]
+}</pre></div>
+  </div>
+  <div class="meta"><span class="kind"><code>sbom-tool-version</code></span>
+  <a class="page" href="https://www.ncsc.govt.nz/assets/guidance/Documents/2026_cisa_sbom_minimum_elements_508c.pdf#page=10">page 10</a></div>
+</section>
+
+<section id="sbom-version">
+  <h3>SBOM Version</h3>
+  <blockquote>Definition: Identifier designated by the SBOM author to specify a change in the SBOM document from a previously identified version or to indicate that it is the first version.</blockquote>
+  <p>The version of the SBOM itself, set by its author: the first version, or a change from an earlier
+  one. With Semantic Versioning the major version starts at 1. A serial number or other identifier
+  should follow its standard, such as RFC 9562 for UUIDs.</p>
+  <div class="examples">
+    <div><div class="fmt">CycloneDX 1.6 (JSON)</div><pre>"version": 1</pre></div>
+    <div><div class="fmt">SPDX 2.x (JSON)</div><p class="nofield">No field: see <a href="#not-expressible">not expressible</a>.</p></div>
+  </div>
+  <div class="meta"><span class="kind"><code>sbom-version</code></span>
+  <a class="page" href="https://www.ncsc.govt.nz/assets/guidance/Documents/2026_cisa_sbom_minimum_elements_508c.pdf#page=10">page 10</a></div>
+</section>
+
+<h2 id="component-data">Component data</h2>
+<p>Fields about the target component, the one the SBOM is for, and about every component listed in it.</p>
+
+<section id="component-name">
+  <h3>Component Name</h3>
+  <blockquote>Definition: The name assigned by the component producer to a software component.</blockquote>
+  <p>The name the producer gives the component, for people to read. It is separate from the Component
+  Identifiers. Give the full name, not an acronym.</p>
+  <div class="examples">
+    <div><div class="fmt">CycloneDX 1.6 (JSON)</div><pre>{ "name": "gson" }</pre></div>
+    <div><div class="fmt">SPDX 2.3 (JSON)</div><pre>{ "name": "gson" }</pre></div>
+  </div>
+  <div class="meta"><span class="kind"><code>component-name</code></span>
+  <a class="page" href="https://www.ncsc.govt.nz/assets/guidance/Documents/2026_cisa_sbom_minimum_elements_508c.pdf#page=12">page 12</a></div>
+</section>
+
+<section id="component-version">
+  <h3>Component Version</h3>
+  <blockquote>Definition: Identifier used by the component producer to specify a change in a software component from a previously identified version or to indicate that it is the first version.</blockquote>
+  <p>The version the producer gives the component. If the producer gives none, the SBOM should say the
+  version is unknown.</p>
+  <div class="examples">
+    <div><div class="fmt">CycloneDX 1.6 (JSON)</div><pre>{ "name": "gson", "version": "2.13.2" }</pre></div>
+    <div><div class="fmt">SPDX 2.3 (JSON)</div><pre>{ "name": "gson", "versionInfo": "2.13.2" }</pre></div>
+  </div>
+  <div class="meta"><span class="kind"><code>component-version</code></span>
+  <a class="page" href="https://www.ncsc.govt.nz/assets/guidance/Documents/2026_cisa_sbom_minimum_elements_508c.pdf#page=13">page 13</a></div>
+</section>
+
+<section id="component-identifiers">
+  <h3>Component Identifiers</h3>
+  <blockquote>Definition: Identifiers used to identify a component or serve as a look-up key for relevant databases.</blockquote>
+  <p>At least one identifier that names the component and can be looked up in databases, such as a
+  Package URL (purl) or a CPE. Others, such as a UUID, a commit hash, an OmniBOR id or a SWHID, may be
+  added. Where there are several, all should be given.</p>
+  <div class="examples">
+    <div><div class="fmt">CycloneDX 1.6 (JSON)</div><pre>{
+  "purl": "pkg:maven/com.google.code.gson/gson@2.13.2"
+}</pre></div>
+    <div><div class="fmt">SPDX 2.3 (JSON)</div><pre>"externalRefs": [ {
+  "referenceCategory": "PACKAGE-MANAGER",
+  "referenceType": "purl",
+  "referenceLocator": "pkg:maven/com.google.code.gson/gson@2.13.2"
+} ]</pre></div>
+  </div>
+  <p class="also">A <code>cpe</code> also counts, as does any SPDX external reference.</p>
+  <div class="meta"><span class="kind"><code>component-identifiers</code></span>
+  <a class="page" href="https://www.ncsc.govt.nz/assets/guidance/Documents/2026_cisa_sbom_minimum_elements_508c.pdf#page=12">page 12</a></div>
+</section>
+
+<section id="component-hash-algorithm">
+  <h3>Component Hash Algorithm</h3>
+  <blockquote>Definition: The cryptographic algorithm used to compute the Component Hash Value of the software component.</blockquote>
+  <p>The algorithm that computed the Component Hash Value, named as IANA names hash functions, and one an
+  authority such as NIST approves.</p>
+  <div class="examples">
+    <div><div class="fmt">CycloneDX 1.6 (JSON)</div><pre>"hashes": [ { "alg": "SHA-256", "content": "3d1f…" } ]</pre></div>
+    <div><div class="fmt">SPDX 2.3 (JSON)</div><pre>"checksums": [ { "algorithm": "SHA256", "checksumValue": "3d1f…" } ]</pre></div>
+  </div>
+  <p class="also">The analysis counts a hash only where the algorithm and the value are both given.</p>
+  <div class="meta"><span class="kind"><code>component-hash-algorithm</code></span>
+  <a class="page" href="https://www.ncsc.govt.nz/assets/guidance/Documents/2026_cisa_sbom_minimum_elements_508c.pdf#page=11">page 11</a></div>
+</section>
+
+<section id="component-hash-value">
+  <h3>Component Hash Value</h3>
+  <blockquote>Definition: The output generated from applying a cryptographic hash algorithm to an executable component artifact.</blockquote>
+  <p>A cryptographic hash of the component as it is run, written in hexadecimal. If the SBOM author does
+  not have the component's executable, the SBOM should say the hash is unknown.</p>
+  <div class="examples">
+    <div><div class="fmt">CycloneDX 1.6 (JSON)</div><pre>"hashes": [ { "alg": "SHA-256", "content": "3d1f…" } ]</pre></div>
+    <div><div class="fmt">SPDX 2.3 (JSON)</div><pre>"checksums": [ { "algorithm": "SHA256", "checksumValue": "3d1f…" } ]</pre></div>
+  </div>
+  <p class="also">The analysis counts a hash only where the algorithm and the value are both given.</p>
+  <div class="meta"><span class="kind"><code>component-hash-value</code></span>
+  <a class="page" href="https://www.ncsc.govt.nz/assets/guidance/Documents/2026_cisa_sbom_minimum_elements_508c.pdf#page=11">page 11</a></div>
+</section>
+
+<section id="component-license">
+  <h3>Component License</h3>
+  <blockquote>Definition: The identifier(s) for the license(s) under which the software component is available.</blockquote>
+  <p>The licence or licences the component is available under, preferably as SPDX licence identifiers.
+  Without an identifier, say where the licence can be read, such as a URL. Proprietary terms should be
+  noted. If the licence is not known, the SBOM should say so.</p>
+  <div class="examples">
+    <div><div class="fmt">CycloneDX 1.6 (JSON)</div><pre>"licenses": [ { "license": { "id": "Apache-2.0" } } ]</pre></div>
+    <div><div class="fmt">SPDX 2.3 (JSON)</div><pre>"licenseDeclared": "Apache-2.0"</pre></div>
+  </div>
+  <p class="also">In SPDX, <code>licenseConcluded</code> also counts.</p>
+  <div class="meta"><span class="kind"><code>component-license</code></span>
+  <a class="page" href="https://www.ncsc.govt.nz/assets/guidance/Documents/2026_cisa_sbom_minimum_elements_508c.pdf#page=12">page 12</a></div>
+</section>
+
+<section id="component-producer">
+  <h3>Component Producer</h3>
+  <blockquote>Definition: The name of an entity that creates, defines, and identifies components.</blockquote>
+  <p>Who made the component: one organisation, by its full name. For open source, use the project or the
+  organisation that maintains it. If that is not clear, the SBOM should say the component's origin is
+  unknown. This field replaces Supplier Name from the 2021 edition.</p>
+  <div class="examples">
+    <div><div class="fmt">CycloneDX 1.6 (JSON)</div><pre>"supplier": { "name": "Example Corporation" }</pre></div>
+    <div><div class="fmt">SPDX 2.3 (JSON)</div><pre>"supplier": "Organization: Example Corporation"</pre></div>
+  </div>
+  <p class="also">In CycloneDX, <code>author</code> or <code>publisher</code> also count. In SPDX, <code>originator</code> also counts.</p>
+  <div class="meta"><span class="kind"><code>component-producer</code></span>
+  <a class="page" href="https://www.ncsc.govt.nz/assets/guidance/Documents/2026_cisa_sbom_minimum_elements_508c.pdf#page=10">page 10</a></div>
+</section>
+
+<section id="component-dependency-relationship">
+  <h3>Component Dependency Relationship</h3>
+  <blockquote>Definition: The relationship between two components, where one component is necessary for the operation of the other.</blockquote>
+  <p>That one component needs another to work, so a dependency graph can be built. The dependencies may be
+  listed in the same SBOM or in separate SBOMs it links to.</p>
+  <p>The analysis checks only that the SBOM states at least one dependency relationship.</p>
+  <div class="examples">
+    <div><div class="fmt">CycloneDX 1.6 (JSON)</div><pre>"dependencies": [
+  { "ref": "example-app", "dependsOn": [ "gson" ] }
+]</pre></div>
+    <div><div class="fmt">SPDX 2.3 (JSON)</div><pre>"relationships": [ {
+  "spdxElementId": "SPDXRef-example-app",
+  "relationshipType": "DEPENDS_ON",
+  "relatedSpdxElement": "SPDXRef-gson"
+} ]</pre></div>
+  </div>
+  <p class="also">In CycloneDX, a component nested in another also counts. In SPDX, <code>CONTAINS</code> and the other dependency relationship types also count.</p>
+  <div class="meta"><span class="kind"><code>component-dependency-relationship</code></span>
+  <a class="page" href="https://www.ncsc.govt.nz/assets/guidance/Documents/2026_cisa_sbom_minimum_elements_508c.pdf#page=11">page 11</a></div>
+</section>
+
+<h2 id="sbomble-notes">Notes from sbomble</h2>
+<p>These are not in the published document. They explain findings of the minimum-elements analysis.</p>
+
+<section id="not-expressible" class="note">
+  <h3>Not expressible in SPDX 2.x</h3>
+  <p>SPDX 2.x has no field for three elements: <a href="#sbom-version">SBOM Version</a>,
+  <a href="#sbom-author-signature">SBOM Author Signature</a> and
+  <a href="#sbom-generation-context">SBOM Generation Context</a>. For an SPDX 2.x document they are
+  reported once as not expressible, rather than as missing.</p>
+  <div class="meta"><span class="kind"><code>not-expressible</code></span></div>
+</section>
+
+<section id="unknown-information" class="note">
+  <h3>A value of "unknown"</h3>
+  <p>The published document asks that missing information be stated as unknown or withheld
+  (Explicitly Identifying Unknown Information,
+  <a href="https://www.ncsc.govt.nz/assets/guidance/Documents/2026_cisa_sbom_minimum_elements_508c.pdf#page=13">page 13</a>).
+  The analysis counts any value that is not blank as present, so a field that says
+  <code>unknown</code> is not reported as missing.</p>
+</section>
+</main>
+</body>
+</html>
