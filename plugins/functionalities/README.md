@@ -18,7 +18,8 @@ mvn -pl plugins/functionalities -am verify
 `plugins/functionalities/target/sbomble-functionalities-<version>.jar` into sbomble's `ext/` directory
 (`scripts/install-plugins.sh` does this for every plugin) and restart sbomble. It replaces the jar this
 plugin had when it was built in a repository of its own, `sbomble-component-classification-*.jar`:
-remove that one from `ext/`, or the server loads the plugin twice. The JAR bundles the analyser,
+`scripts/install-plugins.sh` removes that one too, unless it is run with `--keep`; otherwise remove it from
+`ext/` by hand, or the server loads the plugin twice. The JAR bundles the analyser,
 pattern tables, archive readers and Tree-sitter parsers/native libraries. The SPI and SLF4J remain
 provided by sbomble; ASM, Commons and Jackson are relocated to avoid host dependency conflicts.
 

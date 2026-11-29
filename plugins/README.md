@@ -62,12 +62,14 @@ scripts/install-plugins.sh
 java -Dloader.path=ext -jar server/target/sbomble.jar <document>
 ```
 
-`scripts/install-plugins.sh` copies the plugin jars into `ext/`, creating it if it is not there, and
-removes other versions of the same plugins from `ext/` first, so the server does not load a plugin twice.
-Without `-Dloader.path=ext` the server loads no plugins.
+`scripts/install-plugins.sh` copies the plugin jars into `ext/`, creating it if it is not there. It
+removes every jar from `ext/` first and lists them, so the server loads exactly the plugins of this build.
+To keep jars that are not from this build, such as a plugin of your own, run it with `--keep`: it then
+removes only other versions of this build's plugins. Without `-Dloader.path=ext` the server loads no
+plugins.
 
-The plugins used to be built in repositories of their own, under other names. Remove those jars from
-`ext/` by hand, or the server loads the same providers and analyses twice:
+The plugins used to be built in repositories of their own, under other names. With `--keep`, remove those
+jars from `ext/` by hand, or the server loads the same providers and analyses twice:
 
 | old jar | replaced by |
 | --- | --- |
