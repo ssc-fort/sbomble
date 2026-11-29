@@ -24,7 +24,7 @@
   <properties>
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <sbomble.spi.version>0.0.7</sbomble.spi.version>
+    <sbomble.spi.version>0.0.8</sbomble.spi.version>
   </properties>
 
   <licenses>

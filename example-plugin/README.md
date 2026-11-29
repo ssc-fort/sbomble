@@ -38,7 +38,7 @@ mvn install      # installs sbomble-spi (and sbomble-server) into ~/.m2
 is all a plugin needs.
 
 Set `sbomble.spi.version` in `pom.xml` to the version of the server the plugin is to run in. The SPI is
-what the two agree on, so a plugin built against `sbomble-spi` 0.0.7 belongs in a `sbomble-server` 0.0.7.
+what the two agree on, so a plugin built against `sbomble-spi` 0.0.8 belongs in a `sbomble-server` 0.0.8.
 
 ### Building
 
