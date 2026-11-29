@@ -7,7 +7,7 @@ It includes the following third-party work, under its own license:
 
 - Mermaid 11.17.2 (server/src/main/resources/static/mermaid.min.js),
   https://github.com/mermaid-js/mermaid, MIT License.
-- Lucide icons (server/src/main/resources/static/icons/file-code-icon.svg and wrench-icon.svg),
+- A Lucide icon (server/src/main/resources/static/icons/file-code-icon.svg),
   https://lucide.dev, ISC License (see server/src/main/resources/static/icons/LICENSE-lucide).
 - SPDX License List data (plugins/spdx-licenses/src/main/resources/licensedata),
   https://github.com/spdx/license-list-data.

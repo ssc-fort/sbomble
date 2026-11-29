@@ -1,11 +1,17 @@
-<!-- @license lucide-static v0.460.0 - ISC -->
-<!-- The favicon: Lucide's wrench in white on a tile of the page's accent colour, so it reads the same on a
-     light or a dark tab bar. The wrench is drawn smaller to leave a margin, and with a thicker stroke than
-     Lucide's so it is not faint at 16 pixels -->
+<!-- The favicon: an adjustable wrench in white on a tile of the page's accent colour, lying level with its
+     open jaw on the left, as the wrench on the project page https://ssc-fort.github.io/sbomble.html does.
+     The jaw and the hole in the handle are cut out of the head and the handle by the mask -->
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <defs>
+    <mask id="cut">
+      <rect width="24" height="24" fill="white"/>
+      <rect x="-1" y="8.3" width="8.4" height="3.8" rx="0.8" fill="black" transform="rotate(12 7.4 10.2)"/>
+      <circle cx="19.3" cy="14.1" r="1.05" fill="black"/>
+    </mask>
+  </defs>
   <rect width="24" height="24" rx="5" fill="#0969da"/>
-  <g transform="translate(3 3) scale(0.75)" fill="none" stroke="#ffffff" stroke-width="3.2"
-     stroke-linecap="round" stroke-linejoin="round">
-    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+  <g fill="#ffffff" mask="url(#cut)">
+    <circle cx="7.2" cy="10.4" r="5"/>
+    <rect x="8" y="12.1" width="13.6" height="4" rx="2"/>
   </g>
 </svg>
