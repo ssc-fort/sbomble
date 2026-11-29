@@ -829,3 +829,8 @@ entry, built and deployed exactly as above. The example plugin carries one of ea
 `sbomble-spi` from GitHub Packages instead and needs no local build of sbomble at all. The scope of the
 dependency is `provided`: the server brings the interface with it, and a plugin that bundled its own copy
 would implement interfaces the server does not recognise.
+
+## License
+
+sbomble is licensed under the Apache License, Version 2.0: see LICENSE. NOTICE lists the third-party
+work it includes, and the data the plugins bundle, with their licenses.
