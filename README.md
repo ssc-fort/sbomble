@@ -61,7 +61,7 @@ The SPI, server and plugins are built together, and the plugins build against ju
 
 It can be loaded in three ways:
 
-- as an argument: `java -jar sbomble.jar my-sbom.json`,
+- as an argument: `java -Dloader.path=ext -jar server/target/sbomble.jar my-sbom.json`,
 - in `application.properties`: `sbomble.sbom=/path/to/my-sbom.json`,
 - at runtime: `curl -X POST -F file=@my-sbom.json http://localhost:8080/sbom`, which replaces the document
   that is currently loaded. A document that cannot be parsed is rejected without touching the one that is

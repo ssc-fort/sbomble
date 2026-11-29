@@ -144,6 +144,8 @@ mvn package
 // then copy the built jar into the ext folder
 cp target/*.jar ../ext
 
+// from now on, run scripts/install-plugins.sh with --keep, or it removes this jar
+
 // run sbomble with plugin(s)
 cd ..
 java -Dloader.path=ext -jar server/target/sbomble.jar example-sboms/daleq.json
@@ -153,6 +155,7 @@ An analysis is a plugin of the same kind: `io.sbomble.spi.Analysis` with its own
 entry, built and deployed exactly as above. The example plugin carries one of each.
 
 `mvn install` at the root installs the SPI, the server and the plugins; a plugin developed outside this repository resolves
-`sbomble-spi` from GitHub Packages instead and needs no local build of sbomble at all. The scope of the
+`sbomble-spi` from GitHub Packages instead and needs no local build of sbomble at all. GitHub Packages
+needs a token with `read:packages` in `~/.m2/settings.xml`, even for public packages. The scope of the
 dependency is `provided`: the server brings the interface with it, and a plugin that bundled its own copy
 would implement interfaces the server does not recognise.

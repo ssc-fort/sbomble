@@ -31,11 +31,11 @@ not been released yet:
 
 ```
 cd ..            # the root of the sbomble repository
-mvn install      # installs sbomble-spi (and sbomble-server) into ~/.m2
+mvn install      # installs sbomble-spi, sbomble-server and the plugins into ~/.m2
 ```
 
-`mvn install` at the root installs both modules. `mvn -pl spi install` installs only `sbomble-spi`, which
-is all a plugin needs.
+`mvn -pl spi -am install` installs only `sbomble-spi` and the parent pom it needs, which is all a plugin
+needs.
 
 Set `sbomble.spi.version` in `pom.xml` to the version of the server the plugin is to run in. The SPI is
 what the two agree on, so a plugin built against `sbomble-spi` 0.0.8 belongs in a `sbomble-server` 0.0.8.
@@ -45,8 +45,11 @@ what the two agree on, so a plugin built against `sbomble-spi` 0.0.8 belongs in 
 ```
 cd example-plugin
 mvn package
-cp target/sbomble-example-plugin.jar ../ext/
+cp target/sbomble-example-plugin-*.jar ../ext/
 ```
+
+Run `scripts/install-plugins.sh` with `--keep` from then on: without it, it empties `ext/` and removes
+this jar.
 
 Then start sbomble and look at the log:
 
@@ -65,13 +68,13 @@ INFO io.sbomble.spi.Services - service dummy-comp (io.sbomble.example.ExampleCom
 - **Settings.** `context.setting("greeting")` reads `sbomble.service.dummy-comp.greeting`. The id of the
   service is the middle part, so two plugins cannot read each other's configuration. Try:
   ```
-  java -Dsbomble.service.dummy-comp.greeting=hello -jar sbomble.jar my-sbom.json
+  java -Dloader.path=ext -Dsbomble.service.dummy-comp.greeting=hello -jar server/target/sbomble.jar my-sbom.json
   ```
   and the value appears in the block.
 - **Switching a service off without removing the jar.** `init` throws `ServiceUnavailableException` when
   `sbomble.service.<id>.enabled=false`, and the server logs the reason and carries on without it:
   ```
-  java -Dsbomble.service.dummy-lic.enabled=false -jar sbomble.jar my-sbom.json
+  java -Dloader.path=ext -Dsbomble.service.dummy-lic.enabled=false -jar server/target/sbomble.jar my-sbom.json
   ```
 - **Reading the document.** `context.document()` is the SBOM as it arrived: name, media type and bytes.
   A plugin can parse it its own way, or ignore it, which most will, because an id is a purl or a CVE and
